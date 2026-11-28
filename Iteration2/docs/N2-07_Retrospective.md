@@ -1,18 +1,19 @@
 # Iteration 2 retrospective and role hand-over (N2-07)
 
 Team Sharks. Facilitator: Shafeek Saif (Scrum Master, Iteration 2). Task N2-07, [#73](https://github.com/shafeekseef81-svg/Sharks/issues/73).
-Status: **draft, 25/11/2026.** Written by the SM from the GitHub record (pull requests, reviews, issue #75 and the Scrum Report). The figures are as of 25/11. Sections 1 and 6 get their final figures after the last merge (05/12). The team confirms or corrects the text in the review of the pull request that finalises this file (see section 7).
+Status: **draft, 28/11/2026.** Written by the SM from the GitHub record (pull requests, reviews, issues #66 and #75 and the Scrum Report). The figures are as of 28/11. Sections 1 and 6 get their final figures after the last merge (05/12). The team confirms or corrects the text in the review of the pull request that finalises this file (see section 7).
 
-## 1. What was delivered (state on 25/11)
+## 1. What was delivered (state on 28/11)
 
 | Item | Result |
 |---|---|
-| User stories | US-2.1 to US-2.4: Medium and Hard boards with the special dice, Double Blocks, question and surprise squares with chains, unit tests for every rule and the State pattern. **All the Iteration 2 code is merged.** |
-| Pull requests | 32 merged into `iteration-2` (#74 to #111); 1 closed without merging (#105, contained in #99); 6 open, all documentation (#100, #107, #109, #110, #112, #113) |
-| Tests | `iteration-2` `06e2ab2`: **705/705**, 0 aborted. With the 6 open PRs merged together locally: 705/705, no conflicts |
+| User stories | US-2.1 to US-2.4: Medium and Hard boards with the special dice, Double Blocks, question and surprise squares with chains, unit tests for every rule and the State pattern. **All the Iteration 2 feature code is merged.** One last code change is open: the `UiKit.setWrapped` fix (#115, agreed on #75 on 28/11); the production code freezes after it. |
+| Pull requests | 32 merged into `iteration-2` (#74 to #111); 1 closed without merging (#105, contained in #99); 8 open: 7 documentation PRs (#100, #107, #109, #110, #112, #113, #114) and the UiKit fix (#115) |
+| Tests | `iteration-2` `06e2ab2`: **705/705**, 0 aborted. With the 7 open documentation PRs merged together locally: 705/705, no conflicts (Shafeek 26/11, Mohamed 28/11). With the UiKit fix: 709/709 |
 | Design patterns | All four merged: Strategy (T2-04, #76), State (T2-13, #79), Factory Method (T2-08, #89) and Command (T2-10, #87 and #92). The four sections are merged; the assembled `iteration2_dp_Sharks` draft is #113 |
-| PO decisions | Register `Iteration2/docs/T2-15_PO_Decisions.md` (#99, merged 25/11): D2 and D3 decided on 21/11, D4 and D5 answered on 22/11, D1 open (waiting for the course staff on Q7/Q35) |
-| CP1 (25/11) | Release run #109 on `1880c58`: 685/685, checks 1–8 PASS on computer 1; Mohamed approved it as the CP1 record |
+| PO decisions | Register `Iteration2/docs/T2-15_PO_Decisions.md` (#99, merged 25/11): D2 and D3 decided on 21/11; D4 and D5 answered on 22/11 and ratified by the PO on 28/11 (#75); D1 open (waiting for the course staff on Q7/Q35) |
+| PO acceptance (#66) | Recorded by the PO on 28/11 on `06e2ab2`: US-2.2 **accepted**; US-2.1, US-2.3 and US-2.4 **conditionally accepted**. The conditions are still open (section 6), so these three are not reported as passed |
+| CP1 (25/11) | Release run #109 on `1880c58`: 685/685, checks 1–8 PASS on computer 1; Mohamed approved it as the CP1 record. **Check 9 (the second computer) is pending**: it is done only on the final shared release ZIP |
 | Deliverables (06/12) | `iteration2_Sharks` ZIP, `iteration2_scrumReport_Sharks`, `iteration2_report_Sharks` (N2-04), `iteration2_dp_Sharks` (N2-05): *to be filled in at the release* |
 
 ## 2. The Iteration 1 actions: what happened to them
@@ -22,7 +23,7 @@ Status: **draft, 25/11/2026.** Written by the SM from the GitHub record (pull re
 | 1 | Protect the iteration branch, one approval per PR | **Done.** `iteration-2` is protected and needs one approval (N2-02, #74). Two gaps remain: stale approvals are not dismissed, and the rule does not apply to admins. |
 | 2 | No single PR blocks more than two others | **Not met.** T2-10 was split into two parts (#87, #92), which helped. Still, #79 held #92, #95 and #96 until 22/11, and #92 then held six PRs (#95, #96, #103, #104, #105 and the fix for #99). After #79 merged (22/11), #92 merged the next morning, so the chain cleared before CP1. |
 | 3 | Review within 24 hours | **Partly.** 14 of the 25 PRs reviewed so far got their first review within 24 hours. From 17/11 to 21/11 eight PRs waited for the same reviewer; the queue was cleared in one day (21/11): all 12 open PRs were reviewed, each with a test run. |
-| 4 | JAR on two computers at the middle checkpoint | **Partly.** The release script (#81) was opened on 16/11 and merged only on 23/11 (9fea81d), two days before CP1; the fix for its review finding went in on the day it was asked for (22/11). CP1 run (#109): checks 1–8 PASS on computer 1, 685/685. Check 9 (the second computer) is done on the final ZIP: one file, built once and copied (see section 4). |
+| 4 | JAR on two computers at the middle checkpoint | **Partly.** The release script (#81) was opened on 16/11 and merged only on 23/11 (9fea81d), two days before CP1; the fix for its review finding went in on the day it was asked for (22/11). CP1 run (#109): checks 1–8 PASS on computer 1, 685/685. **Check 9 (the second computer) is still pending**: it is done on the final shared ZIP only, one file built once and copied (see section 4). |
 | 5 | Scrum Report in the repository, updated at every merge | **Done**, once per merge day rather than per merge (#86, #101). |
 | 6 | Independent tests together with the code | **Done.** T2-05 (#78), T2-07 (#85) and T2-12 (#95) were written from the SRS while the code PRs were still open. |
 
@@ -73,13 +74,15 @@ Handed over:
 - **To the new SM (Mohamed):** `CONTRIBUTING.md`, `Iteration2/docs/ITERATION2_PLAN.md` as the model for the Iteration 3 plan, the Scrum Report workbook and how its rows are updated, and the open items below.
 - **To the new PO (Rakan):** the SRS (`Assignment3_Prototype/Sharks_SRS.pdf` has the FR table), the decision register `Iteration2/docs/T2-15_PO_Decisions.md`, and the Iteration 3 scope from the SDP (administrator question management, FR-56..FR-61).
 
-Open items carried over (state on 25/11; to be updated at the release):
-- **D1** and the Double Block on a start square (Q7/Q35 against FR-19): PO decisions.
+Open items carried over (state on 28/11; to be updated at the release):
+- **PO acceptance of US-2.1 to US-2.4 (#66).** US-2.2 is accepted. The other three are conditionally accepted until their conditions are met: US-2.1 the manual Medium and Hard playthroughs; US-2.3 the remaining surprise and chained-effect GUI checks; US-2.4 the final performance and release verification. Until then they are reported as conditional, not as passed.
+- **Second-computer check (N2-06, check 9): pending.** It is run on the final shared release ZIP after the code freeze, against the SHA-256 recorded when the ZIP was built.
+- **D1** and the Double Block on a start square (Q7/Q35 against FR-19): open, waiting for the course staff. D4 and D5 were ratified by the PO on 28/11.
 - **FR-37 reshuffle:** natural play never uses up a level's questions, so only `QuestionFactoryTest` covers the reshuffle.
-- **EXTRA_ROLL on Medium:** the surprise roll uses Regular + UltraBoost on every level (SRS Table 2, Q27), so a Medium move can reach 30 squares (found in #105). The NFR-04 budget caps by distance, so it is covered, but texts that say "the longest Medium move is 12" need "from the level's own dice".
+- **EXTRA_ROLL on Medium:** the surprise roll uses Regular + UltraBoost on every level (SRS Table 2, Q27), so a Medium move can reach 30 squares (found in #105). The NFR-04 budget caps by distance, so it is covered, and the system report (#100) now says the longest Medium move is 12 "from the level's own dice" (28/11).
 - **NFR-02 cold start:** measured by hand on the two release computers (T2-14, section 3).
-- **A thin vertical bar before wrapped texts** in the question card (the question, "The correct answer is: …"). Cause: `UiKit.setWrapped` puts a left-to-right mark (U+200E) inside the HTML. A 3-line fix (add the mark only when the text has right-to-left letters) passes the whole suite. `UiKit` is Mohamed's file, so it waits for his OK (asked on #111, 25/11).
+- **A thin vertical bar before wrapped texts** in the question card (the question, "The correct answer is: …"). Cause: `UiKit.setWrapped` puts a left-to-right mark (U+200E) inside the HTML. A 3-line fix (add the mark only when the text has right-to-left letters) passes the whole suite. Mohamed (owner of `UiKit`) agreed on #75 on 28/11; the fix is #115 (709/709, Hebrew and English rendering checked), and it is the last code change before the freeze.
 
 ## 7. Meeting record
 
-*To be completed.* Draft written on 23/11/2026 and updated on 25/11/2026 by Shafeek Saif (SM) from the GitHub record. The final version is written after the last merge, and Rakan Ziyan and Mohamed Zereny confirm or correct it in the review of that pull request.
+*To be completed.* Draft written on 23/11/2026 and updated on 25/11 and 28/11/2026 by Shafeek Saif (SM) from the GitHub record. The final version is written after the last merge, and Rakan Ziyan and Mohamed Zereny confirm or correct it in the review of that pull request.

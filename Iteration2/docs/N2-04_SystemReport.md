@@ -1040,9 +1040,17 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    * **a chained effect**, one card leading to another;
    * the three remaining surprise outcomes.
    All three stay covered by the automated tests only.
-5. **Decision D1 only.** **D4 and D5 were RATIFIED by the Product Owner on 28/11/2026** (issue #75);
-   neither needed a gameplay change, and the register records the ratification with its evidence. **D1
-   stays OPEN** and needs the course staff's answer on Q7/Q35 - it is not closable by the Product Owner.
+5. **Decision D1 only.** **D2, D3, D4 and D5 are all approved** - D4 and D5 ratified by the Product Owner
+   on 28/11/2026 (issue #75), neither needing a gameplay change. **D1 stays OPEN** and needs the course
+   staff's answer on Q7/Q35; it is not closable by the Product Owner. US-2.2 was accepted on 28/11
+   **against the written SRS**, with D1 recorded as an unresolved clarification and the implementation
+   unchanged.
+
+6. **The three conditional story acceptances.** The Product Owner recorded all four story decisions on
+   28/11/2026 in [#66](https://github.com/shafeekseef81-svg/Sharks/issues/66): **US-2.2 accepted**, and
+   **US-2.1, US-2.3 and US-2.4 conditionally accepted**. The conditions are items 1 to 4 above. **A
+   conditional acceptance must not be reported as a pass.** The full record, with each decision quoted, is
+   `Iteration2/docs/T2-15_AcceptanceRecord.md`.
 
 ## 6. What finishing this report needs
 

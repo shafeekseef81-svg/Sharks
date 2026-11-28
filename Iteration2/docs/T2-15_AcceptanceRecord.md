@@ -13,8 +13,19 @@ evidence rather than an impression.
 **Baseline for every figure here: `iteration-2` `06e2ab2`, suite 705/705** (0 failed, 0 skipped,
 0 aborted), re-run 28/11/2026 on Temurin 17.0.17+10.
 
-> **This file does not accept anything by itself.** Each block ends with a line the Product Owner fills in.
-> An unfilled line means the story is **not** accepted, however good the evidence above it looks.
+> **The Product Owner recorded all four decisions on 28/11/2026** in
+> [issue #66](https://github.com/shafeekseef81-svg/Sharks/issues/66). They are quoted verbatim in each
+> block. **Three of the four are CONDITIONAL**, and the conditions are the open items listed under each
+> story and collected at the end of this file. **A conditional acceptance must not be reported as a pass.**
+
+| Story | Decision, 28/11/2026 | Condition |
+|---|---|---|
+| **US-2.1** | Conditionally accepted | the remaining manual Medium and Hard playthroughs |
+| **US-2.2** | **Accepted** against the written SRS | none — but D1 stays documented as an unresolved clarification |
+| **US-2.3** | Conditionally accepted | the remaining surprise and chained-effect GUI checks |
+| **US-2.4** | Conditionally accepted | final performance and release verification |
+
+Decisions **D2, D3, D4 and D5 are approved**. **D1 remains OPEN** for the course staff.
 
 ---
 
@@ -60,7 +71,15 @@ FR-43 to FR-47 confirmed in the running game.
 **Outstanding:** **no complete Medium game has been played on screen**, by a person or by a script. The
 Medium board itself is confirmed on screen (figure G2); what is missing is a Medium game played to its end.
 
-> **Product Owner decision:** ______________________  **Date:** __________
+> ### ⚠️ CONDITIONALLY ACCEPTED — Product Owner, 28/11/2026
+>
+> Recorded in [issue #66](https://github.com/shafeekseef81-svg/Sharks/issues/66), in the Product Owner's own words:
+>
+> > **US-2.1:** Conditionally accepted, pending the remaining manual Medium and Hard playthroughs.
+>
+> **This is not an unconditional acceptance.** The condition is item H1/H2 below: a complete Medium and a
+> complete Hard game played **by a person**. Until those are run and recorded, this story must not be
+> reported as accepted outright.
 
 ---
 
@@ -87,7 +106,16 @@ Owner alone.**
 > This story can be accepted **only** as "accepted with D1 recorded as an open question against the course
 > staff", or held until the staff answer. The Product Owner should say which.
 
-> **Product Owner decision:** ______________________  **Date:** __________
+> ### ✅ ACCEPTED — Product Owner, 28/11/2026
+>
+> Recorded in [issue #66](https://github.com/shafeekseef81-svg/Sharks/issues/66), in the Product Owner's own words:
+>
+> > **US-2.2:** Accepted for Iteration 2 against the written SRS. D1 remains documented as an unresolved
+> > clarification. The existing implementation remains unchanged.
+>
+> So the acceptance is **against the text of FR-19 as written**, which states the start-square exception
+> itself. **D1 stays OPEN** as a clarification for the course staff on Q7/Q35 — it is recorded, not closed,
+> and the code is unchanged.
 
 ---
 
@@ -151,7 +179,15 @@ three of the six outcomes**, each printing its Table 2 chance:
 3. The other three surprise outcomes, never seen on screen.
 4. **FR-38 and FR-36 are the thinnest rows** (3 and 5 tests).
 
-> **Product Owner decision:** ______________________  **Date:** __________
+> ### ⚠️ CONDITIONALLY ACCEPTED — Product Owner, 28/11/2026
+>
+> Recorded in [issue #66](https://github.com/shafeekseef81-svg/Sharks/issues/66), in the Product Owner's own words:
+>
+> > **US-2.3:** Conditionally accepted based on the automated and GUI evidence, pending the remaining
+> > surprise and chained-effect GUI checks.
+>
+> The conditions are the items still listed as outstanding below: **a player actually choosing an opponent
+> piece (FR-40)**, **a chained effect on screen**, and the three surprise outcomes not yet seen.
 
 ---
 
@@ -177,7 +213,15 @@ tests fail with blocking off; one test was rewritten because it did **not** catc
 **Outstanding:** a 30-square movement arising **inside a full game** and timed on screen. The 30-square
 figure is **T** (a harness) and the in-game figure is a 10-step move (**G**); the two have not been combined.
 
-> **Product Owner decision:** ______________________  **Date:** __________
+> ### ⚠️ CONDITIONALLY ACCEPTED — Product Owner, 28/11/2026
+>
+> Recorded in [issue #66](https://github.com/shafeekseef81-svg/Sharks/issues/66), in the Product Owner's own words:
+>
+> > **US-2.4:** Conditionally accepted based on the passing suite, independent tests, State implementation
+> > and RTM evidence, pending final performance and release verification.
+>
+> The conditions are the **on-screen 30-square timing** (item H5) and the **release verification on a
+> second physical computer** (items S1–S4).
 
 ---
 

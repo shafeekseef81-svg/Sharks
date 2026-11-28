@@ -12,7 +12,8 @@
  *   NODE_PATH=<folder>/node_modules node tools/make_dp_docx.js --ref <commit> [--results tests.json] [--final]
  *
  *   --ref      the commit the code excerpts come from (default: HEAD)
- *   --results  optional JSON, e.g. {"DiceStrategyTest": "10/10"}, from a test run on that commit
+ *   --results  optional JSON from a test run on that commit, e.g. {"DiceStrategyTest": "10/10", "suite": "705/705"};
+ *              with "QuestionFactoryTest" and "suite", the Factory Method table gets a row for that commit
  *   --final    the submitted version, without the draft line on the title page
  *   --date     the date on the title page (default: today, dd/mm/yyyy)
  *   --out      the output file (default: iteration2_dp_Sharks.docx)
@@ -40,6 +41,26 @@ const REF = arg('--ref') || execSync('git rev-parse --short HEAD', { cwd: ROOT }
 const OUT = arg('--out') || 'iteration2_dp_Sharks.docx';
 const RESULTS = arg('--results') ? JSON.parse(fs.readFileSync(arg('--results'), 'utf8')) : {};
 const DATE = arg('--date') || new Date().toLocaleDateString('en-GB');
+
+/** The files the Factory Method section names with line numbers, checked by Mohamed on e9f6b2e. */
+const FACTORY_FILES = ['CourseQuestions', 'EasyQuestionFactory', 'HardQuestionFactory', 'MediumQuestionFactory', 'Question',
+    'QuestionBank', 'QuestionDeck', 'QuestionFactory', 'QuestionResult'].map((c) => `Iteration2/src/Model/${c}.java`)
+    .concat(['Iteration2/test/Model/QuestionFactoryTest.java']);
+
+function factoryFilesUnchanged() {
+    try {
+        execSync(`git diff --quiet e9f6b2e ${REF} -- ${FACTORY_FILES.join(' ')}`, { cwd: ROOT });
+    } catch (e) {
+        throw new Error(`The Factory Method files changed between e9f6b2e and ${REF}: its line numbers need a new check.`);
+    }
+}
+factoryFilesUnchanged();
+
+/** "18/18" → "18 found, **18 passed**, 0 failed", the form of the measurement tables in the sections. */
+function foundPassed(fraction) {
+    const [passed, found] = fraction.split('/').map(Number);
+    return `${found} found, **${passed} passed**, ${found - passed} failed`;
+}
 
 // ------------------------------------------------------------------ layout
 
@@ -83,6 +104,22 @@ const EDITS = {
                 + '| 22/11/2026 | `iteration-2` `d445a38`, after #89 merged | 18 found, **18 passed**, 0 failed | 531 found, **531 passed**, 0 failed |\n',
             replace: '',
         },
+        // The section's own baseline row (23/11, e9f6b2e) becomes the row of this document's baseline, when the
+        // results of a run on --ref are given (keys "QuestionFactoryTest" and "suite").
+        ...(RESULTS.QuestionFactoryTest && RESULTS.suite ? [{
+            find: '| 23/11/2026 | `iteration-2` `e9f6b2e`, this section\'s baseline | 18 found, **18 passed**, 0 failed | 540 found, **540 passed**, 0 failed |\n',
+            replace: `| ${DATE} | \`iteration-2\` \`${REF}\`, the baseline of this document | ${foundPassed(RESULTS.QuestionFactoryTest)} | ${foundPassed(RESULTS.suite)} |\n`,
+        }] : []),
+        // The section's line numbers were checked on e9f6b2e. factoryFilesUnchanged() stops the build if the files
+        // it names changed since then, so the Word version can say that the numbers hold at --ref.
+        {
+            find: 'below was checked against `iteration-2` (`e9f6b2e`) on 23/11/2026.',
+            replace: `below was checked against \`iteration-2\` (\`e9f6b2e\`) on 23/11/2026; these files are unchanged at \`${REF}\`, the baseline of this document.`,
+        },
+        {
+            find: 'line numbers are from `iteration-2` `e9f6b2e`.',
+            replace: `line numbers are from \`iteration-2\` \`e9f6b2e\`, and the same at \`${REF}\`.`,
+        },
         {
             find: 'The suite grew from 415 to 540 because other tasks merged, not because this task changed; its own 18 tests are the same 18.\n\n',
             replace: '',
@@ -90,10 +127,12 @@ const EDITS = {
         // Section 6: the shorter "Open/Closed" paragraph and "Scope" list agreed for the Word version.
         {
             find: /\*\*What Open\/Closed does and does not buy here\.\*\*[^\n]*\n/,
-            replace: '**What Open/Closed does and does not buy here.** A fourth *question* level needs one new subclass and '
-                + 'one line in `forBank`, and no change to the code of the pattern. A fourth *game* level is a much larger '
-                + 'change (a `Difficulty` constant, a `LevelConfig` entry, its questions, its dice and its board geometry), '
-                + 'and this pattern is not the part of it that changes.\n',
+            replace: '**What Open/Closed does and does not buy here.** A fourth *question* level needs a new `Difficulty` '
+                + 'constant (the same enum names the game levels and the question levels, and `level()` and the map of '
+                + '`forBank` are keyed by it), one new subclass and one line in `forBank`. The existing factories and '
+                + 'their callers do not change. A fourth *game* level is a much larger change (besides that constant, a '
+                + '`LevelConfig` entry, its questions, its dice and its board geometry), and this pattern is not the part '
+                + 'of it that changes.\n',
         },
         {
             find: /\*\*Scope: what this task deliberately does not do\*\*[\s\S]*$/,

@@ -43,3 +43,22 @@ procedure (`Iteration1/docs/N07_Release.md`):
 | 10 | ZIP SHA-256 recorded | `4155440d…` (dry run only) | `750414c8d76d140a…2b7878248` | |
 
 Rebuild the ZIP after every merge into `iteration-2`. The ZIP and the JAR are not versioned.
+
+## The final release: one ZIP, tested on both computers
+
+Two builds of the same commit are **not** byte-identical, so they cannot both be "the" release (found on #109):
+- the ZIP entries carry the time the JAR was built, so the same computer gets a new SHA-256 on every build;
+- the JDK changes the bytecode. Built from 1880c58, Rakan's computer (Temurin 25.0.1, `--release 17`) gave a JAR of
+  261,533 bytes, and Mohamed's (Temurin 17.0.17) gave 263,868 bytes. Both are Java 17 class files (major version 61)
+  with the same sources and the same 685/685 tests.
+
+So the submission is **one file**, tested on both computers:
+1. After the last merge into `iteration-2` (production code is frozen), **Rakan builds the ZIP once** with
+   `python tools/make_iteration2_zip.py --ref origin/iteration-2` and records the SHA-256 in row 10.
+2. **That exact file** is copied to the second computer. It is not rebuilt there.
+3. On the second computer, before any check, `Get-FileHash -Algorithm SHA256 .\iteration2_Sharks.zip` (PowerShell)
+   must print the hash from row 10.
+4. Rows 4–8 are run on both computers on that file. Mohamed records row 9 against the same hash.
+5. The file that is submitted is that file. Any rebuild after this point means steps 1–4 again.
+
+The CP1 column above (1880c58, `750414c8…`) is the CP1-day record. It is not the submission.

@@ -13,8 +13,8 @@ import java.util.Map;
  * <p><b>Roles.</b>
  * <ul>
  *   <li><i>State</i>: this interface. Every operation the player can ask for in a turn is a method.</li>
- *   <li><i>Concrete states</i>: {@link AwaitingRollState}, {@link AwaitingMoveState}, {@link MovedState} and
- *       {@link GameOverState}; each allows only what its phase allows and chooses the next state.</li>
+ *   <li><i>Concrete states</i>: {@link AwaitingRollState}, {@link AwaitingMoveState}, {@link ResolvingState},
+ *       {@link MovedState} and {@link GameOverState}; each allows only what its phase allows and picks the next.</li>
  *   <li><i>Context</i>: {@link StandardTurnManager}. It keeps the data of the turn (player, roll, Rule-of-6
  *       counters), delegates every request to its current state and offers the states the shared steps.</li>
  * </ul>

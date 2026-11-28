@@ -739,6 +739,13 @@ below. The fuller working log of the run stays outside the repository, on my mac
 | **G12** | [`evidence/12_results_screen_hard.png`](evidence/12_results_screen_hard.png) | **a complete Hard game played to the results screen** (FR-43 to FR-47) |
 | G13 | [`evidence/13_surprise_extra_roll.png`](evidence/13_surprise_extra_roll.png) | the **Extra roll!** surprise, naming the Regular + UltraBoost dice (Q27) |
 | G14 | [`evidence/14_surprise_push_opponent.png`](evidence/14_surprise_push_opponent.png) | the **Push an opponent back** surprise (FR-40), with the half-rounded-up calculation |
+| **G15** | [`evidence/15_medium_extra_roll_ultraboost.png`](evidence/15_medium_extra_roll_ultraboost.png) | **the extra-roll surprise on a MEDIUM board, naming the UltraBoost die** |
+| G16 | [`evidence/16_hard_question_on_medium.png`](evidence/16_hard_question_on_medium.png) | a **Hard** question on the **Medium** board (FR-34, the other direction) |
+| G17 | [`evidence/17_medium_four_players.png`](evidence/17_medium_four_players.png) | a **four-player** Medium game at the start |
+| **G18** | [`evidence/18_fr40_choice_offered.png`](evidence/18_fr40_choice_offered.png) | **FR-40: five opponent pieces offered, and "Push it back" DISABLED - nothing auto-selected** |
+| G19 | [`evidence/19_fr40_piece_selected.png`](evidence/19_fr40_piece_selected.png) | the same card after the active player chose a piece: the button is now enabled |
+| **G20** | [`evidence/20_chain_and_D2_crossplayer.png`](evidence/20_chain_and_D2_crossplayer.png) | **a chained effect (FR-41, FR-42) and the D2 cross-player case, in one card** |
+| G21 | [`evidence/21_surprise_three_steps_back.png`](evidence/21_surprise_three_steps_back.png) | the **Three steps back** surprise, a fourth distinct outcome |
 
 **One honest limit on G1.** The four launch routes below (run.bat, the JAR, and each from a Hebrew-letter
 path) were each performed separately, and each opened the game — the automation log records four distinct
@@ -958,9 +965,138 @@ actually choosing between candidate opponent pieces. That remains covered by the
 **And still not seen on screen:** a **chained effect** - one card leading to another - which the automated
 tests show is rare in natural play (2 chain steps in five full games).
 
-**So, across the three bounded runs of 28/11:** a complete Hard game to the results screen, **four surprise
-cards covering three distinct outcomes**, and question cards carrying **Easy, Medium and Hard** badges on
-the Hard board (FR-34 three times over).
+**So, across the three bounded Hard runs of 28/11:** a complete Hard game to the results screen, **four
+surprise cards covering three distinct outcomes**, and question cards carrying **Easy, Medium and Hard**
+badges on the Hard board (FR-34 three times over).
+
+### FR-40, a chained effect, and the D2 cross-player case - all on screen (28/11)
+
+**These were the three largest gaps in this report's evidence, and a single four-player Hard sequence
+closed all three.** It is worth setting out exactly, because it is also the one place where the
+application explained its own rule to the player better than our documents did.
+
+**Step 1 - the choice is offered, and nothing is auto-selected (FR-40, figure G18).** A surprise drew
+**"Push an opponent back"** on Shafeek's turn:
+
+> **Surprise square** - **Push an opponent back** - `10% chance` - `Shafeek's turn`
+> "A regular die is rolled: an opponent piece on the shared track moves back half of the result, rounded
+> up. **You choose which piece.**"
+> **"Regular die: 1. The piece you choose moves back 1 square."**
+> **Choose the piece to push back:** `Mohamed - piece 1` `Mohamed - piece 2` `Mohamed - piece 3`
+> `Rakan - piece 3` `Tester - piece 1`
+
+Five opponent pieces from three different opponents, and the **"Push it back" button was disabled**. That
+is the FR-40 requirement that nothing is auto-selected, and it was **measured rather than eyeballed**: the
+button's mean colour was **RGB 148,157,183** (grey, disabled) before any piece was chosen.
+
+**Step 2 - the player chooses, and only then can the effect be applied (figure G19).** After clicking
+`Mohamed - piece 2`, the same button measured **RGB 251,143,68** (orange, enabled). The transition from
+disabled to enabled happens **only** on the active player's choice.
+
+The arithmetic is on the card too: a regular die of **1** gives **1 square** back, which is the
+half-rounded-up rule of FR-40.
+
+**Step 3 - the push set off a chain, and the chain crossed players (FR-41, FR-42 and decision D2,
+figure G20).** Pushing Mohamed's piece back one square landed it on **another surprise square**, which
+opened a **second card** immediately:
+
+> **Surprise square** - **Skip your next turn** - `30% chance` - `Shafeek's turn`
+> "You will miss your next turn, and any extra roll from a 6 is cancelled."
+> *"**This square was reached by Mohamed's piece during Shafeek's turn.**"*
+
+Three things at once, none of which had been seen on screen before:
+
+1. **A chained effect (FR-41, FR-42)** - a surprise movement activated the square it landed on and opened
+   a second card. The automated tests measure chains as rare in natural play (2 chain steps in five full
+   games), and this is the first one ever observed in the running application.
+2. **The D2 cross-player case** - the square was reached by **Mohamed's** piece, but the skip falls on
+   **Shafeek**, the active player. This is exactly the half of decision D2 that the acceptance tests record
+   as **never occurring in natural play** (`[T2-15 D2] turn outcomes reached by natural play: 7, of which
+   opponent-triggered: 0`). It occurred here, and the behaviour matches the approved decision.
+3. **The application explains it.** The line *"This square was reached by Mohamed's piece during Shafeek's
+   turn"* is the game telling the player why the outcome landed where it did. A player meeting D2 is not
+   left guessing.
+
+**A fourth distinct surprise outcome, "Three steps back", was also drawn** (figure G21): *"The piece that
+landed here moves three steps backward."*, 30% chance. **Four of the six outcomes have now been read on
+screen**: Skip your next turn, Extra roll!, Push an opponent back, and Three steps back.
+
+> **How this was reached, stated plainly.** The automated run stopped itself on the "Push an opponent back"
+> card - correctly, because its `STUCK` guard saw the same card four times and my script has no rule for a
+> piece-choice card. **The three steps above were then driven by hand through the same automation** (real
+> Win32 clicks on the real window), not played by a script. They are still **automation-driven** actions
+> rather than a human play-test, but the choice of which piece to push was mine, not a script's.
+
+### A four-player Medium game, and the Q27 rule confirmed on Medium (28/11)
+
+A fourth bounded run played a **four-player Medium game** - Mohamed, Shafeek, Rakan and Tester - for **420
+turns** and **14 distinct cards**, with no jam and without ever losing the foreground. Two results from it
+are worth recording.
+
+**1. The extra-roll surprise, on a Medium board, names the UltraBoost die (figure G15).** This is the rule
+this report has been asserting in text since 23/11, now shown in the running game. The card read:
+
+> **Surprise square** - **Extra roll!** - `10% chance` - `Shafeek's turn`
+> "Roll again right away with the **Regular + UltraBoost** dice. This roll does not count for the rule
+> of 6."
+
+and the dice panel beside it shows this game's own special die as **Boost (1-3)**. So the surprise roll
+really does use **UltraBoost on a level whose own die is Boost** (SRS Table 2, Q27) - which is exactly why
+**a Medium movement can exceed 12** and why every statement about "the longest Medium movement" in this
+report carries the qualifier *"from the level's own dice"*. **The measured bound of 24 and the arithmetic
+bound of 30 now rest on a rule confirmed on screen, not only in a test.**
+
+**2. FR-34 in the other direction (figure G16).** A **Hard** question appeared on the **Medium** board, with
+the Hard badge and "3 steps at stake". Earlier evidence had an Easy question on Medium and Easy, Medium and
+Hard questions on Hard; this completes the picture. **The level follows the square, not the board, in both
+directions.**
+
+**The in-game NFR-04 timing attempt of 28/11 failed, and produced no usable figure.** The run timed every
+move it made - 245 of them - by capturing the dice panel first, so the step count behind each timing would
+be readable on the evidence, then polling the board until it stopped changing. **Only the slowest eight
+were kept, and all eight sat at 6070-6080 ms, which is the poll cap itself.** A measurement that reaches
+its own cap is a floor, not a duration, so **none of them is a move time and none is reported as one.**
+
+Two things were established while diagnosing it, and they are worth keeping:
+
+* **The board really is static at rest** - 1 of 72 frame pairs differed over six seconds with no input -
+  so "wait until the board stops changing" is a sound method in principle.
+* The fault is in the harness, not the game: it **kept only the eight slowest** measurements and those are
+  precisely the ones that hit the cap, so the distribution that would have carried the answer was thrown
+  away. The script now stores every measurement and flags the capped ones.
+
+**The fifth run, with every measurement stored, did produce usable in-game timings.** On the four-player
+Hard game, **39 of 54 measurements completed inside the cap** and are therefore real spans; the other 15
+hit the cap and are discarded. Each measurement captures the **dice panel first**, so the step count behind
+it is readable on the evidence rather than asserted here.
+
+| Steps (read from the saved dice panel) | Measured span | Frames repainted |
+|---|---|---|
+| **24** (`6 x (5 - 1)`) | **2018 ms** | 18 |
+| 16 (`4 x (5 - 1)`) | 1971 ms | 17 |
+| 10 (`5 x (3 - 1)`) | 1918 ms | 17 |
+| median of all 39 | **1439 ms** | - |
+
+**These spans include about 220 ms that are mine, not the game's.** The measurement starts just before the
+click, and the click helper sleeps 0.12 s + 0.04 s + 0.06 s before the mouse-up that actually starts the
+move. Subtracting that, the **24-step move took roughly 1.80 s on screen** and the median move roughly
+1.22 s - **both under NFR-04's 2000 ms**. The raw figure is given first because it is what was measured;
+the correction is stated rather than silently applied.
+
+**A 24-step move is a much stronger result than it looks.** The animation budget is
+`max(260, min(1200, steps x 120))`, which **saturates at ten steps**, so a 24-step move and a 30-step move
+are given **exactly the same 1200 ms budget**. The in-game evidence previously reached only 10 steps; it
+now reaches 24, which is at the same cap as the longest move in the game.
+
+**What is still open on NFR-04:** a **30-square** move arising in natural play and timed on screen, and a
+human stopwatch beside it. The figures that already stood are unchanged: the visible-window harness at
+about **1305 ms** for a real 30-square move, and the 16 earlier in-game measurements all under 2000 ms.
+
+**What this run did not produce.** **The Medium game did not finish** - the run hit its 28-minute bound at
+turn 420 with all four players still on 0 of 4 pieces home, which is consistent with the automated games,
+where a four-player Medium game takes 767 to 1153 rolls. **No complete Medium game has been played on
+screen, by a person or by a script.** Both surprises drawn were outcomes already seen (one skip-turn, one
+extra roll), so **no new surprise outcome, no FR-40 piece selection and no chained effect** came out of it.
 
 **A 30-square move was not produced by natural play** in the bounded run, so case (b) covers up to 10 steps.
 13 further attempts could not be timed: when a legal piece is highlighted it **glows**, so the board never
@@ -1026,20 +1162,16 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    double-click checks - also pass on this computer by genuine Explorer double-clicks on the CP1 ZIP,
    including from a Hebrew-letter path. **No check has been run on a second physical computer for
    Iteration 2.** It must be run on a byte-identical copy of the final ZIP, not on a rebuild.
-3. **A 30-square move produced by natural play, timed on screen** (NFR-04). This is **partly** closed: a
-   visible-window harness runs the real `BoardComponent` for a real 30-square move at about **1305 ms**,
-   and **16 in-game measurements are all under 2000 ms**, the longest **1578 ms** for a 10-step move, which
-   is already at the 1200 ms cap. What is missing is the 30-square case arising inside a full game, with a
-   human stopwatch beside it.
-4. **The FR-40 piece choice, and chained effects, as actually exercised on screen.** Largely closed on
-   28/11: a complete Hard game ran to the results screen (figure G12) and **four surprise cards covering
-   three of the six outcomes** were read on screen, including **Push an opponent back** (figure G14), which
-   is FR-40. What is **still** not evidenced on screen is narrower than before:
-   * **a player actually choosing between candidate opponent pieces** - when FR-40 was drawn, no opponent
-     piece was on the shared track, so the card correctly did nothing and offered no choice;
-   * **a chained effect**, one card leading to another;
-   * the three remaining surprise outcomes.
-   All three stay covered by the automated tests only.
+3. **A 30-square move produced by natural play, timed on screen** (NFR-04). **Much closer after 28/11:**
+   a **24-step move was timed in a real game at 2018 ms raw, about 1.80 s once my own 220 ms of click
+   pacing is subtracted**, with a median of 1439 ms over 39 valid measurements. Since the animation budget
+   saturates at ten steps, a 24-step and a 30-step move share the same 1200 ms budget. A visible-window
+   harness still covers the true 30-square case at about **1305 ms**. What is missing is the **30-square**
+   case arising in natural play, with a human stopwatch beside it.
+4. **Two of the six surprise outcomes.** **FR-40's piece choice and chained effects are now closed on
+   screen** (figures G18-G20), as is the **D2 cross-player case**. Four of the six outcomes have been read
+   on screen - Skip your next turn, Extra roll!, Push an opponent back and Three steps back. **The
+   remaining two have not**, and are covered by the automated tests only, where all six are drawn.
 5. **Decision D1 only.** **D2, D3, D4 and D5 are all approved** - D4 and D5 ratified by the Product Owner
    on 28/11/2026 (issue #75), neither needing a gameplay change. **D1 stays OPEN** and needs the course
    staff's answer on Q7/Q35; it is not closable by the Product Owner. US-2.2 was accepted on 28/11

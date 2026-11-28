@@ -170,14 +170,23 @@ three of the six outcomes**, each printing its Table 2 chance:
 | Extra roll! | 10% | **Q27** — "Roll again right away with the Regular + UltraBoost dice. This roll does not count for the rule of 6." |
 | Push an opponent back | 10% | **FR-40** — "an opponent piece on the shared track moves back half of the result, rounded up. **You choose which piece.** Regular die: 4 … moves back 2 squares." |
 
+**Later on 28/11, in a four-player Hard game, the two conditions on this story were met on screen (G).**
+
+| Condition | Status |
+|---|---|
+| **FR-40 piece selection** | **MET.** Five opponent pieces from three opponents were offered and **"Push it back" was disabled until the active player chose** — measured, not eyeballed: RGB **148,157,183** (grey) before a choice, **251,143,68** (orange) after. The card also showed the half-rounded-up arithmetic (die 1 → 1 square). Figures G18, G19 |
+| **Chained effect** | **MET.** The push-back landed the piece on another surprise square, which opened a second card at once (FR-41, FR-42). Figure G20 |
+| **Bonus: the D2 cross-player case** | The second card read *"This square was reached by Mohamed's piece during Shafeek's turn"* and the skip fell on **Shafeek, the active player**. This is the half of D2 the acceptance tests record as never occurring in natural play — it occurred, and the behaviour matched the approved decision |
+
+**A fourth distinct outcome, "Three steps back", was also read on screen** (figure G21). **Four of the six
+surprise outcomes have now been seen in the running game.**
+
 **Still outstanding:**
 
-1. **A player actually choosing between candidate opponent pieces (FR-40).** The outcome was drawn and the
-   card stated the rule, but it ended *"No opponent piece is on the shared track, so this surprise does
-   nothing"* — so the **selection interaction itself was never exercised**. **A** only.
-2. **Chained effects** — 2 chain steps in five Hard games (**A**), never seen on screen.
-3. The other three surprise outcomes, never seen on screen.
-4. **FR-38 and FR-36 are the thinnest rows** (3 and 5 tests).
+1. **The remaining two surprise outcomes**, never seen on screen. All six are drawn in the automated runs.
+2. **FR-38 and FR-36 are the thinnest rows** (3 and 5 tests).
+3. The three steps above were driven **by hand through the automation**, not by a script and not as part of
+   a human play-test. They are **G**, not **H**.
 
 > ### ⚠️ CONDITIONALLY ACCEPTED — Product Owner, 28/11/2026
 >
@@ -210,8 +219,10 @@ three of the six outcomes**, each printing its Table 2 chance:
 **Mutation checking.** All eight seeded faults in the special-square rules were caught; 16 of 19 Double Block
 tests fail with blocking off; one test was rewritten because it did **not** catch its mutant.
 
-**Outstanding:** a 30-square movement arising **inside a full game** and timed on screen. The 30-square
-figure is **T** (a harness) and the in-game figure is a 10-step move (**G**); the two have not been combined.
+**Outstanding:** a **30-square** movement arising inside a full game and timed on screen. After 28/11 the
+in-game evidence reaches **24 steps at about 1.80 s** (**G**, 39 valid measurements, median 1439 ms), and
+the true 30-square case is still only **T** (a harness, about 1305 ms). Since the budget saturates at ten
+steps, 24 and 30 are given the same budget — but the two kinds of evidence have still not been combined.
 
 > ### ⚠️ CONDITIONALLY ACCEPTED — Product Owner, 28/11/2026
 >
@@ -259,8 +270,9 @@ gaps left.
 |---|---|---|---|
 | H1 | A complete **Medium** game played by hand, menu to results screen | A script does not judge whether the game *looked* right on the way. **No complete Medium game has been played on screen at all**, by hand or by script | M1 |
 | H2 | A complete **Hard** game played by hand, menu to results screen | A complete Hard game ran to the results screen on 28/11 (**G**, figure G12), but the moves were chosen by a script, so it is not the human play-test | M2 |
-| H3 | **Reach a "move an opponent" surprise while an opponent piece is on the shared track**, and confirm that **you** choose which piece moves, with nothing auto-selected (FR-40) | The outcome was drawn on screen on 28/11 and the card stated the rule — but no opponent piece was on the track, so no choice was offered. The **selection itself** has still not been exercised | M5 |
-| H4 | **See a chained effect**: a question or surprise movement landing on another special square and opening a second card (FR-41, FR-42) | Rare in natural play — 2 chain steps in five full automated games | M6 |
+| ~~H3~~ | ~~FR-40 piece selection~~ | **DONE 28/11 (G)** — five pieces offered, "Push it back" measured disabled until a choice was made. Figures G18, G19 | — |
+| ~~H4~~ | ~~See a chained effect~~ | **DONE 28/11 (G)** — the push-back landed on another surprise square and opened a second card, which also showed the D2 cross-player case. Figure G20 | — |
+| H3b | **See the remaining two surprise outcomes** on screen | Four of six have now been read on screen; all six are drawn in the automated runs | M5 |
 | H5 | **Stopwatch a 30-square Hard move inside a real game** (Regular 6 × UltraBoost 6) and write down the milliseconds | The 30-square figure we have is from a harness; the in-game figure is a 10-step move. Only a person can do both at once | M2.4 |
 | H6 | Press **Tab** then **Space** on the question card and confirm the **No Answer** button is visible and shows its focus ring | The regression test proves the pixels; a person confirms it reads as a button | row 3 |
 | H7 | Confirm the **results screen** on a game *you* played (FR-43–FR-47) | Seen on screen on 28/11 (**G**, figure G12): "Game Completed!", Hard, duration, 1st and 2nd place with colours. FR-47 is the thinnest requirement in the range (2 tests), so a human confirmation is still wanted | M1.7 |

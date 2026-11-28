@@ -346,6 +346,11 @@ const s4 = [
     h('4.5 The end of the game', HeadingLevel.HEADING_2),
     p([{ text: 'A player who brings all four pieces to the finish leaves the turn order. The game ends when only one player is left; the results screen shows the ranking in finishing order with each player’s colour, the difficulty and the duration (FR-43 to FR-47).' }]),
     ...figure('12_results_screen_hard.png', 'The results screen of a complete Hard game played through the real interface'),
+    h('4.6 Choosing which opponent piece to push back, and a chain', HeadingLevel.HEADING_2),
+    p([{ text: 'When a surprise moves an opponent, the active player chooses which piece – nothing is auto-selected (FR-40). The card below offered five opponent pieces belonging to three different opponents, and the “Push it back” button stayed disabled until a choice was made. Measured on the running application, the button’s colour was RGB 148,157,183 (grey) before any choice and RGB 251,143,68 (orange) after one.' }]),
+    ...figure('18_fr40_choice_offered.png', 'FR-40: five opponent pieces offered, and “Push it back” greyed out because nothing is selected yet'),
+    p([{ text: 'Pushing the chosen piece back one square landed it on another surprise square, which opened a second card at once – a chained effect (FR-41, FR-42). The second card also shows decision D2 at work: the square was reached by Mohamed’s piece, but the skipped turn falls on Shafeek, the active player, and the card says so.' }]),
+    ...figure('20_chain_and_D2_crossplayer.png', 'A chain, and decision D2: “This square was reached by Mohamed’s piece during Shafeek’s turn”'),
 ];
 
 // ------------------------------------------------------------------ 5. Expected results  [3(c)]

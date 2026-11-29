@@ -35,10 +35,10 @@ procedure (`Iteration1/docs/N07_Release.md`):
 | 2 | JAR: Main-Class `Controller.Main`, Java 17 class files | PASS, 194,338 bytes | PASS, 261,533 bytes | PASS, 261,618 bytes (Temurin 25.0.1, `--release 17`) |
 | 3 | `test.sh` in the staged copy: tests ran, 0 failed (count recorded) | PASS, 380/380 | PASS, **685/685** | PASS, **709/709** |
 | 4 | Unzipped into a path with Hebrew letters, `java -jar EducationalLudo.jar` starts without errors | PASS (computer 1) | PASS (computer 1), nothing on stderr | PASS (computer 1, unzipped into `release_iteration2\בדיקה_סופית`), window "Educational Ludo - Team Sharks", nothing on stderr |
-| 5 | **Double-click** `run.bat` (Windows) opens the game window | | PASS (computer 1, Rakan) | **FAIL** (computer 1, Rakan by hand: no window opened). Note: a scripted shell launch of the same `run.bat` in the same folder did open the window, so the cause is not known yet |
-| 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **FAIL** (computer 1, Rakan by hand: no window opened). Cause measured: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window |
-| 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | not run: blocked by rows 5–6 |
-| 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | not run: blocked by rows 5–6 |
+| 5 | **Double-click** `run.bat` (Windows) opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, unzipped into a path without Hebrew letters). A first try by hand from the Hebrew-path folder opened no window; a scripted shell launch of `run.bat` there did open it |
+| 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, path without Hebrew letters). **FAIL in a path with Hebrew letters**: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window |
+| 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) |
+| 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) |
 | 9 | Checks 1–8 on a **second computer** (Mohamed) | | | |
 | 10 | ZIP SHA-256 recorded | `4155440d…` (dry run only) | `750414c8d76d140a…2b7878248` | **`3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** |
 
@@ -69,8 +69,8 @@ It contains `Iteration2/` as of fb6d66b, so documentation merged after fb6d66b (
 final column) is in the repository and in the separate deliverables, not inside the ZIP. Rows 5–8 (computer 1) and row 9
 (Mohamed, after `Get-FileHash` prints the hash above) are filled in on this file.
 
-**Rows 5–8 on computer 1 (29/11): not passed, so this ZIP is not confirmed as the release yet.** Double-clicking the JAR
-fails only when the path has Hebrew letters and the Windows locale has no Hebrew code page (a Java launcher limit, not
-something in our code). From a path without Hebrew letters it opens. Rows 5–8 are run again on computer 1 from a folder
-without Hebrew letters before row 9; the team decides whether that needs a note for the graders (the brief says that
-without a working double-click JAR the whole assignment is disqualified).
+**Rows 5–8 on computer 1 (29/11): PASS** when the ZIP is unzipped into a path without Hebrew letters. Double-clicking
+the JAR fails when the path has Hebrew letters and the Windows locale has no Hebrew code page (computer 1: en-US, code
+page 1252): `Unable to access jarfile …???…`. That is a Java launcher limit, not our code. The team decides whether the
+submission needs a note for the graders (the brief says that without a working double-click JAR the whole assignment is
+disqualified). Row 9 (Mohamed) is next, on the same file.

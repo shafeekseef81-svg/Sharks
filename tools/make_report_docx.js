@@ -184,10 +184,13 @@ if (!FINAL) {
         bidirectional: false,
         spacing: { before: 400, after: 0 },
         shading: { type: ShadingType.CLEAR, fill: 'FFF2CC' },
-        children: [new TextRun({
-            text: `Draft of ${DATE} for the team's review. Section 7 lists what is still to be verified before this is submitted.`,
-            font: FONT, size: 20, italics: true,
-        })],
+        children: [
+            new TextRun({ text: 'DRAFT', font: FONT, size: 24, bold: true, color: 'C00000' }),
+            new TextRun({
+                text: ` – ${DATE}, for the team's review. Not the submitted version: section 7 lists what is still to be verified.`,
+                font: FONT, size: 20, italics: true,
+            }),
+        ],
     }));
 }
 

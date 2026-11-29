@@ -41,7 +41,10 @@ public final class UiKit {
 
     public static void setWrapped(JLabel label, String text, int width) {
         long css = Math.round(width * cssPixelScale());
-        label.setText("<html><div style='width:" + css + "px'>" + escape(ltr(text)) + "</div></html>");
+        // The left-to-right mark is needed only when the text has right-to-left letters (a Hebrew name):
+        // Swing's HTML renderer draws it as a thin vertical bar, so text without them goes without it.
+        String body = text != null && java.text.Bidi.requiresBidi(text.toCharArray(), 0, text.length()) ? ltr(text) : text;
+        label.setText("<html><div style='width:" + css + "px'>" + escape(body) + "</div></html>");
     }
 
     /**

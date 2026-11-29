@@ -1,19 +1,20 @@
 # Iteration 2 retrospective and role hand-over (N2-07)
 
 Team Sharks. Facilitator: Shafeek Saif (Scrum Master, Iteration 2). Task N2-07, [#73](https://github.com/shafeekseef81-svg/Sharks/issues/73).
-Status: **draft, 28/11/2026.** Written by the SM from the GitHub record (pull requests, reviews, issues #66 and #75 and the Scrum Report). The figures are as of 28/11. Sections 1 and 6 get their final figures after the last merge (05/12). The team confirms or corrects the text in the review of the pull request that finalises this file (see section 7).
+Status: **draft, 29/11/2026.** Written by the SM from the GitHub record (pull requests, reviews, issues #66, #72 and #75 and the Scrum Report). The figures are as of 29/11 evening. Sections 1 and 6 get their final figures after the last merge (05/12). The team confirms or corrects the text in the review of the pull request that finalises this file (see section 7).
 
-## 1. What was delivered (state on 28/11)
+## 1. What was delivered (state on 29/11)
 
 | Item | Result |
 |---|---|
-| User stories | US-2.1 to US-2.4: Medium and Hard boards with the special dice, Double Blocks, question and surprise squares with chains, unit tests for every rule and the State pattern. **All the Iteration 2 feature code is merged.** One last code change is open: the `UiKit.setWrapped` fix (#115, agreed on #75 on 28/11); the production code freezes after it. |
-| Pull requests | 32 merged into `iteration-2` (#74 to #111); 1 closed without merging (#105, contained in #99); 8 open: 7 documentation PRs (#100, #107, #109, #110, #112, #113, #114) and the UiKit fix (#115) |
-| Tests | `iteration-2` `06e2ab2`: **705/705**, 0 aborted. With the 7 open documentation PRs merged together locally: 705/705, no conflicts (Shafeek 26/11, Mohamed 28/11). With the UiKit fix: 709/709 |
+| User stories | US-2.1 to US-2.4: Medium and Hard boards with the special dice, Double Blocks, question and surprise squares with chains, unit tests for every rule and the State pattern. **All the Iteration 2 feature code is merged.** The production code froze on 29/11 at `fb6d66b`, after the `UiKit.setWrapped` fix (#115) and the `TurnState` Javadoc (#116). One defect found after the freeze is proposed as release-blocking: the question card cuts the text of 25 of the 36 course questions (#119, open). |
+| Pull requests | 39 merged into `iteration-2` (#74 to #117); 1 closed without merging (#105, contained in #99); 6 open: 5 documentation PRs (#100, #107, #113, #118, #120) and the question card fix (#119) |
+| Tests | `iteration-2` `fb6d66b` (frozen code): **709/709**, 0 aborted. With the question card fix (#119): 711/711 |
 | Design patterns | All four merged: Strategy (T2-04, #76), State (T2-13, #79), Factory Method (T2-08, #89) and Command (T2-10, #87 and #92). The four sections are merged; the assembled `iteration2_dp_Sharks` draft is #113 |
 | PO decisions | Register `Iteration2/docs/T2-15_PO_Decisions.md` (#99, merged 25/11): D2 and D3 decided on 21/11; D4 and D5 answered on 22/11 and ratified by the PO on 28/11 (#75); D1 open (waiting for the course staff on Q7/Q35) |
 | PO acceptance (#66) | Recorded by the PO on 28/11 on `06e2ab2`: US-2.2 **accepted**; US-2.1, US-2.3 and US-2.4 **conditionally accepted**. The conditions are still open (section 6), so these three are not reported as passed |
 | CP1 (25/11) | Release run #109 on `1880c58`: 685/685, checks 1–8 PASS on computer 1; Mohamed approved it as the CP1 record. **Check 9 (the second computer) is pending**: it is done only on the final shared release ZIP |
+| Final ZIP (N2-06) | Built once by Rakan on 29/11 from `fb6d66b` (#118): 709/709, SHA-256 `3502cc5d…`. Checks 1–8 PASS on Rakan's computer from a folder without Hebrew letters; check 9 (Mohamed) pending. If #119 and the README update (#120) merge, the ZIP is rebuilt once and checks 1–10 are repeated |
 | Deliverables (06/12) | `iteration2_Sharks` ZIP, `iteration2_scrumReport_Sharks`, `iteration2_report_Sharks` (N2-04), `iteration2_dp_Sharks` (N2-05): *to be filled in at the release* |
 
 ## 2. The Iteration 1 actions: what happened to them
@@ -34,7 +35,7 @@ Status: **draft, 28/11/2026.** Written by the SM from the GitHub record (pull re
 - **Timing tests found a risk early.** T2-14 measured the 30-square Hard move at 1.7 s of the 2 s limit (2.1 s on a cold JVM). #97 lowered the animation budget to 1200 ms before CP1.
 - **Decisions were written down with their evidence.** The PO register (D1–D5) records the options, the SRS text and the reason for each decision, so the code and the tests can point to it.
 - **Tests were checked against broken code.** Mutation checks were done for the special-square rules (8 of 8 caught, T2-12 #95/#102; the Q81 mutant was missed at first and the test was rewritten), for Double Blocks (16 of 19 tests fail with blocks off, T2-07 #85), for FR-29 passing through a block (#99) and for T2-10 part 2.
-- **Running the real game found what the tests could not.** In the real-window run (Mohamed, 23–25/11) the **No Answer** button on the question card was invisible: white on white. All 23 `QuestionDialogTest` tests passed, because they check behaviour, not painted pixels. #111 (Mohamed, merged 25/11) fixed it, with a test that reads the painted pixels. Shafeek checked the fix by hand in the game during the review. Mohamed found that the first focus test passed even with the focus ring off; it was rewritten and mutation-checked before the merge.
+- **Running the real game found what the tests could not.** In the real-window run (Mohamed, 23–25/11) the **No Answer** button on the question card was invisible: white on white. All 23 `QuestionDialogTest` tests passed, because they check behaviour, not painted pixels. #111 (Mohamed, merged 25/11) fixed it, with a test that reads the painted pixels. Shafeek checked the fix by hand in the game during the review. Mohamed found that the first focus test passed even with the focus ring off; it was rewritten and mutation-checked before the merge. Two more defects were found the same way: a thin bar before wrapped English text (Shafeek, while checking #111; fixed in #115), and the question card cutting the question text (Shafeek, while retaking a figure for the dp document; #119). The old card tests gave every component its own preferred size, so the cut never showed in them.
 
 ## 4. What did not go well (change)
 
@@ -44,6 +45,7 @@ Status: **draft, 28/11/2026.** Written by the SM from the GitHub record (pull re
 - **No CI.** Tests ran only when someone ran them. Whichever of #92 and #99 merged second would have broken `iteration-2` with nobody notified.
 - **The release script came late again.** #81 was opened on 16/11 and merged only on 23/11, two days before CP1.
 - **"The same" release gave two different files.** Rakan and Mohamed both built the CP1 ZIP from `1880c58` and got different SHA-256 values (#109). The ZIP stores build times, and the two JDKs produced JARs of different sizes (261,533 and 263,868 bytes). So check 9 on the second computer could not compare a rebuild with the first file. We agreed on 25/11: build the final ZIP once, copy that file, and check its SHA-256 on the second computer before testing.
+- **A fix added to an approved PR missed the merge.** #115 was approved and merged at `947f2e9` (29/11 07:37 UTC). The card fix was pushed to the same branch as a second commit at 07:53, so it stayed out of the frozen code, and the final ZIP was built without it. It now has its own PR (#119).
 - **Our texts grew long.** PR descriptions, reviews and status comments of more than 100 lines became common, so reading them took time that reviewing needed.
 
 ## 5. Actions for Iteration 3
@@ -59,6 +61,7 @@ Status: **draft, 28/11/2026.** Written by the SM from the GitHub record (pull re
 | 7 | Keep PR descriptions and comments short: what changed, how it was tested, what is needed from the reader | All |
 | 8 | Build the release ZIP once, record its SHA-256, and copy that file to the second computer; never compare two rebuilds | Developer of the release task |
 | 9 | A PR that changes a screen or dialog is opened in the running game before it is approved, and has at least one test that looks at the painted result | Author and reviewer |
+| 10 | A change found after a PR is approved goes into a new PR, not as a new commit on the approved one | All |
 
 ## 6. Role hand-over to Iteration 3
 
@@ -74,15 +77,17 @@ Handed over:
 - **To the new SM (Mohamed):** `CONTRIBUTING.md`, `Iteration2/docs/ITERATION2_PLAN.md` as the model for the Iteration 3 plan, the Scrum Report workbook and how its rows are updated, and the open items below.
 - **To the new PO (Rakan):** the SRS (`Assignment3_Prototype/Sharks_SRS.pdf` has the FR table), the decision register `Iteration2/docs/T2-15_PO_Decisions.md`, and the Iteration 3 scope from the SDP (administrator question management, FR-56..FR-61).
 
-Open items carried over (state on 28/11; to be updated at the release):
+Open items carried over (state on 29/11; to be updated at the release):
 - **PO acceptance of US-2.1 to US-2.4 (#66).** US-2.2 is accepted. The other three are conditionally accepted until their conditions are met: US-2.1 the manual Medium and Hard playthroughs; US-2.3 the remaining surprise and chained-effect GUI checks; US-2.4 the final performance and release verification. Until then they are reported as conditional, not as passed.
-- **Second-computer check (N2-06, check 9): pending.** It is run on the final shared release ZIP after the code freeze, against the SHA-256 recorded when the ZIP was built.
+- **Second-computer check (N2-06, check 9): pending.** It is run on the final shared release ZIP (#118), against the SHA-256 recorded when the ZIP was built.
+- **Hebrew letters in the path.** On Rakan's computer (en-US Windows, code page 1252), double-clicking the JAR or `run.bat` from a folder with Hebrew letters did not start the game; from a folder without them both work (#118). The README update (#120) tells the graders to unzip into a folder without Hebrew letters.
 - **D1** and the Double Block on a start square (Q7/Q35 against FR-19): open, waiting for the course staff. D4 and D5 were ratified by the PO on 28/11.
 - **FR-37 reshuffle:** natural play never uses up a level's questions, so only `QuestionFactoryTest` covers the reshuffle.
 - **EXTRA_ROLL on Medium:** the surprise roll uses Regular + UltraBoost on every level (SRS Table 2, Q27), so a Medium move can reach 30 squares (found in #105). The NFR-04 budget caps by distance, so it is covered, and the system report (#100) now says the longest Medium move is 12 "from the level's own dice" (28/11).
 - **NFR-02 cold start:** measured by hand on the two release computers (T2-14, section 3).
-- **A thin vertical bar before wrapped texts** in the question card (the question, "The correct answer is: …"). Cause: `UiKit.setWrapped` puts a left-to-right mark (U+200E) inside the HTML. A 3-line fix (add the mark only when the text has right-to-left letters) passes the whole suite. Mohamed (owner of `UiKit`) agreed on #75 on 28/11; the fix is #115 (709/709, Hebrew and English rendering checked), and it is the last code change before the freeze.
+- **The thin vertical bar before wrapped texts: fixed.** #115 (merged 29/11, `947f2e9`): `UiKit.setWrapped` adds the left-to-right mark only when the text has right-to-left letters, with 4 tests.
+- **The question card cuts the question text** (25 of 36 questions, and 8 "The correct answer is" lines): fix #119 (2 lines + `QuestionCardTextTest`, 711/711), proposed on 29/11 as release-blocking under the freeze rule; waiting for the team. Two smaller card points are Mohamed's call: answer A of Q-036 is wider than its button, and `UiKit.ltr()` still adds the mark in plain labels (a small tick before an English name).
 
 ## 7. Meeting record
 
-*To be completed.* Draft written on 23/11/2026 and updated on 25/11 and 28/11/2026 by Shafeek Saif (SM) from the GitHub record. The final version is written after the last merge, and Rakan Ziyan and Mohamed Zereny confirm or correct it in the review of that pull request.
+*To be completed.* Draft written on 23/11/2026 and updated on 25/11, 28/11 and 29/11/2026 by Shafeek Saif (SM) from the GitHub record. The final version is written after the last merge, and Rakan Ziyan and Mohamed Zereny confirm or correct it in the review of that pull request.

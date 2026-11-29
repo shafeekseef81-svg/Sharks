@@ -87,6 +87,22 @@ possible conflict between the **staff answers** and the **requirement text**, no
 and it is not something the Product Owner can settle alone. **D1 therefore stays OPEN pending official staff
 clarification**, and the game rule is left exactly as it is in the meantime.
 
+> ### Product Owner acceptance for Iteration 2 — 29/11/2026 (D1 stays OPEN)
+>
+> **The implemented rule is accepted for Iteration 2 as it stands, measured against the written SRS.**
+> `StandardMoveEngine.moveFor` implements FR-19 including its `unless` clause, and FR-19 is the
+> requirement text the team was given. The behaviour is implemented, merged and tested, and **no
+> gameplay change is to be made for D1 in this iteration**.
+>
+> **This acceptance is conditional and is not a closure of D1.** It is explicitly *not* a claim that the
+> course staff confirmed anything: Q7/Q35 are cited by the SRS but their text is not in this repository
+> and **nobody on this team has seen it**. If the staff answer turns out to say that two pieces on a start
+> square do not form a Double Block, the `unless` clause can never fire and the rule will have to change
+> — that is an **Iteration 3** item, raised with the staff.
+>
+> **D1 therefore remains OPEN** in the table at the top of this file, and section 7 of the system report
+> continues to list it as the one decision still open. It must not be rewritten as DECIDED or RATIFIED.
+
 **A start square is protected.** `SquareType.isProtected()` returns true for `START`, so no capture can
 happen there under any of the readings below. The question is only whether the piece may leave the castle.
 

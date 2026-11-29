@@ -24,7 +24,7 @@ const path = require('path');
 const {
     Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType,
     ShadingType, BorderStyle, AlignmentType, Footer, PageNumber, ImageRun, TableOfContents,
-    PageBreak, convertInchesToTwip,
+    convertInchesToTwip,
 } = require('docx');
 
 const argv = process.argv.slice(2);
@@ -37,8 +37,8 @@ const ROOT = path.resolve(__dirname, '..');
 const EVIDENCE = path.join(ROOT, 'Iteration2', 'docs', 'evidence');
 const OUT = path.join(ROOT, 'iteration2_report_Sharks.docx');
 
-const BASELINE = '06e2ab2';
-const SUITE = '705';
+const BASELINE = 'fb6d66b';
+const SUITE = '709';
 
 // ------------------------------------------------------------------ small builders
 const FONT = 'Calibri';
@@ -49,6 +49,7 @@ function p(text, opts = {}) {
     return new Paragraph({
         alignment: opts.align,
         bidirectional: false,
+        keepNext: opts.keepNext === true,
         spacing: { after: opts.after === undefined ? 120 : opts.after, line: 276 },
         indent: opts.indent,
         children: runs.map((r) => (typeof r === 'string'
@@ -57,10 +58,11 @@ function p(text, opts = {}) {
     });
 }
 
-function h(text, level) {
+function h(text, level, opts = {}) {
     return new Paragraph({
         heading: level,
         bidirectional: false,
+        pageBreakBefore: opts.pageBreakBefore === true,
         spacing: { before: level === HeadingLevel.HEADING_1 ? 320 : 240, after: 120 },
         children: [new TextRun({ text, font: FONT, bold: true, color: ACCENT,
             size: level === HeadingLevel.HEADING_1 ? 30 : 25 })],
@@ -90,7 +92,7 @@ function mono(text) {
     });
 }
 
-function cell(text, { bold = false, fill, width } = {}) {
+function cell(text, { bold = false, fill, width, keepNext = false } = {}) {
     const runs = Array.isArray(text) ? text : [text];
     return new TableCell({
         width: width ? { size: width, type: WidthType.PERCENTAGE } : undefined,
@@ -98,6 +100,7 @@ function cell(text, { bold = false, fill, width } = {}) {
         margins: { top: 60, bottom: 60, left: 90, right: 90 },
         children: [new Paragraph({
             bidirectional: false,
+            keepNext,
             spacing: { after: 0, line: 240 },
             children: runs.map((r) => (typeof r === 'string'
                 ? new TextRun({ text: r, font: FONT, size: 19, bold })
@@ -106,8 +109,10 @@ function cell(text, { bold = false, fill, width } = {}) {
     });
 }
 
-/** rows[0] is the header. widths is an optional array of percentages. */
-function table(rows, widths) {
+/** rows[0] is the header. widths is an optional array of percentages.
+ *  opts.keepTogether stops every row breaking across a page, so a short table is
+ *  carried whole to the next page instead of leaving a stub behind. */
+function table(rows, widths, opts = {}) {
     const border = { style: BorderStyle.SINGLE, size: 2, color: 'BFBFBF' };
     return new Table({
         visuallyRightToLeft: false,
@@ -116,10 +121,13 @@ function table(rows, widths) {
             insideHorizontal: border, insideVertical: border },
         rows: rows.map((r, i) => new TableRow({
             tableHeader: i === 0,
+            cantSplit: opts.keepTogether === true,
             children: r.map((c, j) => cell(c, {
                 bold: i === 0,
                 fill: i === 0 ? 'DEE6F1' : undefined,
                 width: widths ? widths[j] : undefined,
+                // keepNext on every row but the last pulls the whole table onto one page
+                keepNext: opts.keepTogether === true && i < rows.length - 1,
             })),
         })),
     });
@@ -182,20 +190,20 @@ if (!FINAL) {
         })],
     }));
 }
-title.push(new Paragraph({ children: [new PageBreak()] }));
 
 // ------------------------------------------------------------------ contents
 const contents = [
     new Paragraph({
         bidirectional: false,
-        spacing: { before: 320, after: 120 },
+        pageBreakBefore: true,
+        spacing: { before: 0, after: 120 },
         children: [new TextRun({ text: 'Contents', font: FONT, bold: true, color: ACCENT, size: 30 })],
     }),
     new TableOfContents('Contents', { hyperlink: true, headingStyleRange: '1-2' }),
     p(''),
     p([{ text: 'Where the required structure is. ', bold: true },
        { text: 'The assignment asks for five things, 3(a) to 3(e). This report continues the numbering of the Iteration 1 report, so they are in sections 2 to 6:' }],
-      { after: 120 }),
+      { after: 120, keepNext: true }),
     table([
         ['Required', 'Section here'],
         ['3(a) How to run the system, with libraries and versions', '2. How to run the system'],
@@ -203,13 +211,12 @@ const contents = [
         ['3(c) Expected results in the different scenarios', '5. Expected results in the different scenarios'],
         ['3(d) What the player can do (the screens)', '4. What the player can do'],
         ['3(e) How we tested it, and the evidence', '6. How we tested the system'],
-    ], [55, 45]),
-    new Paragraph({ children: [new PageBreak()] }),
+    ], [55, 45], { keepTogether: true }),
 ];
 
 // ------------------------------------------------------------------ 1. About this iteration
 const s1 = [
-    h('1. About this iteration', HeadingLevel.HEADING_1),
+    h('1. About this iteration', HeadingLevel.HEADING_1, { pageBreakBefore: true }),
     p('Iteration 2 adds the two larger levels and every special rule that goes with them, on top of the playable Easy game delivered in Iteration 1 (SDP 5.2.2, user stories US-2.1 to US-2.4). The architecture is unchanged: a Java 17 Swing desktop program in the MVC packages Model, View and Controller.'),
     p([{ text: 'What is new in Iteration 2:', bold: true }], { after: 80 }),
     bullet('the Medium (17x17) and Hard (19x19) boards, with their outer rings, extra special squares and legends;'),
@@ -226,7 +233,7 @@ const s1 = [
        { text: 'iteration-2', font: 'Consolas' },
        { text: `, at commit ` },
        { text: BASELINE, font: 'Consolas' },
-       { text: `, in 32 reviewed pull requests. The whole automated suite is ` },
+       { text: `, in 38 reviewed pull requests (#74-#116, all merged through review). The whole automated suite is ` },
        { text: `${SUITE} tests, all passing`, bold: true },
        { text: ' (0 failed, 0 skipped, 0 aborted).' }]),
 ];
@@ -416,13 +423,13 @@ const s6 = [
     table([
         ['Package', 'Tests', 'What they check'],
         ['Model', '542', 'The three levels and their dice, the movement formula, routes and board geometry, capture and protection, Double Blocks, the home path and exact finish, questions, surprises and chained effects, the turn phases, ranking and the game clock, and complete games played end to end.'],
-        ['View', '142', 'The menu and setup screens, the three boards and their legends, legal-move highlighting, the square-by-square animation and its timing, and the question and surprise cards \u2013 including what is actually painted.'],
+        ['View', '146', 'The menu and setup screens, the three boards and their legends, legal-move highlighting, the square-by-square animation and its timing, and the question and surprise cards \u2013 including what is actually painted, and the wrapped-label rendering fixed in #115.'],
         ['Controller', '17', 'Navigation between screens, and the GameController with the real screens and model.'],
         ['Architecture', '4', 'The MVC dependency rules: the Model has no Swing, View or Controller imports.'],
     ], [14, 10, 76]),
     p(''),
-    p([{ text: '607 of the 705 test names', bold: true },
-       { text: ' name the requirement, decision or course answer they verify, so the test output is itself a large part of the traceability evidence. The other 98 are the ones with no single requirement to name: argument validation, helper classes and checks on the structure of a design pattern.' }]),
+    p([{ text: '612 of the 709 test names', bold: true },
+       { text: ' name the requirement, decision or course answer they verify (matching FR-nn, NFR-nn, Qnn, Dn, US-n or Table 2), so the test output is itself a large part of the traceability evidence. The other 97 are the ones with no single requirement to name: argument validation, helper classes and checks on the structure of a design pattern. Counted on the frozen baseline, where each of the 709 tests carries exactly one display name.' }]),
     h('6.2 Our testing method', HeadingLevel.HEADING_2),
     bullet([{ text: 'Unit tests by the author ', bold: true }, { text: 'for every class (Definition of Done, SDP 5.3.4).' }]),
     bullet([{ text: 'Independent tests: ', bold: true },
@@ -466,12 +473,16 @@ const s6 = [
         ['30 squares, off-screen, budget 1600 ms (before)', '1649 ms, and 1992\u20132043 ms on a cold JVM on a slower computer \u2013 2 of 3 runs failed', '2000 ms'],
         ['30 squares, off-screen, budget 1200 ms (after)', '1278 ms', '2000 ms'],
         ['30 squares, in a real visible window, running the real board component', '1296\u20131313 ms over 5 runs, mean about 1305 ms, measured after the final frame is painted', '2000 ms'],
-        ['Inside a complete running game, measured from outside the process', '16 measurements, all under 2000 ms; the longest 1578 ms for a 10-step move, which is already at the 1200 ms cap', '2000 ms'],
+        ['Inside a complete running game, measured from outside the process (earlier run)', '16 measurements, all under 2000 ms; the longest 1578 ms for a 10-step move, which is already at the 1200 ms cap', '2000 ms'],
+        ['Inside a complete running game, the longest move measured on screen: 24 steps', 'RAW 2018 ms as measured. The span includes about 220 ms of the measuring script’s own click pacing, which starts the clock before the mouse-up that starts the move; subtracting it gives about 1.80 s. The raw figure is given first because it is what was measured, and the correction is stated rather than silently applied', '2000 ms'],
+        ['The same run, all 39 valid in-game measurements', 'median 1439 ms raw, about 1.22 s adjusted; 15 further measurements hit the harness poll cap and are discarded rather than counted', '2000 ms'],
     ], [34, 50, 16]),
     p(''),
     ...figure('09_nfr04_harness.png', 'The timing harness: the real board component in a real window, mid-move', 3.6),
+    p([{ text: 'Why the 24-step row matters more than its number. ', bold: true },
+       { text: 'The animation budget is max(260, min(1200, steps × 120)), which saturates at ten steps, so a 24-step move and a 30-step move are given exactly the same 1200 ms budget. The in-game evidence previously reached only 10 steps; it now reaches 24, at the same cap as the longest move in the game. That is strong evidence, but it is not the same thing as a measured 30-step in-game pass, and this report does not treat it as one.' }]),
     p([{ text: 'What is still open on NFR-04: ', bold: true },
-       { text: 'a 30-square move arising inside a full game, timed on screen with a stopwatch. Every figure above either comes from a harness rather than a played game, or from a shorter move.' }]),
+       { text: 'a 30-square move arising inside a full game, timed on screen, with a human stopwatch beside it. Every figure above either comes from a harness rather than a played game, or from a move shorter than 30 squares. The adjusted 1.80 s is an estimate with a stated correction, not a conclusive proof of a 30-step in-game pass.' }]),
     h('6.6 Testing the real application on screen', HeadingLevel.HEADING_2),
     p('The game was driven on a real Windows display with real mouse clicks and key presses, and every screenshot was captured from the game window only. This is where the automated tests and the running program were checked against each other.'),
     p([{ text: 'Confirmed on screen: ', bold: true },
@@ -484,27 +495,89 @@ const s6 = [
        { text: 'they all assert behaviour \u2013 the label text, visibility, a simulated click, the key binding, the result submitted \u2013 and every one of those passed while the button was invisible, because none of them looks at a painted pixel. The fix is one word, the button style; the regression test renders the real card and measures the pixels. Against the old code 3 of its 5 tests fail; with only the focus ring disabled, the 2 focus tests fail and the label test correctly still passes.' }]),
     p([{ text: 'The lesson is written into the Iteration 3 actions: ', italics: true },
        { text: 'a pull request that changes a screen or a dialog is opened in the running game before it is approved, and has at least one test that looks at the painted result.', italics: true }]),
-    p([{ text: 'A complete Hard game was also played through the interface (figure 10), ending on the real results screen. Four surprise cards were drawn and read, covering three of the six outcomes – “Skip your next turn” (twice), “Extra roll!” and “Push an opponent back” – each printing its probability. Between them they confirm, in the running game, that exactly one outcome is drawn (FR-39), that a turn outcome falls on the active player (decision D2), that a skip cancels a pending roll from a 6 (decision D5), and that the extra roll uses the Regular and UltraBoost dice without counting for the rule of 6 (SRS Table 2).' }]),
-    p([{ text: 'Two honest limits. ', bold: true },
-       { text: 'The moves were chosen by a script, so this is automation-driven gameplay and not a human play-test. And when “Push an opponent back” was drawn, no opponent piece was on the shared track, so the card correctly did nothing – the player’s choice between candidate pieces has still not been exercised on screen.' }]),
+    p([{ text: 'A complete Hard game was also played through the interface (figure 10), ending on the real results screen. Four surprise cards were drawn and read, covering “Skip your next turn” (twice), “Extra roll!” and “Push an opponent back”, each printing its probability. Between them they confirm, in the running game, that exactly one outcome is drawn (FR-39), that a turn outcome falls on the active player (decision D2), that a skip cancels a pending roll from a 6 (decision D5), and that the extra roll uses the Regular and UltraBoost dice without counting for the rule of 6 (SRS Table 2).' }]),
+    p([{ text: 'FR-40 and chained effects have since been exercised on screen and are no longer open. ', bold: true },
+       { text: 'Section 4.6 shows the player’s choice between candidate opponent pieces actually being offered and made (figure 11), and the chained effect that followed it (figure 12), which also shows the cross-player half of decision D2. An earlier run could not exercise the choice, because when “Push an opponent back” was drawn no opponent piece was on the shared track and the card correctly did nothing; that is no longer the state of the evidence.' }]),
+    p([{ text: 'Two honest limits remain. ', bold: true },
+       { text: 'The moves were chosen by a script, so these runs are automation-driven gameplay and not a human play-test. And two of the six surprise outcomes – “Jump to the finish!” and “Back to the castle”, each a 10% draw – have been drawn in the automated model runs but have not yet been read on a screen.' }]),
+    h('6.6.1 A complete Medium game, and a fifth surprise outcome (29/11)', HeadingLevel.HEADING_2),
+    p([{ text: 'A complete two-player Medium game was played to the results screen on 29/11, started from the release-verification ZIP itself. This closes the item that had been open since 28/11: until then no complete Medium game had been played on screen at all.' }]),
+    table([
+        ['What the results screen showed', ''],
+        ['Heading', 'Game Completed!'],
+        ['Difficulty', 'Medium'],
+        ['Players', '2'],
+        ['Duration shown (FR-46)', '00:49:23'],
+        ['Ranking (FR-44, FR-45, FR-47)', '1st Mohamed - Red; 2nd Rakan - Yellow'],
+    ], [38, 62]),
+    p(''),
+    ...figure('25_results_screen_medium.png', 'A complete Medium game on the real results screen, started from the release-verification ZIP'),
+    p([{ text: 'Two players, not four, and the reason is measured. ', bold: true },
+       { text: 'Over 40 seeded games through the model, a two-player Medium game takes 224 to 409 rolls (median 320) against 673 to 1284 for four players. That is why the four-player attempt of 28/11 ran out of its bound at turn 420. The level was never the problem; the player count was.' }]),
+    p([{ text: 'The 00:49:23 is a session time, not playing time. ', bold: true },
+       { text: 'It includes several minutes during which the game sat untouched on an open card while the driving script was broken (below). It is reported exactly as the screen shows it, and should not be read as "a Medium game takes 49 minutes".' }]),
+    ...figure('22_surprise_jump_to_finish_medium.png', 'A fifth surprise outcome read on screen for the first time: "Jump to the finish!", 10% chance, naming the active player'),
+    p([{ text: 'Five of the six surprise outcomes have now been read on screen. ', bold: true },
+       { text: 'This run added "Jump to the finish!" and saw "Push an opponent back", "Extra roll!" and "Skip your next turn" again - the last two on a Medium board, where "Extra roll!" names the Regular and UltraBoost dice even though Medium’s own special die is Boost, which is the Q27 and Table 2 rule. The one outcome still never seen on a screen is "Back to the castle" (10%); all six are drawn in the automated model runs.' }]),
+    ...figure('24_fr40_choice_medium.png', 'FR-40 again, on the Medium board: the opponent piece offered, and "Push it back" greyed out until it is chosen'),
+    ...figure('23_medium_question_noanswer_visible.png', 'The No Answer button visible on a Medium question card during the same run - the #111 fix holding in the running game'),
+    h('6.6.2 Two defects in the test harness, recorded rather than hidden', HeadingLevel.HEADING_2),
+    p([{ text: 'The first attempt at that Medium game did not finish it, and the fault was in the driving script, not in the game. ', bold: true },
+       { text: 'At game clock 00:44:12, with both players on 3 of 4 pieces home, the script stopped being able to dismiss question cards and spent the rest of its turn budget pressing Escape at a card that was waiting for a click. The cause: the script locates the card panel inside a fixed search window, and a question card showing the four answers, the No Answer button and the answer feedback at once is taller than that window, so the card merged with the dimmed board behind it and no buttons were found inside. The game was drawing a perfectly good, enabled Continue button throughout. The fix finds the primary action by its accent colour - every enabled primary button on these cards is the same orange, a disabled one is grey - instead of by geometry, which depends on the card’s height. The same live game was then resumed from where it jammed and ran to the results screen.' }]),
+    p([{ text: 'A second defect in the same run: the script could not tell that the game had ended. ', bold: true },
+       { text: 'Its results-screen test asked whether the board area was dark and no modal was dimming it - but that modal test only measures how dark the same area is, and the results screen’s dark background satisfies it exactly as a card does. The game had finished correctly; the script reported an unreadable card. Completion was confirmed by capturing the window directly. The test now asks for a dark board and the absence of a white card panel, which separates the two states properly.' }]),
+    p([{ text: 'Neither is a defect of the game, and neither is reported as one. ', italics: true },
+       { text: 'They are recorded because this section argues that driving the real application finds what unit tests miss - and a harness that silently stops driving the game would have made that argument on false evidence.', italics: true }]),
+    h('6.6.3 A second rendering defect, found the same way (#115)', HeadingLevel.HEADING_2),
+    p([{ text: 'The No Answer button is not an isolated case, and that is what makes the argument of this section more than an anecdote. While checking #111 by hand in the running game on 25/11, Shafeek Saif saw a ' },
+       { text: 'thin vertical bar drawn before wrapped English text', bold: true },
+       { text: ' on the cards.' }]),
+    p([{ text: 'Cause: ', bold: true },
+       { text: 'UiKit.setWrapped always prefixed a wrapped label with the left-to-right mark (U+200E), which is there so a Hebrew player name keeps its left-to-right order. Swing’s HTML renderer paints that mark as a thin vertical bar when the text has no right-to-left letters, so every English label carried a stray bar.' }]),
+    p([{ text: 'Fix (PR #115, merged 29/11): ', bold: true },
+       { text: 'add the mark only when the text really needs bidi handling, using java.text.Bidi.requiresBidi. One line of View/components/UiKit.java; no Model, no Controller and no gameplay rule is touched.' }]),
+    table([
+        ['Regression test (UiKitWrapTest, 4 tests)', 'What it pins'],
+        ['English text gets no left-to-right mark', 'the defect itself cannot come back'],
+        ['Text starting with a Hebrew player name keeps the mark', 'the fix did not break the reason the mark was there'],
+        ['An English sentence with a Hebrew name inside keeps the mark', 'the mixed case, which is the realistic one'],
+        ['The mark is not doubled; empty and null text give an empty label', 'the guard and the boundary cases'],
+    ], [55, 45]),
+    p(''),
+    p([{ text: 'These are the last four of the ' }, { text: `${SUITE}`, bold: true }, { text: ' tests. Like the No Answer defect, this one was invisible to every behavioural test – the label’s getText() was correct throughout – and it was found by a person looking at the running program. Two independent defects of the same kind in one iteration are the evidence behind the Iteration 3 action above.' }]),
     h('6.7 Release checks', HeadingLevel.HEADING_2),
     p([{ text: 'The submission ZIP is built only by ' }, { text: 'tools/make_iteration2_zip.py', font: 'Consolas' },
        { text: '. It exports the versioned files, builds the JAR with --release 17, checks the manifest and that every class file is Java 17, runs the whole suite, and writes the ZIP with forward slashes under one top folder, printing the file count, the test count and the SHA-256. ' },
        { text: 'The script stops if any test failed or was aborted, or if no test ran at all', bold: true },
        { text: ' \u2013 that last case was found in review, because the JUnit launcher exits 0 on an empty run.' }]),
+    p([{ text: 'The table below is the release verification run on the frozen production baseline ' },
+       { text: 'fb6d66b', font: 'Consolas' },
+       { text: ' on 29/11/2026, using that script. It is a ' },
+       { text: 'verification artifact, not the submission file', bold: true },
+       { text: ' – see the note after the table.' }]),
     table([
-        ['Check', 'Result'],
-        ['ZIP structure: one top folder, no backslash in any entry, no build/ directory', 'PASS, 169 files'],
-        ['JAR manifest and Java 17 class files', 'PASS'],
-        ['The whole suite inside the staged copy', 'PASS, 685/685 on the CP1 commit'],
-        ['java -jar from a folder with Hebrew letters', 'PASS'],
-        ['Double-click run.bat opens the game, with no console left behind', 'PASS on both computers used so far'],
-        ['Double-click EducationalLudo.jar opens the game', 'PASS'],
-        ['Easy, Medium and Hard each start and accept a roll', 'PASS (by hand, computer 1)'],
-        ['A full game reaches the results screen', 'PASS (by hand, computer 1)'],
-        ['All of the above on a second computer', 'NOT YET DONE \u2013 see section 7'],
-    ], [62, 38]),
+        ['Check', 'Result on the 29/11 verification build (fb6d66b)'],
+        ['ZIP structure: one top folder, no backslash in any entry, no build/ directory', 'PASS – 176 files, all under iteration2_Sharks/, 0 entries containing a backslash, 0 build/ entries'],
+        ['JAR manifest and Java 17 class files', 'PASS – Main-Class: Controller.Main, Created-By 17.0.17 (Eclipse Adoptium), all 155 class files at major version 61 (Java 17); JAR 263,954 bytes'],
+        ['The whole suite inside the staged copy', 'PASS – 709/709, 0 failed, 0 skipped, 0 aborted'],
+        ['java -jar by full path from a folder with Hebrew letters', 'PASS on computer 1 – extracted to a folder whose name is written entirely in Hebrew letters, and started from there; the window opened and nothing was written to stderr'],
+        ['Double-click run.bat opens the game, with no console left behind', 'PASS on computer 1 by a REAL double-click: a File Explorer window was opened at the folder, run.bat located in its Items View through UI Automation, and double-clicked with the actual mouse. run.bat started javaw -jar EducationalLudo.jar and exited; 0 console processes belonging to the game were left behind'],
+        ['Double-click EducationalLudo.jar opens the game', 'PASS on computer 1 by a REAL double-click in the same way, on the full Hebrew-letter path; the window titled “Educational Ludo - Team Sharks” appeared (figure 18)'],
+        ['The corrected No Answer button renders', 'PASS – regression-tested (NoAnswerVisibilityTest, 5 tests) and confirmed on screen (figures 6 and 7)'],
+        ['The corrected UiKit wrapped-label rendering', 'PASS – regression-tested (UiKitWrapTest, 4 tests) inside this build'],
+        ['SHA-256 of the ZIP', 'b947c24f15380cd52245347ce14fe9a05e770f6edbe7d867e2d459b9ada16788 (3,077,774 bytes)'],
+        ['Medium starts from this build and accepts rolls', 'PASS - a Medium game was started from this very ZIP on 29/11 and played on screen for over 40 minutes'],
+        ['Easy and Hard each start and accept a roll', 'PASS, but on the EARLIER CP1 artifact, by hand, computer 1 - not re-checked on this build'],
+        ['A full game reaches the results screen', 'PASS on the earlier CP1 artifact, by hand, computer 1; and on screen in the Hard run of 28/11'],
+        ['A double-click by a PERSON rather than by UI Automation', 'NOT DONE. The two rows above are genuine mouse double-clicks in a real File Explorer window, but the mouse was driven by a script. Because the brief fails the whole assignment for a run file that does not start on a double-click, one of us should repeat them by hand on the final ZIP'],
+        ['The whole checklist on a second physical computer', 'NOT DONE for Iteration 2 – see section 7'],
+    ], [48, 52]),
     p(''),
+    p([{ text: 'This is release verification, not the submission artifact. ', bold: true },
+       { text: 'The script exports Iteration2, and Iteration2/docs/ is inside the ZIP (14 entries). Four pull requests are still open; they are documentation only, but #100 adds files under Iteration2/docs/, so merging them changes the ZIP’s contents and therefore its SHA-256. The hash above proves the code is releasable on the frozen baseline. It is not the hash to give the second computer, and this file must not be submitted. The submission ZIP is built once, after the documentation merges are agreed, and only then copied byte for byte.' }]),
+    ...figure('26_jar_dblclick_hebrew_path.png', 'The game running after a real mouse double-click on EducationalLudo.jar in a File Explorer window, from a folder whose path contains Hebrew letters'),
+    p([{ text: 'Which computers these results come from. ', bold: true },
+       { text: 'Every PASS above is on computer 1, the one this verification was run on. In Iteration 1 the double-click checks were done on more than one computer; those are Iteration 1 results and are kept separate from this table on purpose, because the Iteration 2 file is a different file. Nothing on a second computer has been checked for Iteration 2.' }]),
     p([{ text: 'One finding worth recording: a release ZIP cannot be rebuilt byte for byte.', bold: true },
        { text: ' Two of us built the ZIP from the same commit with the same script and got different SHA-256 values, for two independent reasons: the ZIP stores build timestamps, and the two JDKs produced JARs of different sizes (261,533 and 263,868 bytes) from identical source. So the final artifact is built ' },
        { text: 'once', bold: true },
@@ -520,12 +593,12 @@ const s7 = [
        { text: 'not', italics: true }, { text: ' yet evidenced, so that nothing above is read as more than it is.' }]),
     table([
         ['#', 'Open item', 'State'],
-        ['1', 'A complete Medium and Hard game played by hand, from the menu to the results screen, following the acceptance script', 'A complete HARD game was played through the interface on 28/11 and reached the results screen, and one of us played a full game by hand on computer 1 as part of the release checks. But the 28/11 run chose its moves by script, not by a person, and NO complete Medium game has been played on screen at all. The scripted human run of both levels is still to be done.'],
+        ['1', 'A complete Medium and Hard game played BY A PERSON, from the menu to the results screen, following the acceptance script', 'PARTLY CLOSED. A complete HARD game reached the results screen on 28/11, and a complete MEDIUM game reached it on 29/11, so both levels have now been played end to end on screen and the gap that said no Medium game had ever been completed is closed. But both chose their moves by script - automation-driven gameplay, real clicks on the real window, not a person judging the board. Rakan Ziyan played a full game by hand on computer 1 as part of the release checks, which is his evidence and is recorded under his name. The scripted M1/M2 human run of both levels is STILL TO BE DONE.'],
         ['2', 'The release checks on a second physical computer', 'NOT DONE for Iteration 2. It is run on a byte-identical copy of the final ZIP, not on a rebuild.'],
-        ['3', 'A 30-square movement arising in a full game, timed on screen', 'Partly covered: a real-window harness measures the 30-square move at about 1305 ms, and 16 in-game measurements are all under the limit. The combination of the two is open.'],
-        ['4', 'The remaining three surprise outcomes on screen', 'All six are drawn in the automated full-game runs; three of the six have now also been read on screen.'],
-        ['5', 'Decision D1', 'OPEN, and not closable by the Product Owner alone: it needs the course staff’s answer on Q7/Q35. The implemented rule follows FR-19 meanwhile. D2 and D3 were decided on 21/11 and D4 and D5 ratified on 28/11, so D1 is the only decision still open.'],
-        ['6', 'A player actually choosing an opponent piece (FR-40), and a chained effect', 'Four surprise cards were read on screen on 28/11, covering three of the six outcomes, including “Push an opponent back”. But on that card no opponent piece was on the shared track, so it correctly did nothing and offered no choice: the selection itself has not been exercised. A chained effect has never been seen on screen either.'],
+        ['3', 'A 30-square movement arising in a full game, timed on screen', 'STILL OPEN, but much better covered. The longest move measured inside a real game is now 24 steps at 2018 ms raw, about 1.80 s after subtracting roughly 220 ms of the measuring script\u2019s own click pacing; the median of 39 valid in-game measurements is 1439 ms raw. Because the animation budget saturates at ten steps, a 24-step and a 30-step move share exactly the same 1200 ms budget, so this is strong evidence - but it is an estimate with a stated correction, not a measured 30-step in-game pass, and it is not treated as one. A real-window harness measures a true 30-square move at about 1305 ms. What is open is the combination: 30 squares, in natural play, timed on screen, with a human stopwatch.'],
+        ['4', 'The remaining surprise outcomes on screen', 'FIVE of the six have now been read on screen: Skip your next turn, Extra roll!, Push an opponent back, Three steps back, and Jump to the finish! (new on 29/11). The ONE still never seen on a screen is “Back to the castle”, a 10% draw. All six are drawn in the automated model runs, so this is a gap in on-screen evidence, not in coverage.'],
+        ['5', 'Decision D1', 'OPEN, and not closable by the Product Owner alone: it needs the course staff’s answer on Q7/Q35, which the SRS cites by number without reproducing, and which nobody on this team has seen. On 29/11/2026 the Product Owner accepted the implemented rule FOR ITERATION 2 as it stands, measured against the written SRS: the code implements FR-19 including its unless clause, and no gameplay change is to be made for D1 this iteration. That acceptance is conditional and is NOT a closure of D1, and it is not a claim that the staff confirmed anything. D2 and D3 were decided on 21/11 and D4 and D5 ratified on 28/11, so D1 remains the only decision still open.'],
+        ['6', 'A complete game played by a person rather than by a script', 'NOT DONE. Every complete game reached on screen so far - the Hard game of 28/11 and the Medium game of 29/11 - chose its moves by script. That is automation-driven gameplay: real Win32 clicks on the real window, but not a human judging the board. CLOSED SINCE THE LAST REVISION: the FR-40 piece selection and a chained effect, both of which were open here and are now shown in section 4.6 (figures 11 and 12).'],
     ], [5, 30, 65]),
     p(''),
     p([{ text: 'Carried over from Iteration 1: ', bold: true },

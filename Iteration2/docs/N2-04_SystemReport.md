@@ -6,17 +6,23 @@ Deliverable 3 of Assignment 5: a Word or PDF file named `iteration2_report_Shark
 Iteration 1 report** (`iteration1_report_Sharks.docx` / `.pdf` in the repository root). The sections below
 follow the brief's required structure 3(a)–3(e).
 
-**Status 28/11/2026: all Iteration 2 code is merged; the measured content below is final except for the
-items listed in section 6.** Every statement here is either measured and marked as such, or marked **TODO**
-with what is still needed. Nothing is assumed, and no screenshot, measurement or playthrough is recorded
-that was not actually taken.
+**Status 29/11/2026: the production code freeze has been reached. All Iteration 2 code is merged; the
+measured content below is final except for the items listed in section 6.** Every statement here is either
+measured and marked as such, or marked **TODO** with what is still needed. Nothing is assumed, and no
+screenshot, measurement or playthrough is recorded that was not actually taken.
 
-Baseline for everything measured here: `iteration-2` at **`06e2ab2`**. Baseline suite: **705 tests found,
-705 passed, 0 failed, 0 skipped, 0 aborted** - re-run for this revision on 28/11/2026 with
-`Iteration2/test.sh` on Temurin 17.0.17+10, and independently by Shafeek Saif on 26/11.
+Baseline for everything measured here: the **frozen production baseline**, `iteration-2` at
+**`fb6d66bbc634d2fd04b5f1a0bf8c0f75a4235c27`** (`fb6d66b`), the merge of **#116**, which is the last
+production merge before the freeze. Baseline suite: **709 tests found, 709 passed, 0 failed, 0 skipped,
+0 aborted** - re-run on the merged baseline itself on 29/11/2026 with `Iteration2/test.sh` on Temurin
+17.0.17+10 (59 containers, 22.3 s), and independently by Shafeek Saif, who measured the same 709/709.
 
-**The whole feature scope of Iteration 2 is merged**, in 32 pull requests (#74-#111). The last feature
-merges were **#111** (the No Answer fix), **#99** and **#103** (the acceptance evidence) on 25/11. Sections
+The four pull requests still open (**#100**, #107, #113, #117) are **documentation only**; none of them
+changes a `.java` file, so none of them changes this baseline or its test count.
+
+**The whole feature scope of Iteration 2 is merged**, in **38 reviewed pull requests** (#74-#116, counted from the merged list on 29/11). The last feature
+merges were **#115** (the UiKit wrapped-label fix, +4 View tests) and **#116** (Javadoc only) on 29/11,
+after **#111** (the No Answer fix), **#99** and **#103** (the acceptance evidence) on 25/11. Sections
 3(b)-3(d) therefore state player-visible behaviour as fact rather than as a plan: a player can reach every
 Iteration 2 rule in a build made from `iteration-2`.
 
@@ -220,15 +226,16 @@ and a roll is refused while a special square is still waiting to be resolved (ph
 ### Method
 
 - **JUnit 5**, run by `Iteration2/test.sh` or `test.bat` through the standalone console JAR. **Most tests'
-  `@DisplayName` names the requirement, decision or course answer they verify - 607 of the 705** - so the
-  test output is itself a large part of the traceability evidence. The remaining 98 are the ones with no
+  `@DisplayName` names the requirement, decision or course answer they verify - 612 of the 709** - so the
+  test output is itself a large part of the traceability evidence. The remaining 97 are the ones with no
   single requirement to name: constructor and argument validation, helper classes and pattern-structure
   checks (for example "isPassable refuses null arguments", "Context: RandomDice rolls with the strategy of
-  the level it is given"). Counted on `06e2ab2` from the JUnit XML report, which carries the full,
-  untruncated display name of each of the 705 tests:
+  the level it is given"). Counted on the frozen baseline `fb6d66b` from the test sources, where each of
+  the 709 executed tests has exactly one `@DisplayName` (709 annotations for 709 tests, a 1:1 mapping that
+  was checked), matching `FR-nn`, `NFR-nn`, `Qnn`, `Dn`, `US-n` or `Table 2`:
 
   ```bash
-  cd Iteration2 && ./test.sh                      # 705/705
+  cd Iteration2 && ./test.sh                      # 709/709
   java -jar lib/junit-platform-console-standalone-1.10.2.jar execute \
        --class-path "build/classes;build/test-classes" --scan-class-path \
        --details=none --reports-dir=/tmp/reports
@@ -254,15 +261,17 @@ otherwise.
 
 | What | Tests | Result |
 |---|---|---|
-| **`iteration-2` `06e2ab2` - the final Iteration 2 baseline** | **705** | **705 found, 705 passed, 0 failed, 0 skipped, 0 aborted** |
-| the same commit, measured independently by Shafeek Saif on 26/11 | 705 | 705 passed, 0 aborted |
-| `071cf90` before the last three merges (#111, #99, #103) | 685 | 685 passed, 0 failed |
+| **`iteration-2` `fb6d66b` - the frozen production baseline (#116 merge)** | **709** | **709 found, 709 passed, 0 failed, 0 skipped, 0 aborted** (59 containers, 22.3 s, 29/11) |
+| the same commit, measured independently by Shafeek Saif | 709 | 709 passed, 0 failed, 0 aborted |
+| `06e2ab2` before #115 and #116 | 705 | 705 passed, 0 failed |
+| `071cf90` before the three merges of 25/11 (#111, #99, #103) | 685 | 685 passed, 0 failed |
 | `4640416` on 23/11, after #81, #97, #98 and #102 | 660 | 660 passed, 0 failed |
 | `1d47f2d` (23/11) | 656 | 656 passed, 0 failed |
 
-The suite grew from **433** on 21/11 (`6e13bcf`) through 531, 540, 656 and 685 to **705**, because tasks
-merged and not because tests changed. The three merges of 25/11 account for the last 20: **#111** +5
-(`NoAnswerVisibilityTest`), **#99** +7 and **#103** +8.
+The suite grew from **433** on 21/11 (`6e13bcf`) through 531, 540, 656, 685 and 705 to **709**, because
+tasks merged and not because tests changed. The three merges of 25/11 account for 20 of them: **#111** +5
+(`NoAnswerVisibilityTest`), **#99** +7 and **#103** +8. The last **+4** are **#115**'s regression tests for
+the UiKit wrapped-label defect, all in `View` (View 142 -> 146); **#116** is Javadoc only and adds none.
 
 Each of those three was re-verified against `071cf90` before it merged, on its own and combined, in
 throwaway worktrees: #99 alone **692/692**, #103 alone **693/693**, the two together **700/700**, and with
@@ -287,7 +296,7 @@ Since #92, a move onto a question or surprise square leaves the turn in `RESOLVI
 is refused until the square is resolved; the acceptance loop rolled again regardless. There is no CI on
 `iteration-2`, so whichever of #92 and #99 merged second would have broken the branch with nobody notified.
 `playToEnd` now resolves every waiting square, and any chain it sets off, before taking the next turn. Both
-PRs are merged and the branch is green at 705/705.
+PRs are merged and the branch is green at 709/709 on the frozen baseline.
 
 **A rule came out of it, not just a fix.** The first run of the corrected loop failed with
 `MEDIUM: the special die of the level is rolled ==> expected: <BOOST> but was: <ULTRA_BOOST>`. The
@@ -609,6 +618,7 @@ keeps all 17 cases correct. It is raised on #81 as a suggestion, not a blocker.
 | My own build of the same commit (a **second build**, not the CP1 record) | `1880c58` | 685/685 | 169 files, JAR 263,868 bytes, SHA-256 `1b6a4999…7620918e`, 3,019,109 bytes | — |
 | My own build after #104/#106/#108 (a **second build**) | `071cf90` | 685/685 | 169 files, JAR 263,868 bytes, SHA-256 `bb0a393d…1a6eda3d` | — |
 | **Verification candidate** (NOT a submission artifact) — `071cf90` + #111 + #99 + #103 | `d434dba` | **705/705** | 175 files, JAR 263,841 bytes, SHA-256 `f3677b4b…c64ba8` | — |
+| **RELEASE VERIFICATION on the frozen production baseline, 29/11** (NOT the submission artifact) | **`fb6d66b`** | **709/709** | **176 files**, JAR **263,954 bytes**, SHA-256 `b947c24f…ada16788`, 3,077,774 bytes | **yes** — extracted to a folder named `בדיקה-עברית` and started from there |
 | **THE FINAL SUBMISSION ARTIFACT** — to be built **once** from the final `iteration-2` after the last merge | **TODO** | **TODO** | **TODO** — one file, copied to the second computer, never rebuilt there | — |
 
 **Which row is the CP1 record.** It is the first of the artifact rows: **Rakan Ziyan's ZIP from `1880c58`,
@@ -620,6 +630,15 @@ are integration checks in throwaway folders.
 
 **The final submission ZIP does not exist yet** and is the last row. It is built once, from the final
 `iteration-2`, after the last merge — see "The release artifact must be one file, not two rebuilds".
+
+**Why the 29/11 run is release *verification* and not the submission artifact.** It was produced by the
+official script from the frozen production baseline, and every structural check passes on it. But
+`make_iteration2_zip.py` exports `Iteration2`, and `Iteration2/docs/` is **inside the ZIP** (14 entries).
+The four pull requests still open are documentation, and **#100 adds files under `Iteration2/docs/`**
+(`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging them therefore changes the ZIP's
+contents and its SHA-256. So this artifact proves the **code** is releasable; it is **not** the file to
+submit, and its hash is **not** the hash the second computer should be given. The submission ZIP is built
+once, after the documentation merges are agreed, and only then copied byte for byte.
 
 Both ZIPs were opened and checked entry by entry: **all entries under the single top folder
 `iteration2_Sharks/`, no backslash in any entry**, and `EducationalLudo.jar`, `run.bat`, `build.bat`,
@@ -650,7 +669,7 @@ git worktree add /c/Ludo/Sharks-CP1 origin/iteration-2 --detach
 ```
 
 **Step 2 — build and test.** In File Explorer open `C:\Ludo\Sharks-CP1\Iteration2`, then run `build.bat`
-and `test.bat`. Expect **705 found, 705 successful, 0 failed, 0 skipped, 0 aborted** on `06e2ab2`. If
+and `test.bat`. Expect **709 found, 709 successful, 0 failed, 0 skipped, 0 aborted** on `fb6d66b`. If
 `test.bat` reports any failure, stop: the release script will refuse to build a ZIP anyway.
 
 **Step 3 — build the submission ZIP.** From `C:\Ludo\Sharks-CP1` in Git Bash:
@@ -659,8 +678,9 @@ and `test.bat`. Expect **705 found, 705 successful, 0 failed, 0 skipped, 0 abort
 python tools/make_iteration2_zip.py --ref origin/iteration-2 --out /c/Ludo/CP1-out
 ```
 
-It prints the file count, the test count and the SHA-256. On `06e2ab2` expect **705/705**; the file count
-is 169 plus the evidence images added in this revision. **Record the SHA-256 it prints: that one value is
+It prints the file count, the test count and the SHA-256. On the frozen baseline `fb6d66b` this was run
+on 29/11/2026 and printed **709/709, 176 files, JAR 263,954 bytes, Java 17 class files,
+`Main-Class: Controller.Main`**, SHA-256 `b947c24f…ada16788`. **Record the SHA-256 it prints: that one value is
 what the second computer must reproduce on the copied file.** **Do not build the ZIP any other way** — not with Windows Explorer's "Send to
 compressed folder", which writes backslash separators.
 
@@ -837,6 +857,40 @@ Evidence that the tests catch what they claim:
 colours** (**figure G6**); Tab shows **696 `Theme.ACCENT` pixels** forming a visible blue focus ring
 (**figure G7**); and a **mouse click** on the button - previously impossible - produced (**figure G8**) *"Not correct"*, *"The correct answer is: Burndown Chart"*
 and *"Your piece moves 3 squares backward."* The disabled state is now visible grey as well.
+
+#### A second rendering defect, found the same way: the UiKit thin bar (#115)
+
+The No Answer button is not an isolated case, and that matters for the argument this section makes. While
+checking #111 **by hand in the running game** on 25/11, Shafeek Saif found a **thin vertical bar drawn
+before wrapped English text** on the cards.
+
+**Cause.** `UiKit.setWrapped` wrapped every label in `<html><div>` and always prefixed the text with the
+**left-to-right mark (U+200E)**. The mark exists so that a **Hebrew player name** keeps its left-to-right
+order. But Swing's HTML renderer **paints that mark as a thin vertical bar** when the text has no
+right-to-left letters at all - so every English label carried a stray bar.
+
+**Fix (PR #115, Shafeek Saif, merged 29/11).** Add the mark only when the text actually needs bidi
+handling, using `java.text.Bidi.requiresBidi`. One line of `View/components/UiKit.java`; no Model, no
+Controller, no gameplay rule:
+
+```java
+String body = text != null && java.text.Bidi.requiresBidi(text.toCharArray(), 0, text.length())
+        ? ltr(text) : text;
+```
+
+**Regression evidence** (`test/View/UiKitWrapTest.java`, **4 tests**, the last +4 of the 709):
+
+| Test | What it pins |
+|---|---|
+| English text gets no left-to-right mark | the defect itself cannot come back |
+| text starting with a Hebrew player name keeps the mark | the fix did not break the reason the mark was there |
+| an English sentence with a Hebrew name inside keeps the mark | the mixed case, which is the realistic one |
+| the mark is not doubled; empty and null text give an empty label | the guard and the boundary cases |
+
+**Why it belongs here.** Like the No Answer defect, it was **invisible to every behavioural test** - the
+label's `getText()` was correct throughout, and nothing in the suite looked at what was painted - and it
+was found by a person looking at the running program. Two independent defects of the same kind, in the same
+iteration, are the evidence behind the Iteration 3 action below, not an anecdote.
 
 A stale source comment claiming *"Space or **Enter** presses it"* was also corrected: probed on the real
 class, the only binding is SPACE (pressed and released, `WHEN_FOCUSED`), ENTER maps to null, and the button
@@ -1092,16 +1146,93 @@ now reaches 24, which is at the same cap as the longest move in the game.
 human stopwatch beside it. The figures that already stood are unchanged: the visible-window harness at
 about **1305 ms** for a real 30-square move, and the 16 earlier in-game measurements all under 2000 ms.
 
-**What this run did not produce.** **The Medium game did not finish** - the run hit its 28-minute bound at
-turn 420 with all four players still on 0 of 4 pieces home, which is consistent with the automated games,
-where a four-player Medium game takes 767 to 1153 rolls. **No complete Medium game has been played on
-screen, by a person or by a script.** Both surprises drawn were outcomes already seen (one skip-turn, one
-extra roll), so **no new surprise outcome, no FR-40 piece selection and no chained effect** came out of it.
+**What this run did not produce.** **This four-player Medium game did not finish** - the run hit its
+28-minute bound at turn 420 with all four players still on 0 of 4 pieces home, which is consistent with
+the automated games, where a four-player Medium game takes 767 to 1153 rolls. Both surprises drawn were
+outcomes already seen (one skip-turn, one extra roll), so **no new surprise outcome, no FR-40 piece
+selection and no chained effect** came out of it.
+
+> **Superseded on 29/11.** The conclusion drawn here at the time - *"no complete Medium game has been
+> played on screen, by a person or by a script"* - **no longer holds.** A **two-player** Medium game was
+> played to the results screen on 29/11; see "A complete Medium game on screen" below. The four-player
+> bound was the problem, not the level.
 
 **A 30-square move was not produced by natural play** in the bounded run, so case (b) covers up to 10 steps.
 13 further attempts could not be timed: when a legal piece is highlighted it **glows**, so the board never
 goes quiet and the external timer hits its limit. Those are **measurement timeouts, not slow moves**, and
 are excluded rather than reported as failures.
+
+### A complete Medium game on screen, and a fifth surprise outcome (29/11/2026)
+
+**Method: G** - automation-driven gameplay (real Win32 clicks on the real window, moves chosen by a
+script). **Not a human play-test.** The game was started from the **release-verification ZIP itself**
+(`fb6d66b`, SHA-256 `b947c24f…`), extracted to a plain path, launched with `run.bat`.
+
+**A complete Medium game was played to the results screen.** This closes the item that had been open
+since 28/11: *"no complete Medium game has been played on screen, by a person or by a script."*
+
+| What the results screen showed | |
+|---|---|
+| Heading | **"Game Completed!"** |
+| Difficulty | **Medium** |
+| Players | 2 |
+| Duration on the screen | **00:49:23** |
+| 1st place | **Mohamed - Red** |
+| 2nd place | **Rakan - Yellow** |
+
+Setup: 2 players on Medium (17x17, 52 + 64 = 116 track squares, 6 question and 2 surprise squares).
+**Two players, not four, on purpose:** a model measurement over 40 seeded games put a 2-player Medium game
+at **224-409 rolls (median 320)** against **673-1284** for four players, which is why the four-player
+attempt of 28/11 ran out of its bound at turn 420. The choice was made from that measurement, not by
+guessing.
+
+**The duration on the screen is a session time, not playing time.** The 00:49:23 includes about five
+minutes during which the game sat untouched on an open card while my own tooling was broken - see below.
+It is what FR-46 displays, and it is reported as shown, but it should not be read as "a Medium game takes
+49 minutes".
+
+#### A fifth surprise outcome, read on screen for the first time
+
+| Outcome | Chance shown | Status |
+|---|---|---|
+| **Jump to the finish!** | 10% | **NEW on screen (29/11)** - *"Your piece jumps straight to its finishing square, ignoring exact steps and blocks."* |
+| Push an opponent back | 10% | seen again, **on Medium**, with the FR-40 choice offered and the "Push it back" button greyed out until a piece was chosen |
+| Extra roll! | 10% | seen again, **on Medium**, naming the **Regular + UltraBoost** dice - the Q27 / Table 2 rule, on a board whose own special die is Boost |
+| Skip your next turn | 30% | seen again, badge naming the **active** player (D2) |
+
+**Five of the six outcomes have now been read on screen.** The one still unseen is **"Back to the
+castle"** (10%). All six are drawn in the automated model runs.
+
+**The No Answer button was visible on every question card of this run**, on Medium as well as Hard - the
+#111 fix holding in the running game, on a board it had not been photographed on before.
+
+#### A defect in my own tooling, recorded rather than hidden
+
+**The first run did not finish the game, and the fault was mine, not the game's.** At game clock
+**00:44:12**, with both players on **3 of 4 pieces home**, the driver stopped being able to dismiss
+question cards and burned the rest of its 899-turn bound pressing ESC at a card that was waiting for a
+click.
+
+* **Cause.** The driver locates the card panel inside a fixed search window. A question card that shows
+  the four answers, the **No Answer** button **and** the answer feedback at once is **taller than that
+  window**. The card then filled the search region, merged with the dimmed board, and no buttons were
+  found inside it. **The game was drawing a perfectly good, enabled "Continue" button the whole time.**
+* **Fix.** Find the primary action by its **accent colour** - every enabled primary button on these cards
+  is the same orange, while a disabled one is grey - instead of by geometry, which depends on the card's
+  height. Verified against all five captured card layouts before the run was resumed.
+* **Result.** The same live game was resumed from exactly where it jammed and **ran to the results
+  screen**.
+
+**A second tooling defect, in the same run.** After the game ended, the driver kept reporting an
+unreadable card: its "results screen" test asked whether the board area was dark **and no modal was
+dimming it**, but that modal test only measures how dark the same area is - and the results screen's dark
+background satisfies it exactly as a card does. **The game had finished correctly; the driver could not
+tell.** Completion was confirmed by capturing the window directly (figure above). The test now asks for a
+dark board **and the absence of a white card panel**, which separates the two states properly.
+
+Neither defect is a defect of the game, and **neither is reported as one**. They are recorded because the
+same report argues that on-screen testing finds what unit tests miss; a harness that silently stops
+driving the game would have made that argument on false evidence.
 
 ### Manual release checks recorded by Rakan on computer 1 (N2-06, #109)
 

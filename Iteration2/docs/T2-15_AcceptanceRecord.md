@@ -18,14 +18,19 @@ evidence rather than an impression.
 > block. **Three of the four are CONDITIONAL**, and the conditions are the open items listed under each
 > story and collected at the end of this file. **A conditional acceptance must not be reported as a pass.**
 
-| Story | Decision, 28/11/2026 | Condition |
-|---|---|---|
-| **US-2.1** | Conditionally accepted | the remaining manual Medium and Hard playthroughs |
-| **US-2.2** | **Accepted** against the written SRS | none — but D1 stays documented as an unresolved clarification |
-| **US-2.3** | Conditionally accepted | the remaining surprise and chained-effect GUI checks |
-| **US-2.4** | Conditionally accepted | final performance and release verification |
+| Story | Decision, 28/11/2026 | Condition as recorded on 28/11 | Where the condition stands on 29/11 |
+|---|---|---|---|
+| **US-2.1** | Conditionally accepted | the remaining manual Medium and Hard playthroughs | **Still conditional.** Both levels have now run to the results screen on screen (Hard 28/11, Medium 29/11), but both were script-driven; the **human** playthroughs are not done |
+| **US-2.2** | **Accepted** against the written SRS | none — but D1 stays documented as an unresolved clarification | Unchanged. D1 is still OPEN and still documented as a clarification for the course staff |
+| **US-2.3** | Conditionally accepted | the remaining surprise and chained-effect GUI checks | **Still conditional, but narrower.** The chained effect and the FR-40 selection are **MET**, and five of six surprise outcomes have been read on screen. **"Back to the castle" has never been seen on screen** |
+| **US-2.4** | Conditionally accepted | final performance and release verification | **Still conditional.** Release verification passed on the frozen baseline, but on the **verification** artifact, not the submission file, and nothing has been checked on a second computer |
 
 Decisions **D2, D3, D4 and D5 are approved**. **D1 remains OPEN** for the course staff.
+
+> **These remain the 28/11 decisions.** Nothing here upgrades a conditional acceptance to an
+> unconditional one. The right-hand column records how much of each condition has since been discharged;
+> **every one of the four is still conditional**, and only the Product Owner, at a later review, can
+> change that.
 
 ---
 
@@ -179,11 +184,16 @@ three of the six outcomes**, each printing its Table 2 chance:
 | **Bonus: the D2 cross-player case** | The second card read *"This square was reached by Mohamed's piece during Shafeek's turn"* and the skip fell on **Shafeek, the active player**. This is the half of D2 the acceptance tests record as never occurring in natural play — it occurred, and the behaviour matched the approved decision |
 
 **A fourth distinct outcome, "Three steps back", was also read on screen** (figure G21). **Four of the six
-surprise outcomes have now been seen in the running game.**
+surprise outcomes had been seen in the running game at that point.**
+
+**Updated 29/11:** a **fifth** outcome, **"Jump to the finish!"** (10%), was read on screen during the
+complete Medium game (figure G22), and the **FR-40 piece selection was exercised again on the Medium
+board** (figure G24). **Five of the six outcomes have now been seen in the running game.**
 
 **Still outstanding:**
 
-1. **The remaining two surprise outcomes**, never seen on screen. All six are drawn in the automated runs.
+1. **One surprise outcome, "Back to the castle" (10%), has never been seen on screen.** All six are drawn
+   in the automated runs, so this is a gap in on-screen evidence, not in coverage.
 2. **FR-38 and FR-36 are the thinnest rows** (3 and 5 tests).
 3. The three steps above were driven **by hand through the automation**, not by a script and not as part of
    a human play-test. They are **G**, not **H**.
@@ -268,15 +278,17 @@ gaps left.
 
 | # | Check | Why automation cannot close it | Script |
 |---|---|---|---|
-| H1 | A complete **Medium** game played by hand, menu to results screen | A script does not judge whether the game *looked* right on the way. **No complete Medium game has been played on screen at all**, by hand or by script | M1 |
+| H1 | A complete **Medium** game played by hand, menu to results screen | A script does not judge whether the game *looked* right on the way. A complete **two-player Medium** game ran to the results screen on 29/11 (**G**, figure G25: "Game Completed!", Medium, 00:49:23, 1st Mohamed, 2nd Rakan), so the gap that said no Medium game had ever been completed is **closed** - but the moves were chosen by a script, so the **human** play-test is still open | M1 |
 | H2 | A complete **Hard** game played by hand, menu to results screen | A complete Hard game ran to the results screen on 28/11 (**G**, figure G12), but the moves were chosen by a script, so it is not the human play-test | M2 |
 | ~~H3~~ | ~~FR-40 piece selection~~ | **DONE 28/11 (G)** — five pieces offered, "Push it back" measured disabled until a choice was made. Figures G18, G19 | — |
 | ~~H4~~ | ~~See a chained effect~~ | **DONE 28/11 (G)** — the push-back landed on another surprise square and opened a second card, which also showed the D2 cross-player case. Figure G20 | — |
-| H3b | **See the remaining two surprise outcomes** on screen | Four of six have now been read on screen; all six are drawn in the automated runs | M5 |
-| H5 | **Stopwatch a 30-square Hard move inside a real game** (Regular 6 × UltraBoost 6) and write down the milliseconds | The 30-square figure we have is from a harness; the in-game figure is a 10-step move. Only a person can do both at once | M2.4 |
+| H3b | **See the last surprise outcome** on screen | **Five of six** have now been read on screen - "Jump to the finish!" was added on 29/11 (**G**, figure G22). The one still never seen is **"Back to the castle"** (10%); all six are drawn in the automated runs | M5 |
+| H5 | **Stopwatch a 30-square Hard move inside a real game** (Regular 6 × UltraBoost 6) and write down the milliseconds | The 30-square figure we have is from a harness. The longest in-game figure is now a **24-step** move at **2018 ms raw**, about **1.80 s** after subtracting ~220 ms of the measuring script's own click pacing; since the budget saturates at ten steps, 24 and 30 steps share the same 1200 ms budget. That is strong but it is **not** a measured 30-step in-game pass. Only a person can do both at once | M2.4 |
 | H6 | Press **Tab** then **Space** on the question card and confirm the **No Answer** button is visible and shows its focus ring | The regression test proves the pixels; a person confirms it reads as a button | row 3 |
 | H7 | Confirm the **results screen** on a game *you* played (FR-43–FR-47) | Seen on screen on 28/11 (**G**, figure G12): "Game Completed!", Hard, duration, 1st and 2nd place with colours. FR-47 is the thinnest requirement in the range (2 tests), so a human confirmation is still wanted | M1.7 |
 | H8 | Record the **Product Owner acceptance** of US-2.1 to US-2.4 in this file | A judgement, not a measurement | — |
+
+| H9 | A **double-click by a person** on `run.bat` and on `EducationalLudo.jar` of the **final** ZIP | On 29/11 both were double-clicked with the **actual mouse in a real File Explorer window** (UI Automation drove the pointer), from a Hebrew-letter path, and both opened the game with no console left behind. The mouse was still driven by a script, and the brief fails the whole assignment for a run file that does not start on a double-click, so a person should repeat it on the final file | N2-06 rows 5, 6 |
 
 ### Needs a second physical computer
 

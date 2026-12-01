@@ -22,8 +22,8 @@ evidence rather than an impression.
 |---|---|---|---|
 | **US-2.1** | Conditionally accepted | the remaining manual Medium and Hard playthroughs | **Still conditional.** Both levels have now run to the results screen on screen (Hard 28/11, Medium 29/11), but both were script-driven; the **human** playthroughs are not done |
 | **US-2.2** | **Accepted** against the written SRS | none — but D1 stays documented as an unresolved clarification | Unchanged. D1 is still OPEN and still documented as a clarification for the course staff |
-| **US-2.3** | Conditionally accepted | the remaining surprise and chained-effect GUI checks | **Still conditional, but narrower.** The chained effect and the FR-40 selection are **MET**, and five of six surprise outcomes have been read on screen. **"Back to the castle" has never been seen on screen** |
-| **US-2.4** | Conditionally accepted | final performance and release verification | **Still conditional.** Release verification passed on the frozen baseline, but on the **verification** artifact, not the submission file, and nothing has been checked on a second computer |
+| **US-2.3** | Conditionally accepted | the remaining surprise and chained-effect GUI checks | **Still conditional, and a new defect is open against it.** The chained effect and the FR-40 selection are **MET**, and five of six surprise outcomes have been read on screen; **"Back to the castle" has never been seen on screen**. Since 30/11 a **release-blocking defect** is open: the question card **cuts the question text** (FR-34, FR-36) on the frozen code. The fix **#119** is reviewed and verified but **not merged** |
+| **US-2.4** | Conditionally accepted | final performance and release verification | **Still conditional.** A submission candidate exists (#118, SHA-256 `3502cc5d…`) with rows 1-8 passed on the release manager's machine, but **row 9, the second computer, is blocked**: the Product Owner has not received that exact file. The candidate also contains the #119 defect |
 
 Decisions **D2, D3, D4 and D5 are approved**. **D1 remains OPEN** for the course staff.
 
@@ -290,11 +290,13 @@ gaps left.
 
 | H9 | A **double-click by a person** on `run.bat` and on `EducationalLudo.jar` of the **final** ZIP | On 29/11 both were double-clicked with the **actual mouse in a real File Explorer window** (UI Automation drove the pointer), from a Hebrew-letter path, and both opened the game with no console left behind. The mouse was still driven by a script, and the brief fails the whole assignment for a run file that does not start on a double-click, so a person should repeat it on the final file | N2-06 rows 5, 6 |
 
+| H10 | **Confirm on screen that the question card shows the question in full** (FR-34, FR-36) | **FAILS on the frozen code.** The card cuts the end of the question text: 25 of 36 questions on the machine that found it, **all 36** on the Product Owner's. Fix **#119** is reviewed and verified (711/711 with it; exactly the 2 new tests fail without it) but **not merged**. A person should confirm it on screen once the rebuilt archive exists | M4 |
+
 ### Needs a second physical computer
 
 | # | Check | Note |
 |---|---|---|
-| S1 | N2-06 rows 1–8 on a **second computer** | Must be run on a **byte-identical copy** of the final ZIP, not on a rebuild. Verify with `Get-FileHash -Algorithm SHA256` before testing |
+| S1 | N2-06 rows 1–8 on a **second computer** | **BLOCKED, not pending.** Rakan Ziyan built the candidate and passed rows 1-8 on his machine (#118, SHA-256 `3502cc5d…`). Row 9 needs that **exact file** on the Product Owner's machine, verified by `Get-FileHash -Algorithm SHA256` **before** it is opened. **It has not been received:** no archive on his machine matches that hash. A rebuild is a different file and would not satisfy the row |
 | S2 | Double-click `run.bat` **there** | The row that can disqualify the assignment |
 | S3 | Double-click `EducationalLudo.jar` **there** | A separate required row |
 | S4 | A game started from a folder whose path contains **Hebrew letters**, there | The Iteration 1 failure mode |

@@ -11,16 +11,22 @@ measured content below is final except for the items listed in section 6.** Ever
 measured and marked as such, or marked **TODO** with what is still needed. Nothing is assumed, and no
 screenshot, measurement or playthrough is recorded that was not actually taken.
 
-Baseline for everything measured here: the **frozen production baseline**, `iteration-2` at
-**`fb6d66bbc634d2fd04b5f1a0bf8c0f75a4235c27`** (`fb6d66b`), the merge of **#116**, which is the last
-production merge before the freeze. Baseline suite: **709 tests found, 709 passed, 0 failed, 0 skipped,
-0 aborted** - re-run on the merged baseline itself on 29/11/2026 with `Iteration2/test.sh` on Temurin
-17.0.17+10 (59 containers, 22.3 s), and independently by Shafeek Saif, who measured the same 709/709.
+Baseline for everything measured here: `iteration-2` at
+**`af9f605453514817de961eef5e383cd6aadc2da7`** (`af9f605`), the merge of **#117**. The production code is
+unchanged since the freeze at `fb6d66b`: `git diff fb6d66b af9f605` touches **no `.java` file at all**,
+only `iteration2_scrumReport_Sharks.xlsx`. Baseline suite: **709 tests found, 709 passed, 0 failed,
+0 skipped, 0 aborted** (59 containers) - re-run on the merged baseline itself on 01/12/2026 with
+`Iteration2/test.sh` on Temurin 17.0.17+10, and independently by Shafeek Saif, who measured the same.
 
-The four pull requests still open (**#100**, #107, #113, #117) are **documentation only**; none of them
-changes a `.java` file, so none of them changes this baseline or its test count.
+> **One release-blocking defect is open against this baseline.** **#119** fixes a question card that cuts
+> the question text (section 3(e), "A third rendering defect"). It is **not merged**, so the code this
+> report describes still has it. With #119 the suite is **711/711**. See the known-defect row in the
+> limitations section.
 
-**The whole feature scope of Iteration 2 is merged**, in **38 reviewed pull requests** (#74-#116, counted from the merged list on 29/11). The last feature
+The pull requests still open are **#100** (this report), **#107**, **#113**, **#118**, **#119**, **#120**
+and **#121**. All are documentation except **#119**, which is a two-line production fix plus two tests.
+
+**The whole feature scope of Iteration 2 is merged**, in **39 reviewed pull requests** (#74-#117, counted from the merged list on 01/12). The last feature
 merges were **#115** (the UiKit wrapped-label fix, +4 View tests) and **#116** (Javadoc only) on 29/11,
 after **#111** (the No Answer fix), **#99** and **#103** (the acceptance evidence) on 25/11. Sections
 3(b)-3(d) therefore state player-visible behaviour as fact rather than as a plan: a player can reach every
@@ -261,7 +267,9 @@ otherwise.
 
 | What | Tests | Result |
 |---|---|---|
-| **`iteration-2` `fb6d66b` - the frozen production baseline (#116 merge)** | **709** | **709 found, 709 passed, 0 failed, 0 skipped, 0 aborted** (59 containers, 22.3 s, 29/11) |
+| **`iteration-2` `af9f605` - the current baseline (#117 merge; no `.java` change since `fb6d66b`)** | **709** | **709 found, 709 passed, 0 failed, 0 skipped, 0 aborted** (59 containers, 01/12) |
+| the same baseline **+ #119**, the open question-card fix | **711** | **711 found, 711 passed, 0 failed, 0 skipped, 0 aborted** (60 containers, 01/12) |
+| `fb6d66b`, the code freeze | 709 | 709 passed, 0 failed, 0 aborted (29/11) |
 | the same commit, measured independently by Shafeek Saif | 709 | 709 passed, 0 failed, 0 aborted |
 | `06e2ab2` before #115 and #116 | 705 | 705 passed, 0 failed |
 | `071cf90` before the three merges of 25/11 (#111, #99, #103) | 685 | 685 passed, 0 failed |
@@ -619,7 +627,8 @@ keeps all 17 cases correct. It is raised on #81 as a suggestion, not a blocker.
 | My own build after #104/#106/#108 (a **second build**) | `071cf90` | 685/685 | 169 files, JAR 263,868 bytes, SHA-256 `bb0a393d…1a6eda3d` | — |
 | **Verification candidate** (NOT a submission artifact) — `071cf90` + #111 + #99 + #103 | `d434dba` | **705/705** | 175 files, JAR 263,841 bytes, SHA-256 `f3677b4b…c64ba8` | — |
 | **RELEASE VERIFICATION on the frozen production baseline, 29/11** (NOT the submission artifact) | **`fb6d66b`** | **709/709** | **176 files**, JAR **263,954 bytes**, SHA-256 `b947c24f…ada16788`, 3,077,774 bytes | **yes** — extracted to a folder named `בדיקה-עברית` and started from there |
-| **THE FINAL SUBMISSION ARTIFACT** — to be built **once** from the final `iteration-2` after the last merge | **TODO** | **TODO** | **TODO** — one file, copied to the second computer, never rebuilt there | — |
+| **SUBMISSION CANDIDATE — Rakan Ziyan's build, PR #118, 30/11** | **`fb6d66b`** | **709/709** | **176 files**, JAR **261,618 bytes**, **SHA-256 `3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** | PASS without Hebrew letters; **the JAR double-click FAILS from a Hebrew-letter path** on his en-US machine |
+| **THE FINAL SUBMISSION ARTIFACT** — rebuilt **once** if #119 merges, else #118's file | **TODO** | **711 if #119 merges** | **TODO** — one file, copied to the second computer, never rebuilt there | — |
 
 **Which row is the CP1 record.** It is the first of the artifact rows: **Rakan Ziyan's ZIP from `1880c58`,
 PR #109, SHA-256 `750414c8…`**, with checks 1–8 passed by hand on computer 1. That is the artifact the team
@@ -628,8 +637,17 @@ builds** of the same and later commits; they corroborate that the script reprodu
 test count, but **they are not the CP1 artifact and must not be quoted as it**. The rehearsal rows above
 are integration checks in throwaway folders.
 
-**The final submission ZIP does not exist yet** and is the last row. It is built once, from the final
-`iteration-2`, after the last merge — see "The release artifact must be one file, not two rebuilds".
+**A submission candidate now exists, and it is not final.** Rakan Ziyan built it once from the frozen
+code (#118): SHA-256 **`3502cc5d…`**, 176 files, JAR 261,618 bytes, 709/709 inside the staged copy, with
+N2-06 rows 1-8 passed on his machine. **It contains the question-card defect** described above, because it
+was built from the frozen code. **If #119 merges the archive is rebuilt once and that hash is
+superseded**; the submitted report must then name the new one. This report stays a **DRAFT** until that
+sequence is finished.
+
+**Two builds of the same commit are two different files.** Rakan's JAR is **261,618 bytes** and mine is
+**263,954 bytes** from identical source, because the machines used different JDK builds, and the archive
+also stores build timestamps. That is why it is built **once** by one person and **copied** — never
+rebuilt to match a recorded hash.
 
 **Why the 29/11 run is release *verification* and not the submission artifact.** It was produced by the
 official script from the frozen production baseline, and every structural check passes on it. But
@@ -669,7 +687,8 @@ git worktree add /c/Ludo/Sharks-CP1 origin/iteration-2 --detach
 ```
 
 **Step 2 — build and test.** In File Explorer open `C:\Ludo\Sharks-CP1\Iteration2`, then run `build.bat`
-and `test.bat`. Expect **709 found, 709 successful, 0 failed, 0 skipped, 0 aborted** on `fb6d66b`. If
+and `test.bat`. Expect **709 found, 709 successful, 0 failed, 0 skipped, 0 aborted** on `af9f605` (711 if
+#119 has merged). If
 `test.bat` reports any failure, stop: the release script will refuse to build a ZIP anyway.
 
 **Step 3 — build the submission ZIP.** From `C:\Ludo\Sharks-CP1` in Git Bash:
@@ -1234,6 +1253,66 @@ Neither defect is a defect of the game, and **neither is reported as one**. They
 same report argues that on-screen testing finds what unit tests miss; a harness that silently stops
 driving the game would have made that argument on false evidence.
 
+### A third rendering defect, still in the submitted code (#119, 30/11-01/12)
+
+**This one is not fixed in the code this report describes, and it is the most visible of the three.**
+On the frozen code the question card **cuts the end of the question text**. Shafeek Saif found it on
+30/11 by looking at the running game, after the freeze.
+
+**Cause.** The card is a fixed-width `BoxLayout` column. The question text is a left-aligned wrapped
+label; the answer grid was a **centred** row. `BoxLayout` aligns children to one another, so a centred row
+beside a left-aligned one shifts the label right by half the difference. The card does not grow, so the
+surplus is never painted.
+
+Measured on the frozen code, laying the card out exactly as `ModalOverlay` does - the card is given its
+size, and each container lays out its own children:
+
+```
+Q-036  card=560x455  question.text width=294  preferred=500  CUT
+```
+
+The label gets **294 px where its text wraps at 500 px**, so about two fifths of every line is lost.
+Q-036 reads only *"Which statement about verification an"* (**figure G27**). With #119 the same render
+gives `width=502 preferred=500 FITS` (**figure G28**).
+
+| How far it reaches | Measured |
+|---|---|
+| Reported by Shafeek Saif | **25 of the 36** course questions; **8 of 36** "The correct answer is" lines |
+| The same two tests on the Product Owner's machine | **all 36** questions and **all 36** answer lines |
+| Where a player meets it | **every question card**, so every Medium and Hard game |
+
+The two machines disagree because this is font-metric and display dependent, so **the cut can be worse on
+a grader's machine than on the machine that found it**.
+
+**Why no test caught it.** The same reason as the other two: the existing card tests give every component
+its own preferred size, which is exactly the condition under which this defect cannot appear. The card
+only misbehaves when it is given a fixed width and left to lay itself out - which is what the overlay does
+in the running game.
+
+**The fix was verified for this report, and is not merged.** #119 sets the answer grid and the No Answer
+row to the same left alignment as the question text (two lines of `View/QuestionDialog.java`) and adds
+`QuestionCardTextTest`, which checks all 36 questions. Verified independently on `af9f605`:
+
+| Tree | Result |
+|---|---|
+| `af9f605` + #119 | **711/711**, 0 failed, 0 skipped, 0 aborted (60 containers) |
+| the same, with only the two production lines reverted | **709 passed, exactly 2 failed** - the two new tests, and nothing else |
+
+So the new tests fail for this defect and only for it.
+
+**A smaller cut that #119 does not fix.** Answer A of Q-036 is wider than its button, which paints one
+line, so it still ends *"…Validation: are we"*. It is visible in both figures. The **Product Owner's
+decision is to leave it**: the question itself now reads in full, and changing the shared button layout
+after a code freeze is the larger risk. It is recorded as a known cosmetic limitation.
+
+### What the three rendering defects have in common
+
+Three defects in one iteration - an **invisible button** (#111), a **stray bar** before wrapped text
+(#115) and a **cut question** (#119) - were all invisible to the automated suite and all found by a person
+looking at the running program. In each case the tests asserted behaviour, or sized each component on its
+own, and in each case the defect lives in what the layout actually paints. That is the evidence behind the
+Iteration 3 action, and it is a stronger argument than any one of them alone.
+
 ### Manual release checks recorded by Rakan on computer 1 (N2-06, #109)
 
 **These are Rakan's results, run by hand on his machine. They are not mine and are not automation.** They
@@ -1254,6 +1333,38 @@ are recorded here because they cover exactly the scenarios my automated GUI run 
 Row 7 and row 8 are the two things this report could not otherwise claim: **an Easy game, and a complete
 game played through to the results screen.** They are Rakan's manual evidence, and nothing in my automated
 run is presented as covering them.
+
+### Hebrew letters in the path: it depends on the machine, not on the game (01/12)
+
+Two of us ran the same check and got opposite results. The difference decides what the graders are told,
+so it is written out.
+
+| | **Product Owner's machine** | **Release manager's machine** (#118) |
+|---|---|---|
+| Windows | Windows 11 Pro 10.0.26200 | Windows 11 |
+| System locale | **he-IL** (Hebrew) | **en-US** |
+| ANSI code page | **1255** (Hebrew) | **1252** (Western European) |
+| OEM code page | 862 | - |
+| `java -jar`, full path, Hebrew-letter folder | **PASS** - window opens, nothing on stderr | not reported |
+| Double-click `run.bat`, Hebrew-letter folder | **PASS** | first attempt **opened nothing** |
+| Double-click `EducationalLudo.jar`, Hebrew-letter folder | **PASS** | **FAIL** - `Unable to access jarfile …???…` |
+| Both double-clicks, path with **no** Hebrew letters | **PASS** | **PASS** |
+
+**The cause is the system ANSI code page, not the game.** The Windows Java launcher converts the path it
+is handed through the system ANSI code page. Code page **1255 contains the Hebrew letters**, so the path
+survives and the JAR is found; code page **1252 does not**, so the letters become question marks and the
+launcher reports a file it cannot open. The same JAR, in the same archive, behaves differently on the two
+machines, and nothing in the program is involved.
+
+**What this means for the submission.** The Iteration 1 advice - *"start it with `run.bat`, because
+`java -jar` can fail from a Hebrew-letter path"* - **is not sufficient**, because on the en-US machine the
+`run.bat` double-click from such a folder was unreliable too. The instruction that holds on both machines
+is the one added to the Iteration 2 README in **#120**:
+
+> **Unzip into a folder whose path contains no Hebrew letters.**
+
+A grader's machine is far more likely to be en-US than he-IL, so this is not a footnote: it is the
+difference between the program starting and not starting.
 
 ### The release artifact must be one file, not two rebuilds
 
@@ -1282,6 +1393,12 @@ to the second computer; verify the hash there with `Get-FileHash -Algorithm SHA2
 
 This list is what an examiner should treat as **not** evidenced. Everything else in 3(e) is measured.
 
+> **0. A known defect, not a gap in evidence.** The question card **cuts the question text** on the code
+> this report describes. It is measured and shown above. The two-line fix (**#119**) was deep-reviewed and
+> independently verified - **711/711** with it, and **exactly the two new tests fail** without it - but it
+> is **not merged**, so it is not in the submitted code. This closes only when #119 merges and the archive
+> is rebuilt.
+
 1. **A human playthrough** of a complete Medium and Hard game by one of us, from the menu to the results
    screen (scripts M1 and M2; the short version is `Iteration2/docs/T2-15_ManualChecklist_CP1.md`).
    **A complete Hard game has now been played to the results screen through the real GUI** (figure G12) -
@@ -1289,10 +1406,12 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    gameplay and **not** the human play-test M1 and M2 ask for. **No complete Medium game has been played
    on screen at all.** Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
    his evidence, recorded above under his name, and it is not a substitute for the scripted M1/M2 run.
-2. **The second computer** (N2-06 row 9). Rows 1-8 pass on computer 1, and rows 5 and 6 - the two
-   double-click checks - also pass on this computer by genuine Explorer double-clicks on the CP1 ZIP,
-   including from a Hebrew-letter path. **No check has been run on a second physical computer for
-   Iteration 2.** It must be run on a byte-identical copy of the final ZIP, not on a rebuild.
+2. **The second computer** (N2-06 row 9) - **blocked, not merely pending.** Rakan Ziyan built the
+   submission candidate and passed rows 1-8 on **his** machine (#118). Row 9 must be run on a
+   **byte-identical copy of that same file**, verified by SHA-256 **before** it is opened. **The Product
+   Owner has not received that file:** no archive on his machine matches `3502cc5d…`, so the check cannot
+   be started. A rebuild would be a different file with a different hash and would not satisfy the row.
+   **What is needed is the file itself, not more testing.**
 3. **A 30-square move produced by natural play, timed on screen** (NFR-04). **Much closer after 28/11:**
    a **24-step move was timed in a real game at 2018 ms raw, about 1.80 s once my own 220 ms of click
    pacing is subtracted**, with a median of 1439 ms over 39 valid measurements. Since the animation budget

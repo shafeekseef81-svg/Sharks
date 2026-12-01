@@ -558,6 +558,9 @@ const s6 = [
     p([{ text: 'Measured on the frozen code, laying the card out exactly as the overlay does (the card is given its size, and each container lays out its own children):' }]),
     mono('Q-036  card=560x455  question.text width=294  preferred=500  CUT'),
     p([{ text: 'The label is given 294 px where its text wraps at 500 px, so about two fifths of every line is lost. Q-036 reads only “Which statement about verification an”.' }]),
+    ...figure('29_question_cut_in_running_game.png', 'THE DEFECT IN THE RUNNING GAME, on the submitted code: a Hard question reads “In the State design pattern, the behavior of an object when…” and stops. The question text also sits further right than the answers below it'),
+    p([{ text: 'Confirmed on screen, not only in a harness. ', bold: true },
+       { text: 'The figure above is the real application, started from the submitted code with run.bat and driven to a question square. The question is cut and the card shows an ellipsis where the rest of the sentence should be. The two renders below isolate the same defect so the before and after can be compared on one question.' }]),
     ...figure('27_question_card_cut_frozen_code.png', 'THE SUBMITTED CODE: the question card cuts the question text. The card was rendered from the frozen code with the overlay’s own layout', 4.2),
     ...figure('28_question_card_full_with_pr119.png', 'The same question with the proposed fix in #119: the text reads in full and starts at the same left edge as the answers. #119 is NOT in the code this report describes', 4.2),
     table([

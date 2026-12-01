@@ -1275,6 +1275,15 @@ The label gets **294 px where its text wraps at 500 px**, so about two fifths of
 Q-036 reads only *"Which statement about verification an"* (**figure G27**). With #119 the same render
 gives `width=502 preferred=500 FITS` (**figure G28**).
 
+**Confirmed on screen, not only in a harness (01/12).** The game was started from the submitted code with
+`run.bat` and driven to a question square on a Hard board. The card showed:
+
+> *"In the State design pattern, the behavior of an object when…"*
+
+and stopped there, with an ellipsis where the rest of the sentence should be, and the question text
+visibly further right than the answers below it (**figure G29**). This is **G** - automation-driven
+gameplay, real clicks on the real window.
+
 | How far it reaches | Measured |
 |---|---|
 | Reported by Shafeek Saif | **25 of the 36** course questions; **8 of 36** "The correct answer is" lines |

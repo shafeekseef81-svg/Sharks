@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.FontMetrics;
+import java.awt.Insets;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +23,7 @@ import Model.Question;
 import Model.QuestionBank;
 import Model.QuestionFactory;
 import Model.QuestionResult;
+import View.components.CustomButton;
 
 /**
  * The question card shows every course question and its correct answer in full (FR-34, FR-36).
@@ -73,6 +76,42 @@ class QuestionCardTextTest {
             }
         });
         assertTrue(cut.isEmpty(), "correct-answer line cut on the card: " + cut);
+    }
+
+    /**
+     * The answer buttons paint their label by hand. On {@code fb6d66b} the correct answer of Q-036 was 671 px wide
+     * on a button with 462 px for text, so it ran past the right edge (found 29/11, assessed 01/12).
+     */
+    @Test
+    @DisplayName("FR-34: every answer of every course question is shown in full on its button")
+    void everyAnswerFitsItsButton() throws Exception {
+        List<String> cut = new ArrayList<>();
+        onEdt(() -> {
+            for (Question q : bank.all()) {
+                QuestionDialog card = new QuestionDialog(q, "Rakan", i -> factories.get(q.level()).judge(q, i),
+                        r -> { });
+                layOutAsOverlay(card);
+                for (int i = 0; i < Question.ANSWER_COUNT; i++) {
+                    if (!fitsButton(card.answerButton(i))) {
+                        cut.add(q.id() + " " + (char) ('A' + i));
+                    }
+                }
+            }
+        });
+        assertTrue(cut.isEmpty(), "answer cut on its button: " + cut);
+    }
+
+    /** Every line of the label fits between the button's insets, and the button is tall enough for all lines. */
+    private static boolean fitsButton(CustomButton button) {
+        FontMetrics fm = button.getFontMetrics(button.getFont());
+        Insets in = button.getInsets();
+        List<String> lines = button.lines();
+        for (String line : lines) {
+            if (fm.stringWidth(line) > button.getWidth() - in.left - in.right) {
+                return false;
+            }
+        }
+        return lines.size() * fm.getHeight() <= button.getHeight() - in.top - in.bottom;
     }
 
     /** A wrapped label is shown in full when its parent gives it at least the width its text wraps at. */

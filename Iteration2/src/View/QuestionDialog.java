@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -168,6 +169,10 @@ public class QuestionDialog extends CustomPanel {
                     CustomButton.Variant.SECONDARY);
             button.setName(ANSWER_NAME + i);
             button.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+            // An answer wider than the card breaks into lines, like the question text above it (FR-34). Without
+            // this, the correct answer of Q-036 ran past the button's right edge and could not be read.
+            Insets padding = button.getInsets();
+            button.setWrapWidth(CARD_WIDTH - 60 - padding.left - padding.right);
             button.addActionListener(e -> submit(index));
             answers.add(button);
             grid.add(button);

@@ -20,13 +20,17 @@ issues on GitHub.
 | Build + run all JUnit tests | `test.bat` | `./test.sh` |
 | Start the game | `run.bat` | `./run.sh` |
 
-- Requires a JDK 17 or later. The code is compiled with `--release 17` and needs no internet connection.
-- **Unzip into a folder whose path has no Hebrew letters** (for example `C:\Sharks\`). On a Windows whose
-  system locale is not Hebrew, Java cannot open a JAR from a path with Hebrew letters: double-clicking
-  `EducationalLudo.jar` there fails with *Unable to access jarfile*, and on the release check (N2-06) a
-  double-click on `run.bat` from such a folder did not open the game either. From a path without Hebrew
-  letters, both double-click starts work.
-- `EducationalLudo.jar` and `build/` are not stored in Git. Build them with `build.bat`.
+- Requires Java 17 or later (a JDK to build and run the tests). The code is compiled with `--release 17`
+  and needs no internet connection.
+- **The submission ZIP includes a prebuilt `EducationalLudo.jar`.** Start the game with `run.bat` or by
+  double-clicking the JAR; no build is needed. In Git, `EducationalLudo.jar` and `build/` are not stored:
+  build them with `build.bat` (`run.bat` also builds the JAR when it is missing).
+- **We recommend unzipping into a folder whose path has no Hebrew letters**, for example `C:\Sharks\`.
+  On the release check (N2-06, #118), on Rakan's computer (system locale en-US, ANSI code page 1252),
+  double-clicking `EducationalLudo.jar` from a path with Hebrew letters failed with *Unable to access
+  jarfile*, and a first double-click on `run.bat` from that folder did not open the game. On Mohamed's
+  computer (he-IL, code page 1255), both started the game from a Hebrew-letter path. From a path without
+  Hebrew letters, both starts worked on both computers.
 
 ## Tests
 

@@ -1,20 +1,20 @@
 # Iteration 2 retrospective and role hand-over (N2-07)
 
 Team Sharks. Facilitator: Shafeek Saif (Scrum Master, Iteration 2). Task N2-07, [#73](https://github.com/shafeekseef81-svg/Sharks/issues/73).
-Status: **draft, 01/12/2026.** Written by the SM from the GitHub record (pull requests, reviews, issues #66, #72 and #75 and the Scrum Report). The figures are as of 01/12. Sections 1 and 6 get their final figures after the last merge (05/12). The team confirms or corrects the text in the review of the pull request that finalises this file (see section 7).
+Status: **02/12/2026, after the last code merge (#123).** Written by the SM from the GitHub record (pull requests, reviews, issues #66, #72 and #75 and the Scrum Report). The figures are as of 02/12. The retrospective meeting was held on 02/12 (section 7). Only the release figures (the final ZIP and its second-computer check) are still to come.
 
-## 1. What was delivered (state on 01/12)
+## 1. What was delivered (state on 02/12)
 
 | Item | Result |
 |---|---|
-| User stories | US-2.1 to US-2.4: Medium and Hard boards with the special dice, Double Blocks, question and surprise squares with chains, unit tests for every rule and the State pattern. **All the Iteration 2 feature code is merged.** The production code froze on 29/11 at `fb6d66b`, after the `UiKit.setWrapped` fix (#115) and the `TurnState` Javadoc (#116). One defect found after the freeze was release-blocking: the question card cut the text of 25 of the 36 course questions. The PO agreed to the exception, and the fix (#119) merged on 01/12 (`246eaff`). |
-| Pull requests | 42 merged into `iteration-2` (#74 to #120); 1 closed without merging (#105, contained in #99); 4 open, all documentation: #100 (system report), #107 (this file), #118 (release record), #121 (Scrum Report) |
-| Tests | `iteration-2` `5b8df7b` (01/12): **711/711**, 0 aborted. The code is the same as at `246eaff` (#119); only documentation merged after it. T2-14 final check on `5b8df7b`: every timing under 2 s, and every FR from FR-15 to FR-47 has a test |
-| Design patterns | All four merged: Strategy (T2-04, #76), State (T2-13, #79), Factory Method (T2-08, #89) and Command (T2-10, #87 and #92). The assembled `iteration2_dp_Sharks` (Word + PDF) merged on 01/12 (#113, built on `246eaff`); the final build (`--final`) comes after the last merge |
+| User stories | US-2.1 to US-2.4: Medium and Hard boards with the special dice, Double Blocks, question and surprise squares with chains, unit tests for every rule and the State pattern. **All the Iteration 2 feature code is merged.** The production code froze on 29/11 at `fb6d66b`, after the `UiKit.setWrapped` fix (#115) and the `TurnState` Javadoc (#116). One defect found after the freeze was release-blocking: the question card cut the text of 25 of the 36 course questions. The PO agreed to the exception, and the fix (#119) merged on 01/12 (`246eaff`). A last, narrower cut was then measured: of the 144 answers, only Q-036 A did not fit its button, and it is the correct answer. The PO named its fix the final exception to the freeze, and #123 merged on 02/12 (`898c81f`). |
+| Pull requests | 45 merged into `iteration-2` (#74 to #123); 1 closed without merging (#105, contained in #99). Open on 02/12, all documentation: #100 (system report), #107 (this file), #118 (release record), #124 (T2-14 final check), #125 (dp final build) and the Scrum Report update of 02/12 |
+| Tests | `iteration-2` `898c81f` (02/12, #123): **717/717**, 0 aborted. T2-14 final check on that code (#124): every timing under 2 s, and every FR from FR-15 to FR-47 has a test |
+| Design patterns | All four merged: Strategy (T2-04, #76), State (T2-13, #79), Factory Method (T2-08, #89) and Command (T2-10, #87 and #92). The assembled `iteration2_dp_Sharks` (Word + PDF) merged on 01/12 (#113); the final build (`--final`, on `898c81f`) is #125 |
 | PO decisions | Register `Iteration2/docs/T2-15_PO_Decisions.md` (#99, merged 25/11): D2 and D3 decided on 21/11; D4 and D5 answered on 22/11 and ratified by the PO on 28/11 (#75); D1 open (waiting for the course staff on Q7/Q35) |
 | PO acceptance (#66) | Recorded by the PO on 28/11 on `06e2ab2`: US-2.2 **accepted**; US-2.1, US-2.3 and US-2.4 **conditionally accepted**. The conditions are still open (section 6), so these three are not reported as passed |
 | CP1 (25/11) | Release run #109 on `1880c58`: 685/685, checks 1–8 PASS on computer 1; Mohamed approved it as the CP1 record. **Check 9 (the second computer) is pending**: it is done only on the final shared release ZIP |
-| Final ZIP (N2-06) | Built once by Rakan on 29/11 from `fb6d66b` (#118): 709/709, SHA-256 `3502cc5d…`, checks 1–8 PASS on Rakan's computer. **Superseded:** #119 and the README update (#120) merged on 01/12, so the ZIP is built once more from `5b8df7b` or later (plan: 02/12, Rakan), checks 1–10 are repeated, and check 9 (Mohamed) runs on a copy of that file |
+| Final ZIP (N2-06) | Built once by Rakan on 29/11 from `fb6d66b` (#118): 709/709, SHA-256 `3502cc5d…`, checks 1–8 PASS on Rakan's computer. **Superseded:** #119, the README update (#120) and #123 merged after it, so the ZIP is built once more from `898c81f` or later (Rakan), checks 1–10 are repeated, and check 9 (Mohamed) runs on a copy of that file |
 | Deliverables (06/12) | `iteration2_Sharks` ZIP, `iteration2_scrumReport_Sharks`, `iteration2_report_Sharks` (N2-04), `iteration2_dp_Sharks` (N2-05): *to be filled in at the release* |
 
 ## 2. The Iteration 1 actions: what happened to them
@@ -77,19 +77,22 @@ Handed over:
 - **To the new SM (Mohamed):** `CONTRIBUTING.md`, `Iteration2/docs/ITERATION2_PLAN.md` as the model for the Iteration 3 plan, the Scrum Report workbook and how its rows are updated, and the open items below.
 - **To the new PO (Rakan):** the SRS (`Assignment3_Prototype/Sharks_SRS.pdf` has the FR table), the decision register `Iteration2/docs/T2-15_PO_Decisions.md`, and the Iteration 3 scope from the SDP (administrator question management, FR-56..FR-61).
 
-Open items carried over (state on 01/12; to be updated at the release):
+Open items carried over (state on 02/12; to be updated at the release):
 - **PO acceptance of US-2.1 to US-2.4 (#66).** US-2.2 is accepted. The other three are conditionally accepted until their conditions are met: US-2.1 the manual Medium and Hard playthroughs; US-2.3 the remaining surprise and chained-effect GUI checks; US-2.4 the final performance and release verification. Until then they are reported as conditional, not as passed.
 - **Second-computer check (N2-06, check 9): pending.** It is run on a copy of the rebuilt release ZIP, against the SHA-256 recorded when the ZIP was built (the #118 file is superseded).
 - **Hebrew letters in the path.** On Rakan's computer (en-US Windows, code page 1252), double-clicking the JAR or `run.bat` from a folder with Hebrew letters did not start the game; on Mohamed's (he-IL, code page 1255) both worked; from a folder without Hebrew letters both work on both computers. The README (#120, merged 01/12) tells the graders to unzip into a folder such as `C:\Sharks\` and says the ZIP includes a prebuilt JAR.
 - **D1** and the Double Block on a start square (Q7/Q35 against FR-19): open, waiting for the course staff. D4 and D5 were ratified by the PO on 28/11.
 - **FR-37 reshuffle:** natural play never uses up a level's questions, so only `QuestionFactoryTest` covers the reshuffle.
 - **EXTRA_ROLL on Medium:** the surprise roll uses Regular + UltraBoost on every level (SRS Table 2, Q27), so a Medium move can reach 30 squares (found in #105). The NFR-04 budget caps by distance, so it is covered, and the system report (#100) now says the longest Medium move is 12 "from the level's own dice" (28/11).
-- **NFR-02 cold start:** measured by hand, with a stopwatch, on the two release computers with the rebuilt ZIP (T2-14, section 3). The automated timings of the T2-14 final check (01/12, `5b8df7b`) all pass.
+- **NFR-02 cold start:** measured by hand, with a stopwatch, on the two release computers with the rebuilt ZIP (T2-14, section 3). The automated timings of the T2-14 final check (02/12, `898c81f`, #124) all pass.
 - **The thin vertical bar before wrapped texts: fixed.** #115 (merged 29/11, `947f2e9`): `UiKit.setWrapped` adds the left-to-right mark only when the text has right-to-left letters, with 4 tests.
 - **The question card cut the question text: fixed.** #119 (2 lines + `QuestionCardTextTest`, 711/711) merged on 01/12 (`246eaff`), after the PO agreed to it as a release-blocking exception to the freeze.
-- **Q-036 answer A is wider than its button** (assessed on 01/12, as the PO asked): of the 144 answers of the 36 questions, only this one doesn't fit, and it is the correct answer. A fix is on the branch `feature/shafeek/T2-11-answer-button-fit` (717/717, no PR); the PO decides. If it stays out, the system report (#100) lists it as a known cosmetic limitation.
+- **Q-036 answer A was wider than its button: fixed.** Of the 144 answers of the 36 questions, only this one didn't fit, and it is the correct answer. The PO took the fix as the final exception to the freeze (#75, 02/12); #123 (an opt-in wrap width on `CustomButton`, 717/717) merged on 02/12 (`898c81f`).
+- **A card taller than the window is clipped, not scrolled** (Mohamed, #100): with #123 the answered Q-036 card is 668 px, which fits the default 1280x760 window with 31 px to spare but is clipped by a few pixels below about 756 px. Letting `ModalOverlay` scroll is an Iteration 3 change.
 - **`UiKit.ltr()` in plain labels** still adds the mark (a small tick before an English name): Mohamed's call.
 
 ## 7. Meeting record
 
-*To be completed.* Draft written on 23/11/2026 and updated on 25/11, 28/11, 29/11 and 01/12/2026 by Shafeek Saif (SM) from the GitHub record. The final version is written after the last merge, and Rakan Ziyan and Mohamed Zereny confirm or correct it in the review of that pull request.
+Held on **02/12/2026**, after the last code merge (#123), with all three members: Shafeek Saif (SM, facilitator), Rakan Ziyan and Mohamed Zereny.
+
+The draft of sections 1–6 was written on 23/11/2026 and updated on 25/11, 28/11, 29/11, 01/12 and 02/12 by Shafeek Saif from the GitHub record. At the meeting the team went through it in this order: what was delivered, the Iteration 1 actions, what went well, what to change, the ten actions for Iteration 3 and the role hand-over. Everything went according to plan: the team agreed with sections 1–6 as written, with no changes. Rakan Ziyan and Mohamed Zereny confirm this record in the review of this pull request.

@@ -13,6 +13,8 @@ import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -45,6 +47,8 @@ public class CustomButton extends JButton {
     private float hoverTarget;
     private final Timer hoverTimer;
     private int radius = 14;
+    /** Widest a label line may be, in pixels; 0 keeps the label on one line (every button except the answers). */
+    private int wrapWidth;
 
     public CustomButton(String text, Variant variant) {
         this(text, null, variant);
@@ -100,10 +104,71 @@ public class CustomButton extends JButton {
         this.radius = radius;
     }
 
+    /**
+     * Lets a long label break at spaces into lines no wider than {@code width} pixels, instead of being painted
+     * on one line that runs past the button's edge. The button then grows in height, not in width. A label that
+     * fits stays on one line and is painted exactly as before. 0 (the default) never breaks the label.
+     *
+     * @param width the widest a line may be, in pixels, not counting the button's insets; 0 for one line
+     */
+    public void setWrapWidth(int width) {
+        wrapWidth = Math.max(0, width);
+        revalidate();
+        repaint();
+    }
+
+    /**
+     * @return the lines the label is painted in: the whole label as one line, unless a wrap width is set and
+     *         the label is wider than it. A single word wider than the wrap width keeps a line of its own.
+     */
+    public List<String> lines() {
+        String label = getText() == null ? "" : getText();
+        if (wrapWidth == 0) {
+            return List.of(label);
+        }
+        FontMetrics fm = getFontMetrics(getFont());
+        if (fm.stringWidth(label) <= wrapWidth) {
+            return List.of(label);
+        }
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : label.split(" ")) {
+            if (word.isEmpty()) {
+                line.append(' '); // keeps the double space after "A." on the line it belongs to
+                continue;
+            }
+            String longer = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && fm.stringWidth(longer) > wrapWidth) {
+                lines.add(line.toString());
+                line.setLength(0);
+                line.append(word);
+            } else {
+                line.setLength(0);
+                line.append(longer);
+            }
+        }
+        lines.add(line.toString());
+        return lines;
+    }
+
     @Override
     public Dimension getPreferredSize() {
         Dimension d = super.getPreferredSize();
-        return new Dimension(d.width, Math.max(d.height, variant == Variant.DEMO ? 32 : 42));
+        int minHeight = variant == Variant.DEMO ? 32 : 42;
+        List<String> lines = lines();
+        if (lines.size() == 1) {
+            return new Dimension(d.width, Math.max(d.height, minHeight));
+        }
+        FontMetrics fm = getFontMetrics(getFont());
+        Insets in = getInsets();
+        int widest = 0;
+        for (String line : lines) {
+            widest = Math.max(widest, fm.stringWidth(line));
+        }
+        Icon icon = getIcon();
+        int iconW = icon == null ? 0 : icon.getIconWidth() + getIconTextGap();
+        return new Dimension(in.left + iconW + widest + in.right,
+                Math.max(in.top + lines.size() * fm.getHeight() + in.bottom, minHeight));
     }
 
     private Color fillColor() {
@@ -205,10 +270,13 @@ public class CustomButton extends JButton {
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
         Icon icon = getIcon();
-        String label = getText() == null ? "" : getText();
-        int textW = fm.stringWidth(label);
+        List<String> lines = lines();
+        int textW = 0;
+        for (String line : lines) {
+            textW = Math.max(textW, fm.stringWidth(line));
+        }
         int iconW = icon == null ? 0 : icon.getIconWidth();
-        int gap = icon != null && !label.isEmpty() ? getIconTextGap() : 0;
+        int gap = icon != null && getText() != null && !getText().isEmpty() ? getIconTextGap() : 0;
         int total = iconW + gap + textW;
         Insets in = getInsets();
         int x = getHorizontalAlignment() == SwingConstants.LEFT ? in.left : (w - total) / 2;
@@ -217,7 +285,13 @@ public class CustomButton extends JButton {
             icon.paintIcon(this, g2, x, (int) Math.round(centerY - icon.getIconHeight() / 2.0));
         }
         g2.setColor(text);
-        g2.drawString(label, x + iconW + gap, (float) (centerY + (fm.getAscent() - fm.getDescent()) / 2.0));
+        // One line: the baseline centres the text as before. More lines: the block of lines is centred.
+        double baseline = centerY + (fm.getAscent() - fm.getDescent()) / 2.0
+                - (lines.size() - 1) * fm.getHeight() / 2.0;
+        for (String line : lines) {
+            g2.drawString(line, x + iconW + gap, (float) baseline);
+            baseline += fm.getHeight();
+        }
         g2.dispose();
     }
 }

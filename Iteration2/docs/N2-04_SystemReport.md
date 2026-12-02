@@ -12,24 +12,24 @@ measured and marked as such, or marked **TODO** with what is still needed. Nothi
 screenshot, measurement or playthrough is recorded that was not actually taken.
 
 Baseline for everything measured here: `iteration-2` at
-**`52564027a62e6670799be5992e0382e88a530e30`** (`5256402`), the merge of **#122**. Baseline suite:
-**711 tests found, 711 passed, 0 failed, 0 skipped, 0 aborted** (61 containers) - re-run on the merged
-baseline itself on 02/12/2026 with `Iteration2/test.sh` on Temurin 17.0.17+10, and independently by
-Shafeek Saif, who measured the same. Per package: Model 542, View 148, Controller 17, Architecture 4.
+**`9ada921f7b83e29d8121f07a77759a7272733f6c`** (`9ada921`), the merge of **#107**. The last **production**
+merge is **`898c81f`** (**#123**); everything after it is documentation. Baseline suite: **717 tests
+found, 717 passed, 0 failed, 0 skipped, 0 aborted** (61 containers) - re-run on the merged baseline itself
+on 02/12/2026 with `Iteration2/test.sh` on Temurin 17.0.17+10, and independently by Shafeek Saif, who
+measured the same. Per package: **Model 542, View 154, Controller 17, Architecture 4**.
 
-**The release-blocking question-card defect is fixed.** **#119** merged on 01/12 as a Product-Owner
-approved exception to the code freeze; the suite went from 709 to **711**. The question card now shows
-every one of the 36 course questions in full. See "A third rendering defect" in 3(e).
+**Both question-card defects are fixed in the submitted code.** **#119** (01/12) made the card show every
+one of the 36 course questions in full, and **#123** (02/12) made every one of the **144** answers fit its
+button, including the correct answer of Q-036. Both were Product-Owner approved exceptions to the code
+freeze, each with a regression test that fails on the old code. The suite went 709 -> 711 -> **717**.
 
-> **One narrower defect remains in the submitted code.** Of all **144** answers of the 36 questions,
-> exactly **one** overflows its button: **answer A of Q-036**, which is the **correct** answer. A fix is
-> prepared, reviewed and verified (**717/717**) on `feature/shafeek/T2-11-answer-button-fit` but is **not
-> merged**. See "A fourth, narrower cut" in 3(e) and the known-defect row in the limitations section.
+Verified independently on the merged code: **144 of 144 answers fit**, and no question text or
+correct-answer line is cut. See "A third rendering defect" and "A fourth, narrower cut" in 3(e).
 
-The pull requests still open are **#100** (this report), **#107** (retrospective, still a draft) and
-**#118** (the superseded release record). The Q-036 fix has no pull request yet.
+The pull requests still open are **#100** (this report) and **#118** (the superseded release record).
+**Production development is complete.**
 
-**The whole feature scope of Iteration 2 is merged**, in **44 reviewed pull requests** (#74-#122, counted from the merged list on 02/12). The last feature
+**The whole feature scope of Iteration 2 is merged**, in **49 reviewed pull requests** (#74-#126, counted from the merged list on 02/12). The last feature
 merges were **#115** (the UiKit wrapped-label fix, +4 View tests) and **#116** (Javadoc only) on 29/11,
 after **#111** (the No Answer fix), **#99** and **#103** (the acceptance evidence) on 25/11. Sections
 3(b)-3(d) therefore state player-visible behaviour as fact rather than as a plan: a player can reach every
@@ -270,8 +270,8 @@ otherwise.
 
 | What | Tests | Result |
 |---|---|---|
-| **`iteration-2` `5256402` - the submitted baseline (#122 merge)** | **711** | **711 found, 711 passed, 0 failed, 0 skipped, 0 aborted** (61 containers, 02/12) |
-| the same baseline **+ the Q-036 answer-button candidate** (not merged) | **717** | **717 found, 717 passed, 0 failed, 0 skipped, 0 aborted** (61 containers, 02/12) |
+| **`iteration-2` `9ada921` - the submitted baseline (last production merge `898c81f`, #123)** | **717** | **717 found, 717 passed, 0 failed, 0 skipped, 0 aborted** (61 containers, 02/12) |
+| `5256402` (#122), before #123 | 711 | 711 passed, 0 failed, 0 aborted (02/12) |
 | `af9f605` (#117 merge), before #119 | 709 | 709 passed, 0 failed, 0 aborted (01/12) |
 | `fb6d66b`, the code freeze | 709 | 709 passed, 0 failed, 0 aborted (29/11) |
 | the same commit, measured independently by Shafeek Saif | 709 | 709 passed, 0 failed, 0 aborted |
@@ -1315,7 +1315,7 @@ which checks all 36 questions. Verified independently before it merged:
 
 So the new tests fail for this defect and only for it.
 
-### A fourth, narrower cut: the answer button (candidate, NOT merged)
+### A fourth, narrower cut: the answer button, now fixed (#123, merged 02/12)
 
 **One answer in the whole bank still does not fit its button on the submitted code.** Measured across all
 **144** answers of the 36 questions, laid out as the overlay does: exactly **one** overflows - **answer A
@@ -1323,16 +1323,15 @@ of Q-036**, which needs **671 px** of width in **462 px** of room (**figure G32*
 answer, so a player who reads it sees *"…Validation: are we"* and has to guess the rest.
 
 **The Product Owner's decision changed on 02/12.** It was first recorded as "leave it" on the grounds that
-the question itself now reads in full. Shafeek Saif then measured that the one answer that does not fit is
-the correct one, which is the answer a player must read to learn anything from the card. **The decision is
-now to take the fix**, as a second focused exception to the freeze.
+the question itself read in full. Shafeek Saif then measured that the one answer that did not fit was the
+**correct** one - the answer a player must read to learn anything from the card. The decision became
+**take the fix**, as a second focused exception to the freeze, and it **merged as #123** (`898c81f`).
 
-**The fix is prepared and reviewed but is NOT in the code this report describes.** It is on
-`feature/shafeek/T2-11-answer-button-fit` (`ae3825d`), with no pull request open yet. It gives
-`CustomButton` an optional wrap width, so a long answer breaks at spaces into lines and the button grows
-in **height**, not width; every other button keeps the default of 0 and takes the same code as before.
+**The fix.** `CustomButton` gains an optional wrap width, so a long answer breaks at spaces into lines and
+the button grows in **height**, not width; every other button keeps the default of 0 and takes the same
+code as before. `QuestionDialog` sets the wrap width on the four answer buttons only.
 
-Verified independently on `5256402` + `ae3825d`:
+Verified independently on the merged code:
 
 | Check | Result |
 |---|---|
@@ -1342,12 +1341,12 @@ Verified independently on `5256402` + `ae3825d`:
 | Only the `setWrapWidth` call reverted | **716 passed, exactly 1 failed**, naming exactly `[Q-036 A]` |
 | `QuestionDialogTest`, `NoAnswerVisibilityTest`, `UiKitWrapTest`, `MvcDependencyTest` | 23, 5, 4, 4 - all unchanged, **no MVC regression** |
 
-With the fix, answer A breaks onto a second line and the correct answer reads in full (**figure G31**);
-No Answer, the feedback block and Continue are unchanged.
+With the fix, answer A breaks onto a second line and the correct answer reads in full (**figure G33**,
+against **G32** before it); No Answer, the feedback block and Continue are unchanged.
 
-**One measured caution, recorded for whoever merges it.** `ModalOverlay` clamps a card to the window
-height rather than scrolling it, and the taller card grows the worst case from **590 px to 668 px**.
-Measured against the real window:
+**One measured caution, kept on purpose now that it has merged.** `ModalOverlay` clamps a card to the
+window height rather than scrolling it, and the taller card grows the worst case from **590 px to
+668 px**. Measured against the real window:
 
 | Window | Room for the card | Q-036 answered card |
 |---|---|---|
@@ -1355,8 +1354,10 @@ Measured against the real window:
 | 1280 x 728 (a 1366x768 laptop with a taskbar) | 667 px | clipped by 1 px |
 | 1280 x 720 | 659 px | clipped by 9 px |
 
-**Only Q-036 is affected** - no other answered card exceeds 667 px. At the default window size it fits.
-Letting the overlay scroll a card that does not fit is an Iteration 3 change, not a freeze one.
+**All 144 answers fit at the verified default window size.** Only Q-036 reaches 668 px; no other answered
+card exceeds 667 px. On a screen short enough to shrink the window below about **756 px** that one card
+could lose its lower edge. Letting the overlay scroll a card that does not fit is an Iteration 3 change,
+not a freeze one.
 
 ### What the three rendering defects have in common
 
@@ -1446,16 +1447,16 @@ to the second computer; verify the hash there with `Get-FileHash -Algorithm SHA2
 
 This list is what an examiner should treat as **not** evidenced. Everything else in 3(e) is measured.
 
-> **0. A known defect, not a gap in evidence.** Of all **144** answers of the 36 course questions,
-> exactly **one** overflows its button on the submitted code: **answer A of Q-036**, 671 px of text in
-> 462 px of room, and it is the **correct** answer. The fix is prepared, reviewed and verified
-> (**717/717**; reverting only its call site fails exactly one test, naming exactly `[Q-036 A]`) on
-> `feature/shafeek/T2-11-answer-button-fit`, but it is **not merged**. This closes when that merges and
-> the archive is rebuilt.
+> **0. The rendering defects are all closed.** Four were found this iteration by looking at the running
+> program, and all four are fixed in the submitted code, each with a regression test that fails on the old
+> code: the invisible No Answer button (**#111**), the stray bar before wrapped English text (**#115**),
+> the question-text cut that affected **every** question card (**#119**, 01/12) and the answer-button cut
+> of Q-036 - the **correct** answer, 1 of 144 (**#123**, 02/12). The last two were Product-Owner approved
+> exceptions to the code freeze. The suite went 709 -> 711 -> **717**.
 >
-> **Closed since the last revision:** the question-text cut, which affected **every** question card, was
-> taken as a release-blocking exception to the freeze and **merged as #119** on 01/12. The suite went
-> from 709 to **711** and every question now reads in full.
+> **The one caution that survives** is in 3(e): the taller Q-036 card fits the default 1280x760 window
+> with 31 px to spare, and could lose its lower edge on a window below about 756 px. No other card is
+> affected.
 
 1. **A human playthrough** of a complete Medium and Hard game by one of us, from the menu to the results
    screen (scripts M1 and M2; the short version is `Iteration2/docs/T2-15_ManualChecklist_CP1.md`).

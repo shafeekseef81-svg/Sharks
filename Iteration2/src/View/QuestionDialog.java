@@ -172,6 +172,9 @@ public class QuestionDialog extends CustomPanel {
             answers.add(button);
             grid.add(button);
         }
+        // Every row of the column is left-aligned like the question text: in a BoxLayout, a centred row next to a
+        // left-aligned one shifts the text right and cuts its lines off (the card has a fixed width).
+        grid.setAlignmentX(LEFT_ALIGNMENT);
         column.add(grid);
 
         // D3: an explicit way to answer nothing. FR-35 counts it as a wrong answer, and the Model decides
@@ -195,6 +198,7 @@ public class QuestionDialog extends CustomPanel {
         JPanel noAnswerRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         noAnswerRow.setOpaque(false);
         noAnswerRow.add(noAnswerButton);
+        noAnswerRow.setAlignmentX(LEFT_ALIGNMENT);
         column.add(noAnswerRow);
 
         feedback.setOpaque(false);

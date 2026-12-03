@@ -244,7 +244,7 @@ and a roll is refused while a special square is still waiting to be resolved (ph
   was checked), matching `FR-nn`, `NFR-nn`, `Qnn`, `Dn`, `US-n` or `Table 2`:
 
   ```bash
-  cd Iteration2 && ./test.sh                      # 709/709
+  cd Iteration2 && ./test.sh                      # 709/709 on fb6d66b (717/717 on 9ada921)
   java -jar lib/junit-platform-console-standalone-1.10.2.jar execute \
        --class-path "build/classes;build/test-classes" --scan-class-path \
        --details=none --reports-dir=/tmp/reports
@@ -632,7 +632,7 @@ keeps all 17 cases correct. It is raised on #81 as a suggestion, not a blocker.
 | **Verification candidate** (NOT a submission artifact) — `071cf90` + #111 + #99 + #103 | `d434dba` | **705/705** | 175 files, JAR 263,841 bytes, SHA-256 `f3677b4b…c64ba8` | — |
 | **RELEASE VERIFICATION on the frozen production baseline, 29/11** (NOT the submission artifact) | **`fb6d66b`** | **709/709** | **176 files**, JAR **263,954 bytes**, SHA-256 `b947c24f…ada16788`, 3,077,774 bytes | **yes** — extracted to a folder named `בדיקה-עברית` and started from there |
 | **SUBMISSION CANDIDATE — Rakan Ziyan's build, PR #118, 30/11** | **`fb6d66b`** | **709/709** | **176 files**, JAR **261,618 bytes**, **SHA-256 `3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** | PASS without Hebrew letters; **the JAR double-click FAILS from a Hebrew-letter path** on his en-US machine |
-| **THE FINAL SUBMISSION ARTIFACT** — rebuilt **once** if #119 merges, else #118's file | **TODO** | **711 if #119 merges** | **TODO** — one file, copied to the second computer, never rebuilt there | — |
+| **THE FINAL SUBMISSION ARTIFACT** — built **once** from the merge commit of #100 | **TODO** (the merge commit of #100) | **717** | **TODO** — SHA-256 not yet known; one file, copied to the second computer, never rebuilt there | — |
 
 **Which row is the CP1 record.** It is the first of the artifact rows: **Rakan Ziyan's ZIP from `1880c58`,
 PR #109, SHA-256 `750414c8…`**, with checks 1–8 passed by hand on computer 1. That is the artifact the team
@@ -641,12 +641,12 @@ builds** of the same and later commits; they corroborate that the script reprodu
 test count, but **they are not the CP1 artifact and must not be quoted as it**. The rehearsal rows above
 are integration checks in throwaway folders.
 
-**A submission candidate now exists, and it is not final.** Rakan Ziyan built it once from the frozen
+**The #118 submission candidate is superseded.** Rakan Ziyan built it once from the frozen
 code (#118): SHA-256 **`3502cc5d…`**, 176 files, JAR 261,618 bytes, 709/709 inside the staged copy, with
 N2-06 rows 1-8 passed on his machine. **It contains the question-card defect** described above, because it
-was built from the frozen code. **If #119 merges the archive is rebuilt once and that hash is
-superseded**; the submitted report must then name the new one. This report stays a **DRAFT** until that
-sequence is finished.
+was built from the frozen code. **#119 and #123 are both merged**, so that file is no longer the one to
+submit: the final archive is built **once** from the merge commit of #100 (717 tests), and the submitted
+report must name its SHA-256, which is not known yet and stays `TODO` here.
 
 **Two builds of the same commit are two different files.** Rakan's JAR is **261,618 bytes** and mine is
 **263,954 bytes** from identical source, because the machines used different JDK builds, and the archive
@@ -656,8 +656,8 @@ rebuilt to match a recorded hash.
 **Why the 29/11 run is release *verification* and not the submission artifact.** It was produced by the
 official script from the frozen production baseline, and every structural check passes on it. But
 `make_iteration2_zip.py` exports `Iteration2`, and `Iteration2/docs/` is **inside the ZIP** (14 entries).
-The four pull requests still open are documentation, and **#100 adds files under `Iteration2/docs/`**
-(`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging them therefore changes the ZIP's
+The only pull requests still open are **#100** and **#118**, and **#100 adds files under `Iteration2/docs/`**
+(`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging it therefore changes the ZIP's
 contents and its SHA-256. So this artifact proves the **code** is releasable; it is **not** the file to
 submit, and its hash is **not** the hash the second computer should be given. The submission ZIP is built
 once, after the documentation merges are agreed, and only then copied byte for byte.
@@ -691,8 +691,8 @@ git worktree add /c/Ludo/Sharks-CP1 origin/iteration-2 --detach
 ```
 
 **Step 2 — build and test.** In File Explorer open `C:\Ludo\Sharks-CP1\Iteration2`, then run `build.bat`
-and `test.bat`. Expect **709 found, 709 successful, 0 failed, 0 skipped, 0 aborted** on `af9f605` (711 if
-#119 has merged). If
+and `test.bat`. Expect **717 found, 717 successful, 0 failed, 0 skipped, 0 aborted** on `9ada921`, or on
+the merge commit of #100. If
 `test.bat` reports any failure, stop: the release script will refuse to build a ZIP anyway.
 
 **Step 3 — build the submission ZIP.** From `C:\Ludo\Sharks-CP1` in Git Bash:
@@ -1466,11 +1466,11 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    on screen at all.** Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
    his evidence, recorded above under his name, and it is not a substitute for the scripted M1/M2 run.
 2. **The second computer** (N2-06 row 9) - **blocked, not merely pending.** Rakan Ziyan built the
-   submission candidate and passed rows 1-8 on **his** machine (#118). Row 9 must be run on a
-   **byte-identical copy of that same file**, verified by SHA-256 **before** it is opened. **The Product
-   Owner has not received that file:** no archive on his machine matches `3502cc5d…`, so the check cannot
-   be started. A rebuild would be a different file with a different hash and would not satisfy the row.
-   **What is needed is the file itself, not more testing.**
+   submission candidate and passed rows 1-8 on **his** machine (#118); that file (`3502cc5d…`) is now
+   superseded. Row 9 must be run on a **byte-identical copy of the final archive**, built once from the
+   merge commit of #100 and verified by SHA-256 **before** it is opened. **That archive does not exist
+   yet**, so the check cannot be started. A rebuild would be a different file with a different hash and
+   would not satisfy the row. **What is needed is the file itself, not more testing.**
 3. **A 30-square move produced by natural play, timed on screen** (NFR-04). **Much closer after 28/11:**
    a **24-step move was timed in a real game at 2018 ms raw, about 1.80 s once my own 220 ms of click
    pacing is subtracted**, with a median of 1439 ms over 39 valid measurements. Since the animation budget

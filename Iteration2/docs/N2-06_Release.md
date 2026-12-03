@@ -35,10 +35,10 @@ procedure (`Iteration1/docs/N07_Release.md`):
 | 2 | JAR: Main-Class `Controller.Main`, Java 17 class files | PASS, 194,338 bytes | PASS, 261,533 bytes | PASS, 261,618 bytes (Temurin 25.0.1, `--release 17`) | PASS, 262,869 bytes, class files major 61 (Temurin 25.0.1, `--release 17`) |
 | 3 | `test.sh` in the staged copy: tests ran, 0 failed (count recorded) | PASS, 380/380 | PASS, **685/685** | PASS, **709/709** | PASS, **717/717** |
 | 4 | Unzipped into a path with Hebrew letters, `java -jar EducationalLudo.jar` starts without errors | PASS (computer 1) | PASS (computer 1), nothing on stderr | PASS (computer 1, unzipped into `release_iteration2\בדיקה_סופית`), window "Educational Ludo - Team Sharks", nothing on stderr | PASS (computer 1, unzipped into `release_iteration2_final\בדיקה_סופית`), window "Educational Ludo - Team Sharks" after 10 s, nothing on stderr |
-| 5 | **Double-click** `run.bat` (Windows) opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, unzipped into a path without Hebrew letters). A first try by hand from the Hebrew-path folder opened no window; a scripted shell launch of `run.bat` there did open it | pending (computer 1, Rakan, path without Hebrew letters) |
-| 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, path without Hebrew letters). **FAIL in a path with Hebrew letters**: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window | pending (computer 1, Rakan, path without Hebrew letters) |
-| 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | pending (computer 1, Rakan) |
-| 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | pending (computer 1, Rakan) |
+| 5 | **Double-click** `run.bat` (Windows) opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, unzipped into a path without Hebrew letters). A first try by hand from the Hebrew-path folder opened no window; a scripted shell launch of `run.bat` there did open it | **PASS** (computer 1, Rakan, 03/12, path without Hebrew letters) |
+| 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, path without Hebrew letters). **FAIL in a path with Hebrew letters**: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window | **PASS** (computer 1, Rakan, 03/12, path without Hebrew letters) |
+| 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | **PASS** (computer 1, Rakan, 03/12) |
+| 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | **PASS** (computer 1, Rakan, 03/12) |
 | 9 | Checks 1–8 on a **second computer** (Mohamed) | | | | pending (Mohamed, after `Get-FileHash` prints row 10) |
 | 10 | ZIP SHA-256 recorded | `4155440d…` (dry run only) | `750414c8d76d140a…2b7878248` | **`3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** | **`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`** |
 
@@ -86,5 +86,7 @@ changed since `898c81f`, the merge of #123): **214 files, 717/717, JAR 262,869 b
 so `Iteration2/docs` inside the ZIP is the final one, except two values that cannot be inside it: this ZIP's own SHA-256
 (the system report row for it says TODO there) and the rows of this file that are filled in after the build.
 
-Rows 1–4 and 10: PASS on computer 1 (03/12). Rows 5–8: Rakan, by hand, unzipped into a path without Hebrew letters (the
-README note of #120). Row 9: Mohamed, on a copy of this exact file, after `Get-FileHash` prints the hash above.
+**Rows 1–8 and 10: PASS on computer 1 (03/12).** Rows 5–8 by hand by Rakan, unzipped into a path without Hebrew
+letters (the README note of #120): run.bat and the JAR open the game by double-click, Easy, Medium and Hard start and
+accept a roll, and a full game reaches the results screen. Row 9: Mohamed, on a copy of this exact file, after
+`Get-FileHash` prints the hash above.

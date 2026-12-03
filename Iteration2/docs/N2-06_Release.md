@@ -39,7 +39,7 @@ procedure (`Iteration1/docs/N07_Release.md`):
 | 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, path without Hebrew letters). **FAIL in a path with Hebrew letters**: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window | **PASS** (computer 1, Rakan, 03/12, path without Hebrew letters) |
 | 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | **PASS** (computer 1, Rakan, 03/12) |
 | 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | **PASS** (computer 1, Rakan, 03/12) |
-| 9 | Checks 1–8 on a **second computer** (Mohamed) | | | | pending (Mohamed, after `Get-FileHash` prints row 10) |
+| 9 | Checks 1–8 on a **second computer** (Mohamed) | | | | **PASS** (computer 2, Mohamed, 03/12, he-IL / code page 1255, Temurin 17.0.17+10). `Get-FileHash` printed `da28a6e6…6502eb` before the file was opened. Rows 1–3: 214 files, one top folder, no backslash, no `build/`; JAR 262,869 bytes, `Main-Class: Controller.Main`, 152 class files major 61; **717/717** in the unzipped copy. Row 4: `java -jar` from a Hebrew-letter path, nothing on stderr. Rows 5–6: real File Explorer double-clicks on `run.bat` and the JAR, from a plain path and from a Hebrew-letter path, driven by script, then **repeated by hand by Mohamed** (the game opened almost immediately; not timed). Row 7: Easy, Medium and Hard each start and accept a roll. Row 8: a 2-player Medium game reached the results screen (25:27), all 12 cards rendered in full, Q-036 included. Rows 7–8 on computer 2 were driven by script, not by hand. NFR-02: 0.42–0.48 s to the first painted window after the JAR double-click (6 runs, timed by script). Approval: Mohamed's review of #118, 03/12 |
 | 10 | ZIP SHA-256 recorded | `4155440d…` (dry run only) | `750414c8d76d140a…2b7878248` | **`3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** | **`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`** |
 
 Rebuild the ZIP after every merge into `iteration-2`. The ZIP and the JAR are not versioned.
@@ -82,12 +82,17 @@ never run on it.
 **Final ZIP, built 03/12 by Rakan** with `python tools/make_iteration2_zip.py --ref 379e7c2`, from a checkout of
 `379e7c2` (= `origin/iteration-2` after #100, the last PR before the release; no file under `Iteration2/` outside `docs/`
 changed since `898c81f`, the merge of #123): **214 files, 717/717, JAR 262,869 bytes, SHA-256
-`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`**. It was built once, after every documentation PR,
-so `Iteration2/docs` inside the ZIP is the final one, except two values that cannot be inside it: this ZIP's own SHA-256
-(the system report row for it says TODO there) and the rows of this file that are filled in after the build.
+`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`**. It was built once. `Iteration2/docs` inside the ZIP
+is the 03/12 snapshot; the later documentation PRs (#127–#130) are in the repository only. The ZIP's own SHA-256 cannot
+be inside it (the system report row for it says TODO there).
 
 **Rows 1–8 and 10: PASS on computer 1 (03/12).** Rows 5–8 by hand by Rakan, unzipped into a path without Hebrew
 letters (the README note of #120): run.bat and the JAR open the game by double-click, Easy, Medium and Hard start and
 accept a roll, and a full game reaches the results screen. NFR-02 cold start (the first game window after a
 double-click on the JAR, by stopwatch): **under 1 second** on computer 1. The exact file was sent to Mohamed on 03/12.
-Row 9: Mohamed, on that copy, after `Get-FileHash` prints the hash above.
+**Row 9: PASS on computer 2 (03/12, Mohamed).** `Get-FileHash` printed the hash above before the file was opened, and
+rows 1–8 passed on that copy (details in the table). Rows 5–8 were first run by GUI automation (real mouse and keyboard
+input, moves chosen by a script); Mohamed then repeated both double-click launches by hand, and the game opened almost
+immediately (no stopwatch time). NFR-02 on computer 2: 0.42–0.48 s over six automated runs. Recorded in Mohamed's
+approval of #118. The ZIP was not rebuilt, so the copy of this file **inside** the ZIP still reads "pending" for row 9:
+that snapshot predates the check, and this repository copy is the record.

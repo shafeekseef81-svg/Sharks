@@ -1505,8 +1505,8 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    screen (scripts M1 and M2; the short version is `Iteration2/docs/T2-15_ManualChecklist_CP1.md`).
    **A complete Hard game has now been played to the results screen through the real GUI** (figure G12) -
    but by a script choosing the moves, not by a person judging the board, so it is automation-driven
-   gameplay and **not** the human play-test M1 and M2 ask for. **No complete Medium game has been played
-   on screen at all.** Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
+   gameplay and **not** the human play-test M1 and M2 ask for. A complete Medium game has since reached the
+   results screen too, script-driven (29/11, figure G25, and on the submitted ZIP on 03/12, N2-06 row 8, computer 2). Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
    his evidence, recorded above under his name, and it is not a substitute for the scripted M1/M2 run.
 2. **The second computer** (N2-06 row 9) - **done on 03/12, by automation.** Rows 1-8 passed on a
    byte-identical copy of the final archive (`da28a6e6…`, checked with `Get-FileHash` before it was
@@ -1519,30 +1519,31 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    saturates at ten steps, a 24-step and a 30-step move share the same 1200 ms budget. A visible-window
    harness still covers the true 30-square case at about **1305 ms**. What is missing is the **30-square**
    case arising in natural play, with a human stopwatch beside it.
-4. **Two of the six surprise outcomes.** **FR-40's piece choice and chained effects are now closed on
-   screen** (figures G18-G20), as is the **D2 cross-player case**. Four of the six outcomes have been read
-   on screen - Skip your next turn, Extra roll!, Push an opponent back and Three steps back. **The
-   remaining two have not**, and are covered by the automated tests only, where all six are drawn.
+4. **One of the six surprise outcomes.** **FR-40's piece choice and chained effects are now closed on
+   screen** (figures G18-G20), as is the **D2 cross-player case**. Five of the six outcomes have been read
+   on screen - Skip your next turn, Extra roll!, Push an opponent back, Three steps back and (29/11) Jump
+   to the finish!. **Back to the castle has not**, and is covered by the automated tests only, where all
+   six are drawn.
 5. **Decision D1 only.** **D2, D3, D4 and D5 are all approved** - D4 and D5 ratified by the Product Owner
    on 28/11/2026 (issue #75), neither needing a gameplay change. **D1 stays OPEN** and needs the course
    staff's answer on Q7/Q35; it is not closable by the Product Owner. US-2.2 was accepted on 28/11
    **against the written SRS**, with D1 recorded as an unresolved clarification and the implementation
    unchanged.
 
-6. **The three conditional story acceptances.** The Product Owner recorded all four story decisions on
-   28/11/2026 in [#66](https://github.com/shafeekseef81-svg/Sharks/issues/66): **US-2.2 accepted**, and
-   **US-2.1, US-2.3 and US-2.4 conditionally accepted**. The conditions are items 1 to 4 above. **A
-   conditional acceptance must not be reported as a pass.** The full record, with each decision quoted, is
-   `Iteration2/docs/T2-15_AcceptanceRecord.md`.
+6. **Story acceptance.** On 28/11/2026 the Product Owner accepted US-2.2 and conditionally accepted
+   US-2.1, US-2.3 and US-2.4. On 03/12/2026 the Product Owner **accepted all four** in
+   [#66](https://github.com/shafeekseef81-svg/Sharks/issues/66), carrying items 1, 3 and 4 above as
+   documented limitations, not as met; that change to the internal conditions was agreed by the team on 03/12 (#66, #130).
+   The full record, with each decision quoted, is `Iteration2/docs/T2-15_AcceptanceRecord.md`.
 
 ## 6. What finishing this report needs
 
 | # | Needed | Depends on |
 |---|---|---|
-| 1 | Run the manual scripts M1 and M2 (a complete Medium and Hard game played by a person) and paste the filled-in tables in as 3(e) evidence | a human, before 05/12 |
+| 1 | Run the manual scripts M1 and M2 (a complete Medium and Hard game played by a person) and paste the filled-in tables in as 3(e) evidence | Not done; carried as a documented limitation (PO, 03/12, #66) |
 | 2 | ~~Run N2-06 row 9 on a second physical computer~~ **Done 03/12** on a byte-identical copy (`da28a6e6…`), by automation; both double-clicks also repeated by hand by Mohamed Zereny | - |
 | 3 | ~~Build the final submission ZIP once~~ **Done 03/12** by Rakan Ziyan from `379e7c2`: 214 files, 717/717, SHA-256 `da28a6e6…6502eb` | - |
-| 4 | Stopwatch a 30-square move on screen inside a full game (the last open part of NFR-04) | a human; step 5 of the procedure in 3(e) |
+| 4 | Stopwatch a 30-square move on screen inside a full game (the last open part of NFR-04) | Not done; carried as a documented limitation (PO, 03/12, #66) |
 | 5 | Settle **D1** | the course staff's answer on Q7/Q35. **D4 and D5 were ratified on 28/11/2026** and are closed |
 | 6 | Export this text as `iteration2_report_Sharks` (Word and PDF), continuing `iteration1_report_Sharks`: keep its structure and numbering and add Iteration 2 as the new iteration rather than replacing it | all of the above |
 

@@ -29,18 +29,18 @@ procedure (`Iteration1/docs/N07_Release.md`):
 
 ## Checklist (fill in for each release)
 
-| # | Check | Dry run 16/11 (`iteration-2` 38e2e1d, before Iteration 2 code) | CP1 24/11 (`iteration-2` 1880c58, all Iteration 2 code merged) | Final 29/11 (`iteration-2` fb6d66b, production code frozen) |
-|---|---|---|---|---|
-| 1 | Script finishes; ZIP has one folder `iteration2_Sharks/` with forward slashes | PASS, 106 files | PASS, 169 files, one top folder, no backslash, no `build/` | PASS, 176 files, one top folder, no backslash, no `build/` |
-| 2 | JAR: Main-Class `Controller.Main`, Java 17 class files | PASS, 194,338 bytes | PASS, 261,533 bytes | PASS, 261,618 bytes (Temurin 25.0.1, `--release 17`) |
-| 3 | `test.sh` in the staged copy: tests ran, 0 failed (count recorded) | PASS, 380/380 | PASS, **685/685** | PASS, **709/709** |
-| 4 | Unzipped into a path with Hebrew letters, `java -jar EducationalLudo.jar` starts without errors | PASS (computer 1) | PASS (computer 1), nothing on stderr | PASS (computer 1, unzipped into `release_iteration2\בדיקה_סופית`), window "Educational Ludo - Team Sharks", nothing on stderr |
-| 5 | **Double-click** `run.bat` (Windows) opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, unzipped into a path without Hebrew letters). A first try by hand from the Hebrew-path folder opened no window; a scripted shell launch of `run.bat` there did open it |
-| 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, path without Hebrew letters). **FAIL in a path with Hebrew letters**: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window |
-| 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) |
-| 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) |
-| 9 | Checks 1–8 on a **second computer** (Mohamed) | | | |
-| 10 | ZIP SHA-256 recorded | `4155440d…` (dry run only) | `750414c8d76d140a…2b7878248` | **`3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** |
+| # | Check | Dry run 16/11 (`iteration-2` 38e2e1d, before Iteration 2 code) | CP1 24/11 (`iteration-2` 1880c58, all Iteration 2 code merged) | Superseded 29/11 (`iteration-2` fb6d66b; superseded by #119 and #123) | **Final 03/12 (`iteration-2` 379e7c2, after #123 and every docs PR) — the submission** |
+|---|---|---|---|---|---|
+| 1 | Script finishes; ZIP has one folder `iteration2_Sharks/` with forward slashes | PASS, 106 files | PASS, 169 files, one top folder, no backslash, no `build/` | PASS, 176 files, one top folder, no backslash, no `build/` | PASS, **214 files**, one top folder, no backslash, no `build/` |
+| 2 | JAR: Main-Class `Controller.Main`, Java 17 class files | PASS, 194,338 bytes | PASS, 261,533 bytes | PASS, 261,618 bytes (Temurin 25.0.1, `--release 17`) | PASS, 262,869 bytes, class files major 61 (Temurin 25.0.1, `--release 17`) |
+| 3 | `test.sh` in the staged copy: tests ran, 0 failed (count recorded) | PASS, 380/380 | PASS, **685/685** | PASS, **709/709** | PASS, **717/717** |
+| 4 | Unzipped into a path with Hebrew letters, `java -jar EducationalLudo.jar` starts without errors | PASS (computer 1) | PASS (computer 1), nothing on stderr | PASS (computer 1, unzipped into `release_iteration2\בדיקה_סופית`), window "Educational Ludo - Team Sharks", nothing on stderr | PASS (computer 1, unzipped into `release_iteration2_final\בדיקה_סופית`), window "Educational Ludo - Team Sharks" after 10 s, nothing on stderr |
+| 5 | **Double-click** `run.bat` (Windows) opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, unzipped into a path without Hebrew letters). A first try by hand from the Hebrew-path folder opened no window; a scripted shell launch of `run.bat` there did open it | pending (computer 1, Rakan, path without Hebrew letters) |
+| 6 | Double-click `EducationalLudo.jar` opens the game window | | PASS (computer 1, Rakan) | **PASS** (computer 1, Rakan, 29/11, path without Hebrew letters). **FAIL in a path with Hebrew letters**: in a folder whose path has Hebrew letters the Java launcher reports `Unable to access jarfile …???…`, because Windows on computer 1 has locale en-US (ANSI code page 1252, no Hebrew). The same ZIP unzipped into a path without Hebrew letters: double-click opens the window | pending (computer 1, Rakan, path without Hebrew letters) |
+| 7 | Easy, Medium and Hard each start from the setup screen and accept a roll | n/a (Medium/Hard not in setup yet, T2-01) | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | pending (computer 1, Rakan) |
+| 8 | A full game reaches the results screen | | PASS (computer 1, Rakan) | PASS (computer 1, Rakan, 29/11) | pending (computer 1, Rakan) |
+| 9 | Checks 1–8 on a **second computer** (Mohamed) | | | | pending (Mohamed, after `Get-FileHash` prints row 10) |
+| 10 | ZIP SHA-256 recorded | `4155440d…` (dry run only) | `750414c8d76d140a…2b7878248` | **`3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** | **`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`** |
 
 Rebuild the ZIP after every merge into `iteration-2`. The ZIP and the JAR are not versioned.
 
@@ -63,7 +63,7 @@ So the submission is **one file**, tested on both computers:
 
 The CP1 column above (1880c58, `750414c8…`) is the CP1-day record. It is not the submission.
 
-**Final ZIP, built 29/11 by Rakan** with `python tools/make_iteration2_zip.py --ref fb6d66b` (= `origin/iteration-2` at the
+**Superseded ZIP, built 29/11 by Rakan** with `python tools/make_iteration2_zip.py --ref fb6d66b` (= `origin/iteration-2` at the
 code freeze, after #115 and #116): 176 files, 709/709, SHA-256 `3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`.
 It contains `Iteration2/` as of fb6d66b, so documentation merged after fb6d66b (#100, #107, #113, #117 and this file's
 final column) is in the repository and in the separate deliverables, not inside the ZIP. Rows 5–8 (computer 1) and row 9
@@ -74,3 +74,17 @@ the JAR fails when the path has Hebrew letters and the Windows locale has no Heb
 page 1252): `Unable to access jarfile …???…`. That is a Java launcher limit, not our code. The team decides whether the
 submission needs a note for the graders (the brief says that without a working double-click JAR the whole assignment is
 disqualified). Row 9 (Mohamed) is next, on the same file.
+
+**Superseded (01/12–02/12).** #119 (the question card, 01/12) and #123 (the Q-036 answer button, 02/12) were merged
+after fb6d66b as PO-approved exceptions to the freeze, so the 29/11 ZIP (`3502cc5d…`) is not the submission. Check 9 was
+never run on it.
+
+**Final ZIP, built 03/12 by Rakan** with `python tools/make_iteration2_zip.py --ref 379e7c2`, from a checkout of
+`379e7c2` (= `origin/iteration-2` after #100, the last PR before the release; no file under `Iteration2/` outside `docs/`
+changed since `898c81f`, the merge of #123): **214 files, 717/717, JAR 262,869 bytes, SHA-256
+`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`**. It was built once, after every documentation PR,
+so `Iteration2/docs` inside the ZIP is the final one, except two values that cannot be inside it: this ZIP's own SHA-256
+(the system report row for it says TODO there) and the rows of this file that are filled in after the build.
+
+Rows 1–4 and 10: PASS on computer 1 (03/12). Rows 5–8: Rakan, by hand, unzipped into a path without Hebrew letters (the
+README note of #120). Row 9: Mohamed, on a copy of this exact file, after `Get-FileHash` prints the hash above.

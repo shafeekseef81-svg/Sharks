@@ -15,7 +15,9 @@
  *   NODE_PATH=<folder>/node_modules node tools/make_report_docx.js [--final] [--date dd/mm/yyyy]
  *
  *   --final  the submitted version, without the draft banner on the title page.
- *            Only pass it once the open items in section 7 are actually closed.
+ *            Only pass it once the release verification (N2-06, both computers, one ZIP checked
+ *            by SHA-256) is complete. Section 7 then states the limitations that remain; it never
+ *            reports an open item as closed.
  */
 'use strict';
 
@@ -38,6 +40,8 @@ const EVIDENCE = path.join(ROOT, 'Iteration2', 'docs', 'evidence');
 const OUT = path.join(ROOT, 'iteration2_report_Sharks.docx');
 
 const BASELINE = '9ada921';
+const RELEASE = '379e7c2';
+const ZIP_SHA = 'da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb';
 const SUITE = '717';
 
 // ------------------------------------------------------------------ small builders
@@ -239,6 +243,12 @@ const s1 = [
        { text: `, in 49 reviewed pull requests (#74-#126, all merged through review). The whole automated suite is ` },
        { text: `${SUITE} tests, all passing`, bold: true },
        { text: ' (0 failed, 0 skipped, 0 aborted).' }]),
+    p([{ text: 'The submitted release. ', bold: true },
+       { text: 'iteration2_Sharks.zip was built once from commit ' },
+       { text: RELEASE, font: 'Consolas' },
+       { text: ', which differs from the commit above only in documentation, and checked on two computers: 214 files, 717/717 inside the unzipped copy, SHA-256 ' },
+       { text: ZIP_SHA, font: 'Consolas', size: 16 },
+       { text: ' (section 6.7).' }]),
 ];
 
 // ------------------------------------------------------------------ 2. How to run  [3(a)]
@@ -250,7 +260,7 @@ const s2 = [
         ['', 'Version', 'Verified'],
         ['Java (JDK or JRE) to run', '17 or later', 'yes \u2013 built and run on Temurin 17.0.17+10'],
         ['JDK to build', '17 or later; compiled with javac --release 17', 'yes \u2013 javac 17.0.17'],
-        ['Operating system', 'Windows 10/11, macOS or Linux', 'Windows 11 Pro 10.0.26200 verified; the second release computer is still to be done (section 7)'],
+        ['Operating system', 'Windows 10/11, macOS or Linux', 'Windows 11 Pro on both release computers: the submitted ZIP verified on 03/12 on computer 1 (en-US) and computer 2 (he-IL, 10.0.26300) – section 6.7'],
         ['Internet connection', 'not needed, to build or to run', 'yes \u2013 the build uses no network'],
     ], [26, 30, 44]),
     p(''),
@@ -470,7 +480,9 @@ const s6 = [
        { text: ' \u2013 the first version did not catch its broken copy, because another guard hid the fault. Switching Double Blocks off makes 16 of the 19 independent block tests fail.' }]),
     h('6.5 Timing (NFR-02 and NFR-04)', HeadingLevel.HEADING_2),
     p([{ text: 'NFR-02, the board appearing: ', bold: true },
-       { text: 'worst 78 ms over 21 random Hard boards, against a 2000 ms limit.' }]),
+       { text: 'worst 78 ms over 21 random Hard boards, against a 2000 ms limit. ' },
+       { text: 'From a double-click on the submitted JAR to the first game window: ', bold: true },
+       { text: 'under 1 second on computer 1, by stopwatch (Rakan Ziyan); 0.42\u20130.48 s to the first painted window on computer 2 over six double-clicks, timed by script from the moment the double-click was sent (Mohamed Zereny\u2019s machine). The operating system\u2019s file cache was not flushed, so these are first launches of a session, not launches after a reboot.' }]),
     p([{ text: 'NFR-04, the longest movement, is the one requirement where a test found a real problem.', bold: true },
        { text: ' The 30-square Hard move passed when timed on its own, but with nine test suites running in parallel on another member\u2019s computer the same move took 2140 ms \u2013 over the limit. The finding was not that the game is slow, but that the Iteration 1 animation budget of 1600 ms left too little headroom, because the measured time is the budget plus the Swing timer\u2019s latency and the final repaints. The budget was lowered to 1200 ms.' }]),
     table([
@@ -612,7 +624,36 @@ const s6 = [
        { text: '. It exports the versioned files, builds the JAR with --release 17, checks the manifest and that every class file is Java 17, runs the whole suite, and writes the ZIP with forward slashes under one top folder, printing the file count, the test count and the SHA-256. ' },
        { text: 'The script stops if any test failed or was aborted, or if no test ran at all', bold: true },
        { text: ' \u2013 that last case was found in review, because the JUnit launcher exits 0 on an empty run.' }]),
-    p([{ text: 'The table below is the release verification run on the frozen production baseline ' },
+    p([{ text: 'The submitted archive. ', bold: true },
+       { text: 'iteration2_Sharks.zip was built once, on 03/12/2026, by Rakan Ziyan from commit ' },
+       { text: RELEASE, font: 'Consolas' },
+       { text: ' \u2013 the merge of the last documentation pull request; no file under Iteration2/ outside docs/ has changed since the last production merge ' },
+       { text: '898c81f', font: 'Consolas' },
+       { text: ' (#123). That one file was copied to the second computer and checked with Get-FileHash before it was opened. It was not rebuilt there.' }]),
+    table([
+        ['', 'The submitted ZIP'],
+        ['SHA-256', ZIP_SHA],
+        ['Size and contents', '10,134,194 bytes; 214 files under the single top folder iteration2_Sharks/, no backslash in any entry, no build/ directory'],
+        ['JAR', 'EducationalLudo.jar, 262,869 bytes, Main-Class: Controller.Main, all 152 class files at major version 61 (Java 17)'],
+        ['Suite inside the unzipped copy', '717 / 717 on both computers, 0 failed, 0 skipped, 0 aborted'],
+    ], [28, 72]),
+    p(''),
+    table([
+        ['N2-06 check', 'Computer 1 \u2013 Rakan Ziyan (en-US, code page 1252)', 'Computer 2 \u2013 Mohamed Zereny (he-IL, code page 1255)'],
+        ['SHA-256 before opening', 'recorded at the build', 'matches, on the received file and on the working copy'],
+        ['1\u20133  Structure, manifest, suite', 'PASS \u2013 214 files, Java 17, 717/717', 'PASS \u2013 214 files, Java 17, 717/717 (Temurin 17.0.17+10)'],
+        ['4  java -jar from a Hebrew-letter path', 'PASS', 'PASS \u2013 window opened, nothing on stderr'],
+        ['5  Double-click run.bat', 'PASS, by hand, from a path without Hebrew letters', 'PASS \u2013 real File Explorer double-click, driven by script, from a plain path and from a Hebrew-letter path'],
+        ['6  Double-click EducationalLudo.jar', 'PASS, by hand, from a path without Hebrew letters', 'PASS \u2013 the same, both paths'],
+        ['7  Easy, Medium and Hard start and accept a roll', 'PASS, by hand', 'PASS, driven by script \u2013 every die result valid for its level'],
+        ['8  A full game reaches the results screen', 'PASS, by hand', 'PASS, driven by script – a 2-player Medium game reached the results screen (25:27 of game time). All 12 cards met rendered in full: Easy, Medium and Hard questions, including Q-036 with its correct answer on two lines, and two surprises'],
+        ['First game window after a double-click on the JAR (NFR-02)', 'under 1 s, stopwatch', '0.42\u20130.48 s over 6 runs, timed by script'],
+    ], [28, 32, 40]),
+    p(''),
+    p([{ text: 'Who did what. ', bold: true },
+       { text: 'The hand checks on the submitted file are Rakan Ziyan\u2019s, on computer 1. On computer 2 every check was run by automation: genuine mouse and keyboard input on a real File Explorer window and the real game window, but with the clicks chosen by a script, not by a person. The copy of this report inside the ZIP reads TODO for the ZIP\u2019s own SHA-256 on purpose: an archive cannot contain its own checksum, so the value is given here, outside the ZIP.' }]),
+    p([{ text: 'The release checks before the final build. ', bold: true },
+       { text: 'The table below is the release verification run on the frozen production baseline ' },
        { text: 'fb6d66b', font: 'Consolas' },
        { text: ' on 29/11/2026, using that script. It is a ' },
        { text: 'verification artifact, not the submission file', bold: true },
@@ -631,21 +672,18 @@ const s6 = [
         ['Medium starts from this build and accepts rolls', 'PASS - a Medium game was started from this very ZIP on 29/11 and played on screen to the results screen'],
         ['Easy and Hard each start and accept a roll', 'PASS, but on the EARLIER CP1 artifact, by hand, on the Product Owner’s machine - not re-checked on this build'],
         ['A full game reaches the results screen', 'PASS on the earlier CP1 artifact, by hand; and on screen in the Hard run of 28/11 and the Medium run of 29/11'],
-        ['A double-click by a PERSON rather than by UI Automation', 'NOT DONE. The two rows above are genuine mouse double-clicks in a real File Explorer window, but the mouse was driven by a script. Because the brief fails the whole assignment for a run file that does not start on a double-click, one of us should repeat them by hand on the final ZIP'],
-        ['The whole checklist on a second physical computer', 'NOT DONE for Iteration 2. The release manager built the submission candidate and ran rows 1-8 on his machine (#118); the Product Owner has NOT received that exact file, so row 9 is not done – see section 7'],
+        ['A double-click by a PERSON rather than by UI Automation', 'Not done on this build. Done since on the SUBMITTED ZIP by Rakan Ziyan on computer 1 \u2013 see the tables above'],
+        ['The whole checklist on a second physical computer', 'Not done on this build. Done since on the SUBMITTED ZIP \u2013 see the tables above'],
     ], [48, 52]),
     p(''),
     p([{ text: 'This is release verification, not the submission artifact. ', bold: true },
        { text: 'The script exports Iteration2, and Iteration2/docs/ is inside the ZIP, so a documentation merge changes the archive and its SHA-256. The hash above proves the code is releasable; it is not the hash of the file that will be submitted.' }]),
-    p([{ text: 'The previous candidate is superseded twice over, and the canonical archive does not exist yet. ', bold: true },
+    p([{ text: 'The previous candidate is superseded twice over. ', bold: true },
        { text: 'The release manager built a candidate once from the code freeze (#118): SHA-256 3502cc5d…7e654b, 176 files, JAR 261,618 bytes, 709/709, with rows 1-8 passed on his machine. Two production merges have happened since – #119 and #123 – so that archive carries both the question-text cut and the answer-button cut, and its test count is 709 against the 717 of the submitted code. ' },
        { text: 'It must not be submitted.', bold: true },
-       { text: ' The canonical archive is built ONCE from the merged iteration-2, and at the time of writing it has not been built, so no submitted SHA-256 can be named here. That is why this report is still a DRAFT, and why the final artifact verification is kept in a separate record: embedding an archive’s own checksum in a document that goes inside it would mean rebuilding the archive to describe itself.' }]),
-    p([{ text: 'The archive must be built from the final merged commit, ' },
-       { text: '9ada921', font: 'Consolas' },
-       { text: ', whose last production merge is ' },
-       { text: '898c81f', font: 'Consolas' },
-       { text: ' (#123). Everything merged after that commit is documentation. The expected figures are 717/717 inside the staged copy, a JAR carrying Main-Class: Controller.Main with every class file at Java 17, and one top folder with no backslash in any entry and no build/ directory.' }]),
+       { text: ' The submitted archive is the 03/12 build from ' },
+       { text: RELEASE, font: 'Consolas' },
+       { text: ', described at the start of this section.' }]),
     p([{ text: 'Two builds of the same commit are two different files. ', bold: true },
        { text: 'The release manager’s JAR is 261,618 bytes and the Product Owner’s is 263,954 bytes from identical source, because the two machines used different JDK builds, and the ZIP also stores build timestamps. That is why the archive is built once by one person and copied, and never rebuilt to match a hash.' }]),
     ...figure('26_jar_dblclick_hebrew_path.png', 'The game running after a real mouse double-click on EducationalLudo.jar in a File Explorer window, from a folder whose path contains Hebrew letters'),
@@ -656,7 +694,7 @@ const s6 = [
         ['Windows', 'Windows 11 Pro 10.0.26200', 'Windows 11'],
         ['System locale', 'he-IL (Hebrew)', 'en-US'],
         ['ANSI code page', '1255 (Hebrew)', '1252 (Western European)'],
-        ['java -jar, full path, Hebrew-letter folder', 'PASS – window opens, nothing on stderr', 'not reported'],
+        ['java -jar, full path, Hebrew-letter folder', 'PASS – window opens, nothing on stderr', 'PASS (row 4, on 29/11 and on the submitted ZIP on 03/12)'],
         ['Double-click run.bat, Hebrew-letter folder', 'PASS', 'first attempt opened nothing'],
         ['Double-click EducationalLudo.jar, Hebrew-letter folder', 'PASS', 'FAIL – “Unable to access jarfile …???…”'],
         ['Both double-clicks, path with no Hebrew letters', 'PASS', 'PASS'],
@@ -669,7 +707,7 @@ const s6 = [
        { text: 'unzip into a folder whose path contains no Hebrew letters', bold: true },
        { text: ', and then both run.bat and the JAR work on both machines. A grader’s machine is far more likely to be en-US than he-IL, so this note is not a footnote – it is the difference between the program starting and not starting.' }]),
     p([{ text: 'Which machines these results come from. ', bold: true },
-       { text: 'The rows above are the Product Owner’s machine unless they name the release manager’s. The two are different physical computers, but they are NOT a two-computer verification of the submission file: that requires the same file, checked by hash, on both. See section 7.' }]),
+       { text: 'The rows above are the Product Owner’s machine unless they name the release manager’s. These rows compare the two machines on earlier builds. The two-computer verification of the submitted file itself – the same file, checked by hash, on both – is the table at the start of section 6.7.' }]),
     p([{ text: 'One finding worth recording: a release ZIP cannot be rebuilt byte for byte.', bold: true },
        { text: ' Two of us built the ZIP from the same commit with the same script and got different SHA-256 values, for two independent reasons: the ZIP stores build timestamps, and the two JDKs produced JARs of different sizes (261,533 and 263,868 bytes) from identical source. So the final artifact is built ' },
        { text: 'once', bold: true },
@@ -687,11 +725,11 @@ const s7 = [
         ['#', 'Open item', 'State'],
         ['0', 'Rendering defects found by looking at the running game', 'ALL FOUR ARE NOW FIXED in the submitted code, and this row is kept only so the sequence is visible. The invisible No Answer button (#111), the stray bar before wrapped English text (#115), the question-text cut that affected every question card (#119, a PO-approved exception to the freeze) and the answer-button cut of Q-036, the correct answer, 1 of 144 (#123, a second approved exception). Each has a regression test that fails on the old code. The one caution that survives is in 6.6.5: the taller Q-036 card fits the default 1280x760 window with 31 px to spare, and could lose its lower edge on a window below about 756 px.'],
         ['1', 'A complete Medium and Hard game played BY A PERSON, from the menu to the results screen, following the acceptance script', 'PARTLY CLOSED. A complete HARD game reached the results screen on 28/11, and a complete MEDIUM game reached it on 29/11, so both levels have now been played end to end on screen and the gap that said no Medium game had ever been completed is closed. But both chose their moves by script - automation-driven gameplay, real clicks on the real window, not a person judging the board. Rakan Ziyan played a full game by hand on computer 1 as part of the release checks, which is his evidence and is recorded under his name. The scripted M1/M2 human run of both levels is STILL TO BE DONE.'],
-        ['2', 'The release checks on a second physical computer (N2-06 row 9)', 'NOT DONE for Iteration 2, and blocked rather than merely pending. The release manager passed rows 1-8 on his own machine for the EARLIER candidate (#118), which #119 has since superseded. The canonical archive has not been built yet, and no archive on the Product Owner’s machine matches any submission candidate, so row 9 cannot be started. It must be run on a BYTE-IDENTICAL COPY of the final file, verified by SHA-256 before it is opened; a rebuild would be a different file with a different hash and would not satisfy the row. What is needed is the file itself, not more testing.'],
+        ['2', 'The release checks on a second physical computer (N2-06 row 9)', 'DONE on 03/12 on a byte-identical copy of the submitted ZIP, checked by SHA-256 before it was opened: rows 1–8 PASS on computer 2 (section 6.7). On computer 2 the checks were run by automation – real mouse and keyboard input, clicks chosen by a script. The hand checks on the same file, including both double-clicks and a full game, are Rakan Ziyan’s on computer 1. A double-click by a person on computer 2 is not claimed.'],
         ['3', 'A 30-square movement arising in a full game, timed on screen', 'STILL OPEN, but much better covered. The longest move measured inside a real game is now 24 steps at 2018 ms raw, about 1.80 s after subtracting roughly 220 ms of the measuring script\u2019s own click pacing; the median of 39 valid in-game measurements is 1439 ms raw. Because the animation budget saturates at ten steps, a 24-step and a 30-step move share exactly the same 1200 ms budget, so this is strong evidence - but it is an estimate with a stated correction, not a measured 30-step in-game pass, and it is not treated as one. A real-window harness measures a true 30-square move at about 1305 ms. What is open is the combination: 30 squares, in natural play, timed on screen, with a human stopwatch.'],
         ['4', 'The remaining surprise outcomes on screen', 'FIVE of the six have now been read on screen: Skip your next turn, Extra roll!, Push an opponent back, Three steps back, and Jump to the finish! (new on 29/11). The ONE still never seen on a screen is “Back to the castle”, a 10% draw. All six are drawn in the automated model runs, so this is a gap in on-screen evidence, not in coverage.'],
         ['5', 'Decision D1', 'OPEN, and not closable by the Product Owner alone: it needs the course staff’s answer on Q7/Q35, which the SRS cites by number without reproducing, and which nobody on this team has seen. On 29/11/2026 the Product Owner accepted the implemented rule FOR ITERATION 2 as it stands, measured against the written SRS: the code implements FR-19 including its unless clause, and no gameplay change is to be made for D1 this iteration. That acceptance is conditional and is NOT a closure of D1, and it is not a claim that the staff confirmed anything. D2 and D3 were decided on 21/11 and D4 and D5 ratified on 28/11, so D1 remains the only decision still open.'],
-        ['6', 'A complete game played by a person rather than by a script', 'NOT DONE. Every complete game reached on screen so far - the Hard game of 28/11 and the Medium game of 29/11 - chose its moves by script. That is automation-driven gameplay: real Win32 clicks on the real window, but not a human judging the board. CLOSED SINCE THE LAST REVISION: the FR-40 piece selection and a chained effect, both of which were open here and are now shown in section 4.6 (figures 11 and 12).'],
+        ['6', 'A complete game played by a person rather than by a script', 'DONE BY RAKAN ZIYAN, by hand, on computer 1: N2-06 row 8 passed on the CP1 artifact, on 29/11 and on the submitted ZIP on 03/12. Every complete game on the Product Owner’s machine – the Hard game of 28/11, the Medium game of 29/11 and the row 8 game on the submitted ZIP – chose its moves by script. What is still not done is item 1: the written M1/M2 acceptance scripts, followed by a person on both Medium and Hard. CLOSED EARLIER: the FR-40 piece selection and a chained effect, shown in section 4.6 (figures 11 and 12).'],
     ], [5, 30, 65]),
     p(''),
     p([{ text: 'Carried over from Iteration 1, and now understood: ', bold: true },
@@ -707,7 +745,9 @@ const s8 = [
        { text: 'Iteration2', font: 'Consolas' }, { text: ' on the branch ' },
        { text: 'iteration-2', font: 'Consolas' }, { text: ', at commit ' },
        { text: BASELINE, font: 'Consolas' },
-       { text: '. Every change was made on a feature branch and merged through a reviewed pull request; the branch is protected and requires an approval.' }]),
+       { text: '; the submitted ZIP was built from ' },
+       { text: RELEASE, font: 'Consolas' },
+       { text: ', the merge of the last documentation pull request. Every change was made on a feature branch and merged through a reviewed pull request; the branch is protected and requires an approval.' }]),
     p([{ text: 'The documents behind this report, all in ' }, { text: 'Iteration2/docs/', font: 'Consolas' }, { text: ':' }]),
     table([
         ['File', 'What it is'],

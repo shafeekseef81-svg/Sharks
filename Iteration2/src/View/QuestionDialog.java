@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -168,10 +169,17 @@ public class QuestionDialog extends CustomPanel {
                     CustomButton.Variant.SECONDARY);
             button.setName(ANSWER_NAME + i);
             button.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+            // An answer wider than the card breaks into lines, like the question text above it (FR-34). Without
+            // this, the correct answer of Q-036 ran past the button's right edge and could not be read.
+            Insets padding = button.getInsets();
+            button.setWrapWidth(CARD_WIDTH - 60 - padding.left - padding.right);
             button.addActionListener(e -> submit(index));
             answers.add(button);
             grid.add(button);
         }
+        // Every row of the column is left-aligned like the question text: in a BoxLayout, a centred row next to a
+        // left-aligned one shifts the text right and cuts its lines off (the card has a fixed width).
+        grid.setAlignmentX(LEFT_ALIGNMENT);
         column.add(grid);
 
         // D3: an explicit way to answer nothing. FR-35 counts it as a wrong answer, and the Model decides
@@ -195,6 +203,7 @@ public class QuestionDialog extends CustomPanel {
         JPanel noAnswerRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         noAnswerRow.setOpaque(false);
         noAnswerRow.add(noAnswerButton);
+        noAnswerRow.setAlignmentX(LEFT_ALIGNMENT);
         column.add(noAnswerRow);
 
         feedback.setOpaque(false);

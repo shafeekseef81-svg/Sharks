@@ -88,5 +88,6 @@ so `Iteration2/docs` inside the ZIP is the final one, except two values that can
 
 **Rows 1–8 and 10: PASS on computer 1 (03/12).** Rows 5–8 by hand by Rakan, unzipped into a path without Hebrew
 letters (the README note of #120): run.bat and the JAR open the game by double-click, Easy, Medium and Hard start and
-accept a roll, and a full game reaches the results screen. Row 9: Mohamed, on a copy of this exact file, after
-`Get-FileHash` prints the hash above.
+accept a roll, and a full game reaches the results screen. NFR-02 cold start (the first game window after a
+double-click on the JAR, by stopwatch): **under 1 second** on computer 1. The exact file was sent to Mohamed on 03/12.
+Row 9: Mohamed, on that copy, after `Get-FileHash` prints the hash above.

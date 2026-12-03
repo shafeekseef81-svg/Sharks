@@ -27,7 +27,7 @@ Task **T2-14** · Issue [#65](https://github.com/shafeekseef81-svg/Sharks/issues
 
 **The 30-square move is not Hard-only.** The `EXTRA_ROLL` surprise rolls the Regular and UltraBoost dice on every level (SRS Table 2, Q27), so a Medium move can also reach 30 squares. The budget caps by distance, not by level, so the row above covers both levels.
 
-A cold start of the program (the first game after a double-click) can't be measured inside the test run. It is checked by hand on the two release computers (N2-06).
+A cold start of the program (the first game after a double-click) can't be measured inside the test run. It is measured on the two release computers with the final ZIP (N2-06; section 3).
 
 ## 2. RTM coverage of the movement and special-square rules (NFR-14)
 
@@ -90,6 +90,11 @@ python tools/rtm_coverage.py srs.txt test 15 47
 
 **One limit that stays.** Natural play never uses up a level's questions, so the FR-37 reshuffle is covered only by `QuestionFactoryTest` (found in #99).
 
-## 3. What is left (by 05/12)
-- Nothing in the code. This check stands unless another code PR merges; the PO closed the freeze exceptions with #123.
-- Measure NFR-02 cold on the two release computers (N2-06), on the final ZIP (#118): the first game after a double-click, with a stopwatch, and add the result here (Rakan Ziyan on computer 1, Mohamed Zereny on computer 2).
+## 3. The release ZIP and the cold start (NFR-02)
+- **This check holds for the release ZIP.** The ZIP was built once from `379e7c2` (the merge of #100, 03/12). Every PR merged after `898c81f` changed documentation only (#124, #125, #126, #107 and #100; no `.java` file), so the code in the ZIP is the code measured above, and the suite inside the release script gives the same 717/717.
+- **NFR-02 cold** (N2-06): the first game window after a double-click on the JAR of the final ZIP (SHA-256 `da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`), on the two release computers. Both are well under the limit.
+
+| Computer | Measured by | How | Time | Limit |
+|---|---|---|---|---|
+| 1 (en-US) | Rakan Ziyan | stopwatch | under 1 s (03/12) | 2 s |
+| 2 (he-IL) | Mohamed Zereny | timed by a script, 6 runs; no stopwatch time was recorded | 0.42–0.48 s (03/12) | 2 s |

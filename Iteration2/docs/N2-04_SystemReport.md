@@ -18,6 +18,11 @@ found, 717 passed, 0 failed, 0 skipped, 0 aborted** (61 containers) - re-run on 
 on 02/12/2026 with `Iteration2/test.sh` on Temurin 17.0.17+10, and independently by Shafeek Saif, who
 measured the same. Per package: **Model 542, View 154, Controller 17, Architecture 4**.
 
+**The submitted release (03/12/2026)** is `iteration2_Sharks.zip`, built once by Rakan Ziyan from
+**`379e7c2`** (the merge of #100; documentation only after `898c81f`): **214 files, 717/717 in the staged
+copy, JAR 262,869 bytes, SHA-256 `da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`**,
+checked on both release computers. See "The final release, on both computers" in 3(e).
+
 **Both question-card defects are fixed in the submitted code.** **#119** (01/12) made the card show every
 one of the 36 course questions in full, and **#123** (02/12) made every one of the **144** answers fit its
 button, including the correct answer of Q-036. Both were Product-Owner approved exceptions to the code
@@ -26,7 +31,7 @@ freeze, each with a regression test that fails on the old code. The suite went 7
 Verified independently on the merged code: **144 of 144 answers fit**, and no question text or
 correct-answer line is cut. See "A third rendering defect" and "A fourth, narrower cut" in 3(e).
 
-The pull requests still open are **#100** (this report) and **#118** (the superseded release record).
+The pull requests still open are **#118** (the final release record), **#127** (this report) and **#128** (the final Scrum Report and retrospective figures).
 **Production development is complete.**
 
 **The whole feature scope of Iteration 2 is merged**, in **49 reviewed pull requests** (#74-#126, counted from the merged list on 02/12). The last feature
@@ -50,7 +55,7 @@ discharged the caveat that the **D4** ratification used to carry.
 |---|---|---|
 | Java (JDK or JRE) to run | **17 or later** | yes - built and run on Temurin **17.0.17+10** on 21/11/2026 |
 | JDK to build | **17 or later**; compiled with `javac --release 17` | yes - `javac 17.0.17` |
-| Operating system | Windows 10/11, macOS or Linux | Windows 11 Pro 10.0.26200 verified 21/11; **TODO** confirm the second computer at the release (N2-06) |
+| Operating system | Windows 10/11, macOS or Linux | Windows 11 Pro on both release computers: computer 1 (Rakan Ziyan, en-US) and computer 2 (Mohamed Zereny, he-IL, 10.0.26300), final ZIP verified on both 03/12 |
 | Internet connection | **not needed**, for building or running | yes - the build uses no network |
 
 ### Libraries
@@ -87,9 +92,11 @@ The submitted folder is `iteration2_Sharks`. From inside it:
 - `EducationalLudo.jar` and `build/` are **not** stored in Git; `build.bat` recreates them. Verified
   21/11/2026: the JAR builds from a clean tree, `Main-Class: Controller.Main`, 120 classes.
 
-**TODO:** confirm the double-click start of **both** `run.bat` (N2-06 row 5) **and** `EducationalLudo.jar`
-(N2-06 row 6) on **both** release computers with the final ZIP, and record who did it and when. The exact
-procedure is in 3(e), "The CP1 release and manual-test procedure".
+**Done on the final ZIP (03/12):** the double-click start of **both** `run.bat` (N2-06 row 5) **and**
+`EducationalLudo.jar` (N2-06 row 6) passed on **both** release computers - by hand by Rakan Ziyan on
+computer 1; on computer 2 by a script-driven real Explorer double-click, and then **by hand** by Mohamed
+Zereny. See "The final release, on both
+computers" in 3(e).
 
 ---
 
@@ -632,7 +639,7 @@ keeps all 17 cases correct. It is raised on #81 as a suggestion, not a blocker.
 | **Verification candidate** (NOT a submission artifact) — `071cf90` + #111 + #99 + #103 | `d434dba` | **705/705** | 175 files, JAR 263,841 bytes, SHA-256 `f3677b4b…c64ba8` | — |
 | **RELEASE VERIFICATION on the frozen production baseline, 29/11** (NOT the submission artifact) | **`fb6d66b`** | **709/709** | **176 files**, JAR **263,954 bytes**, SHA-256 `b947c24f…ada16788`, 3,077,774 bytes | **yes** — extracted to a folder named `בדיקה-עברית` and started from there |
 | **SUBMISSION CANDIDATE — Rakan Ziyan's build, PR #118, 30/11** | **`fb6d66b`** | **709/709** | **176 files**, JAR **261,618 bytes**, **SHA-256 `3502cc5d7835bd3daf9db21952a33fc86510c91a64e70810703deab10d5e654b`** | PASS without Hebrew letters; **the JAR double-click FAILS from a Hebrew-letter path** on his en-US machine |
-| **THE FINAL SUBMISSION ARTIFACT** — built **once** from the merge commit of #100 | **TODO** (the merge commit of #100) | **717** | **TODO** — SHA-256 not yet known; one file, copied to the second computer, never rebuilt there | — |
+| **THE FINAL SUBMISSION ARTIFACT** — Rakan Ziyan's build, PR #118, 03/12, built **once** from the merge commit of #100 | **`379e7c2`** | **717/717** | **214 files**, JAR **262,869 bytes**, **SHA-256 `da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`** (10,134,194 bytes); one file, copied to the second computer, never rebuilt there | PASS on both computers - see "The final release, on both computers" below |
 
 **Which row is the CP1 record.** It is the first of the artifact rows: **Rakan Ziyan's ZIP from `1880c58`,
 PR #109, SHA-256 `750414c8…`**, with checks 1–8 passed by hand on computer 1. That is the artifact the team
@@ -644,9 +651,45 @@ are integration checks in throwaway folders.
 **The #118 submission candidate is superseded.** Rakan Ziyan built it once from the frozen
 code (#118): SHA-256 **`3502cc5d…`**, 176 files, JAR 261,618 bytes, 709/709 inside the staged copy, with
 N2-06 rows 1-8 passed on his machine. **It contains the question-card defect** described above, because it
-was built from the frozen code. **#119 and #123 are both merged**, so that file is no longer the one to
-submit: the final archive is built **once** from the merge commit of #100 (717 tests), and the submitted
-report must name its SHA-256, which is not known yet and stays `TODO` here.
+was built from the frozen code. **#119 and #123 are both merged**, so that file is not the one submitted.
+Check 9 was never run on it.
+
+**The copy of this file inside the submitted ZIP still reads `TODO` for the archive's own SHA-256.** That is
+intentional and agreed by the team: an archive cannot contain its own checksum, and rebuilding it to
+describe itself would produce a different file. The values are recorded here, in `N2-06_Release.md` (#118)
+and in the submitted Word/PDF report, all of which sit outside the ZIP.
+
+### The final release, on both computers (03/12/2026)
+
+Built **once** by Rakan Ziyan with `python tools/make_iteration2_zip.py --ref 379e7c2`. `379e7c2` is the
+merge of #100; no file under `Iteration2/` outside `docs/` has changed since `898c81f`, the last production
+merge (#123).
+
+| N2-06 row | Check | Computer 1 - Rakan Ziyan, en-US, code page 1252 | Computer 2 - Mohamed Zereny, he-IL, code page 1255 |
+|---|---|---|---|
+| hash | `Get-FileHash` before anything is opened | the build | **matches** `da28a6e6…6502eb`, on the received file and on the working copy |
+| 1 | One top folder `iteration2_Sharks/`, forward slashes, no `build/` | PASS, 214 files | PASS, 214 entries, 0 backslashes, 0 `build/`, CRC test clean |
+| 2 | `Main-Class: Controller.Main`, Java 17 class files | PASS, 262,869 bytes, major 61 | PASS, 262,869 bytes, all 152 class files major 61, `Created-By: 25.0.1 (Eclipse Adoptium)` |
+| 3 | The suite inside the unzipped copy | PASS, 717/717 | PASS, **717/717**, 61 containers, 0 failed, 0 skipped, 0 aborted (Temurin 17.0.17+10) |
+| 4 | `java -jar` from a Hebrew-letter path | PASS | PASS - window "Educational Ludo - Team Sharks", nothing on stdout or stderr |
+| 5 | Double-click `run.bat` | PASS, by hand, path without Hebrew letters | PASS, real Explorer double-click driven by script, from a plain path **and** from a Hebrew-letter path; repeated **by hand** by Mohamed Zereny |
+| 6 | Double-click `EducationalLudo.jar` | PASS, by hand, path without Hebrew letters | PASS, real Explorer double-click driven by script, from a plain path **and** from a Hebrew-letter path; repeated **by hand** by Mohamed Zereny |
+| 7 | Easy, Medium and Hard start and accept a roll | PASS, by hand | PASS, script-driven: Easy Regular 2; Medium 2 × (1 − 1) = 0 steps; Hard 6 × (2 − 1) = 6 steps |
+| 8 | A full game reaches the results screen | PASS, by hand | PASS, script-driven: a 2-player Medium game reached the results screen ("Game Completed!", 25:27 of game time, 400 driver turns). Its 12 cards - Easy, Medium and Hard questions, including **Q-036 with its correct answer A wrapped onto two lines**, and the surprises "Jump to the finish!" and "Skip your next turn" - all rendered in full |
+| 10 | SHA-256 recorded | `da28a6e6…6502eb` | the same |
+
+**NFR-02, the first game window after a double-click on the JAR.** Computer 1: **under 1 second**, by
+stopwatch (Rakan Ziyan). Computer 2: **0.42-0.48 s** to the first painted window over 6 double-clicks,
+window present after 0.36-0.39 s, timed by the script from the moment the double-click was sent. The
+operating-system file cache was not flushed, so these are first-launch-of-a-session figures, not
+after-reboot figures. Limit: 2 s. Mohamed Zereny's hand double-clicks opened the game almost
+immediately; no stopwatch time was recorded for them, so the timed figures above are the script's.
+
+**Who did what.** On computer 1 rows 5-8 were done **by hand** by Rakan Ziyan. On computer 2
+Mohamed Zereny repeated both double-click launches (rows 5 and 6) **by hand** on the final ZIP, and the game
+opened almost immediately each time. Every row on computer 2 was also done by my automation: genuine mouse and keyboard input on a real File Explorer window and the
+real game window, but the clicks were chosen by a script, not by a person. Screenshots and logs of every
+row are kept outside the repository and are not part of the submission.
 
 **Two builds of the same commit are two different files.** Rakan's JAR is **261,618 bytes** and mine is
 **263,954 bytes** from identical source, because the machines used different JDK builds, and the archive
@@ -656,9 +699,9 @@ rebuilt to match a recorded hash.
 **Why the 29/11 run is release *verification* and not the submission artifact.** It was produced by the
 official script from the frozen production baseline, and every structural check passes on it. But
 `make_iteration2_zip.py` exports `Iteration2`, and `Iteration2/docs/` is **inside the ZIP** (14 entries).
-The only pull requests still open are **#100** and **#118**, and **#100 adds files under `Iteration2/docs/`**
-(`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging it therefore changes the ZIP's
-contents and its SHA-256. So this artifact proves the **code** is releasable; it is **not** the file to
+At the time of that 29/11 run the pull requests still open were documentation, and **#100 added files
+under `Iteration2/docs/`** (`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging it
+therefore changed the ZIP's contents and its SHA-256. So this artifact proves the **code** is releasable; it is **not** the file to
 submit, and its hash is **not** the hash the second computer should be given. The submission ZIP is built
 once, after the documentation merges are agreed, and only then copied byte for byte.
 
@@ -1382,7 +1425,7 @@ are recorded here because they cover exactly the scenarios my automated GUI run 
 | 6 | **Double-click `EducationalLudo.jar`** | **PASS** (computer 1, Rakan) |
 | 7 | **Easy, Medium and Hard each start and accept a roll** | **PASS** (computer 1, Rakan) |
 | 8 | **A full game reaches the results screen** | **PASS** (computer 1, Rakan) |
-| 9 | Checks 1-8 on a **second computer** | **still open - mine to run** |
+| 9 | Checks 1-8 on a **second computer** | not run on this CP1 artifact; run on the **final** ZIP on 03/12 - see "The final release, on both computers" |
 
 Row 7 and row 8 are the two things this report could not otherwise claim: **an Easy game, and a complete
 game played through to the results screen.** They are Rakan's manual evidence, and nothing in my automated
@@ -1465,12 +1508,11 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    gameplay and **not** the human play-test M1 and M2 ask for. **No complete Medium game has been played
    on screen at all.** Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
    his evidence, recorded above under his name, and it is not a substitute for the scripted M1/M2 run.
-2. **The second computer** (N2-06 row 9) - **blocked, not merely pending.** Rakan Ziyan built the
-   submission candidate and passed rows 1-8 on **his** machine (#118); that file (`3502cc5d…`) is now
-   superseded. Row 9 must be run on a **byte-identical copy of the final archive**, built once from the
-   merge commit of #100 and verified by SHA-256 **before** it is opened. **That archive does not exist
-   yet**, so the check cannot be started. A rebuild would be a different file with a different hash and
-   would not satisfy the row. **What is needed is the file itself, not more testing.**
+2. **The second computer** (N2-06 row 9) - **done on 03/12, by automation.** Rows 1-8 passed on a
+   byte-identical copy of the final archive (`da28a6e6…`, checked with `Get-FileHash` before it was
+   opened). On computer 2 the double-clicks and the game were driven by a script with real mouse and
+   keyboard input, and Mohamed Zereny then repeated **both double-click launches by hand**; the game opened
+   almost immediately (not timed). The hand-played full game on this file is Rakan Ziyan's, on computer 1.
 3. **A 30-square move produced by natural play, timed on screen** (NFR-04). **Much closer after 28/11:**
    a **24-step move was timed in a real game at 2018 ms raw, about 1.80 s once my own 220 ms of click
    pacing is subtracted**, with a median of 1439 ms over 39 valid measurements. Since the animation budget
@@ -1498,8 +1540,8 @@ This list is what an examiner should treat as **not** evidenced. Everything else
 | # | Needed | Depends on |
 |---|---|---|
 | 1 | Run the manual scripts M1 and M2 (a complete Medium and Hard game played by a person) and paste the filled-in tables in as 3(e) evidence | a human, before 05/12 |
-| 2 | Run N2-06 row 9 on a **second physical computer**, from a byte-identical copy of the final ZIP | the final ZIP, then a human |
-| 3 | Build the **final submission ZIP once** from the final `iteration-2`, record its SHA-256 in the release table, and use that one file everywhere | the last merge |
+| 2 | ~~Run N2-06 row 9 on a second physical computer~~ **Done 03/12** on a byte-identical copy (`da28a6e6…`), by automation; both double-clicks also repeated by hand by Mohamed Zereny | - |
+| 3 | ~~Build the final submission ZIP once~~ **Done 03/12** by Rakan Ziyan from `379e7c2`: 214 files, 717/717, SHA-256 `da28a6e6…6502eb` | - |
 | 4 | Stopwatch a 30-square move on screen inside a full game (the last open part of NFR-04) | a human; step 5 of the procedure in 3(e) |
 | 5 | Settle **D1** | the course staff's answer on Q7/Q35. **D4 and D5 were ratified on 28/11/2026** and are closed |
 | 6 | Export this text as `iteration2_report_Sharks` (Word and PDF), continuing `iteration1_report_Sharks`: keep its structure and numbering and add Iteration 2 as the new iteration rather than replacing it | all of the above |

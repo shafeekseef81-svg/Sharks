@@ -31,7 +31,7 @@ freeze, each with a regression test that fails on the old code. The suite went 7
 Verified independently on the merged code: **144 of 144 answers fit**, and no question text or
 correct-answer line is cut. See "A third rendering defect" and "A fourth, narrower cut" in 3(e).
 
-The pull requests still open are **#100** (this report) and **#118** (the superseded release record).
+The pull requests still open are **#118** (the final release record), **#127** (this report) and **#128** (the final Scrum Report and retrospective figures).
 **Production development is complete.**
 
 **The whole feature scope of Iteration 2 is merged**, in **49 reviewed pull requests** (#74-#126, counted from the merged list on 02/12). The last feature
@@ -94,7 +94,8 @@ The submitted folder is `iteration2_Sharks`. From inside it:
 
 **Done on the final ZIP (03/12):** the double-click start of **both** `run.bat` (N2-06 row 5) **and**
 `EducationalLudo.jar` (N2-06 row 6) passed on **both** release computers - by hand by Rakan Ziyan on
-computer 1, and by a script-driven real Explorer double-click on computer 2. See "The final release, on both
+computer 1; on computer 2 by a script-driven real Explorer double-click, and then **by hand** by Mohamed
+Zereny. See "The final release, on both
 computers" in 3(e).
 
 ---
@@ -671,8 +672,8 @@ merge (#123).
 | 2 | `Main-Class: Controller.Main`, Java 17 class files | PASS, 262,869 bytes, major 61 | PASS, 262,869 bytes, all 152 class files major 61, `Created-By: 25.0.1 (Eclipse Adoptium)` |
 | 3 | The suite inside the unzipped copy | PASS, 717/717 | PASS, **717/717**, 61 containers, 0 failed, 0 skipped, 0 aborted (Temurin 17.0.17+10) |
 | 4 | `java -jar` from a Hebrew-letter path | PASS | PASS - window "Educational Ludo - Team Sharks", nothing on stdout or stderr |
-| 5 | Double-click `run.bat` | PASS, by hand, path without Hebrew letters | PASS, real Explorer double-click driven by script, from a plain path **and** from a Hebrew-letter path |
-| 6 | Double-click `EducationalLudo.jar` | PASS, by hand, path without Hebrew letters | PASS, real Explorer double-click driven by script, from a plain path **and** from a Hebrew-letter path |
+| 5 | Double-click `run.bat` | PASS, by hand, path without Hebrew letters | PASS, real Explorer double-click driven by script, from a plain path **and** from a Hebrew-letter path; repeated **by hand** by Mohamed Zereny |
+| 6 | Double-click `EducationalLudo.jar` | PASS, by hand, path without Hebrew letters | PASS, real Explorer double-click driven by script, from a plain path **and** from a Hebrew-letter path; repeated **by hand** by Mohamed Zereny |
 | 7 | Easy, Medium and Hard start and accept a roll | PASS, by hand | PASS, script-driven: Easy Regular 2; Medium 2 × (1 − 1) = 0 steps; Hard 6 × (2 − 1) = 6 steps |
 | 8 | A full game reaches the results screen | PASS, by hand | PASS, script-driven: a 2-player Medium game reached the results screen ("Game Completed!", 25:27 of game time, 400 driver turns). Its 12 cards - Easy, Medium and Hard questions, including **Q-036 with its correct answer A wrapped onto two lines**, and the surprises "Jump to the finish!" and "Skip your next turn" - all rendered in full |
 | 10 | SHA-256 recorded | `da28a6e6…6502eb` | the same |
@@ -681,10 +682,12 @@ merge (#123).
 stopwatch (Rakan Ziyan). Computer 2: **0.42-0.48 s** to the first painted window over 6 double-clicks,
 window present after 0.36-0.39 s, timed by the script from the moment the double-click was sent. The
 operating-system file cache was not flushed, so these are first-launch-of-a-session figures, not
-after-reboot figures. Limit: 2 s.
+after-reboot figures. Limit: 2 s. Mohamed Zereny's hand double-clicks opened the game almost
+immediately; no stopwatch time was recorded for them, so the timed figures above are the script's.
 
-**Who did what.** On computer 1 rows 5-8 were done **by hand** by Rakan Ziyan. On computer 2 every
-row was done by my automation: genuine mouse and keyboard input on a real File Explorer window and the
+**Who did what.** On computer 1 rows 5-8 were done **by hand** by Rakan Ziyan. On computer 2
+Mohamed Zereny repeated both double-click launches (rows 5 and 6) **by hand** on the final ZIP, and the game
+opened almost immediately each time. Every row on computer 2 was also done by my automation: genuine mouse and keyboard input on a real File Explorer window and the
 real game window, but the clicks were chosen by a script, not by a person. Screenshots and logs of every
 row are kept outside the repository and are not part of the submission.
 
@@ -696,9 +699,9 @@ rebuilt to match a recorded hash.
 **Why the 29/11 run is release *verification* and not the submission artifact.** It was produced by the
 official script from the frozen production baseline, and every structural check passes on it. But
 `make_iteration2_zip.py` exports `Iteration2`, and `Iteration2/docs/` is **inside the ZIP** (14 entries).
-The only pull requests still open are **#100** and **#118**, and **#100 adds files under `Iteration2/docs/`**
-(`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging it therefore changes the ZIP's
-contents and its SHA-256. So this artifact proves the **code** is releasable; it is **not** the file to
+At the time of that 29/11 run the pull requests still open were documentation, and **#100 added files
+under `Iteration2/docs/`** (`T2-15_AcceptanceRecord.md` and the `evidence/` screenshots). Merging it
+therefore changed the ZIP's contents and its SHA-256. So this artifact proves the **code** is releasable; it is **not** the file to
 submit, and its hash is **not** the hash the second computer should be given. The submission ZIP is built
 once, after the documentation merges are agreed, and only then copied byte for byte.
 
@@ -1508,8 +1511,8 @@ This list is what an examiner should treat as **not** evidenced. Everything else
 2. **The second computer** (N2-06 row 9) - **done on 03/12, by automation.** Rows 1-8 passed on a
    byte-identical copy of the final archive (`da28a6e6…`, checked with `Get-FileHash` before it was
    opened). On computer 2 the double-clicks and the game were driven by a script with real mouse and
-   keyboard input; the hand checks are Rakan Ziyan's, on computer 1. A double-click by a person on
-   computer 2 is not claimed.
+   keyboard input, and Mohamed Zereny then repeated **both double-click launches by hand**; the game opened
+   almost immediately (not timed). The hand-played full game on this file is Rakan Ziyan's, on computer 1.
 3. **A 30-square move produced by natural play, timed on screen** (NFR-04). **Much closer after 28/11:**
    a **24-step move was timed in a real game at 2018 ms raw, about 1.80 s once my own 220 ms of click
    pacing is subtracted**, with a median of 1439 ms over 39 valid measurements. Since the animation budget
@@ -1537,7 +1540,7 @@ This list is what an examiner should treat as **not** evidenced. Everything else
 | # | Needed | Depends on |
 |---|---|---|
 | 1 | Run the manual scripts M1 and M2 (a complete Medium and Hard game played by a person) and paste the filled-in tables in as 3(e) evidence | a human, before 05/12 |
-| 2 | ~~Run N2-06 row 9 on a second physical computer~~ **Done 03/12** on a byte-identical copy (`da28a6e6…`), by automation | - |
+| 2 | ~~Run N2-06 row 9 on a second physical computer~~ **Done 03/12** on a byte-identical copy (`da28a6e6…`), by automation; both double-clicks also repeated by hand by Mohamed Zereny | - |
 | 3 | ~~Build the final submission ZIP once~~ **Done 03/12** by Rakan Ziyan from `379e7c2`: 214 files, 717/717, SHA-256 `da28a6e6…6502eb` | - |
 | 4 | Stopwatch a 30-square move on screen inside a full game (the last open part of NFR-04) | a human; step 5 of the procedure in 3(e) |
 | 5 | Settle **D1** | the course staff's answer on Q7/Q35. **D4 and D5 were ratified on 28/11/2026** and are closed |

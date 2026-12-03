@@ -82,9 +82,9 @@ never run on it.
 **Final ZIP, built 03/12 by Rakan** with `python tools/make_iteration2_zip.py --ref 379e7c2`, from a checkout of
 `379e7c2` (= `origin/iteration-2` after #100, the last PR before the release; no file under `Iteration2/` outside `docs/`
 changed since `898c81f`, the merge of #123): **214 files, 717/717, JAR 262,869 bytes, SHA-256
-`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`**. It was built once, after every documentation PR,
-so `Iteration2/docs` inside the ZIP is the final one, except two values that cannot be inside it: this ZIP's own SHA-256
-(the system report row for it says TODO there) and the rows of this file that are filled in after the build.
+`da28a6e6ee0dd92ccb18598c977554c4cd0570943cbfd43f918853583b6502eb`**. It was built once. `Iteration2/docs` inside the ZIP
+is the 03/12 snapshot; the later documentation PRs (#127–#130) are in the repository only. The ZIP's own SHA-256 cannot
+be inside it (the system report row for it says TODO there).
 
 **Rows 1–8 and 10: PASS on computer 1 (03/12).** Rows 5–8 by hand by Rakan, unzipped into a path without Hebrew
 letters (the README note of #120): run.bat and the JAR open the game by double-click, Easy, Medium and Hard start and

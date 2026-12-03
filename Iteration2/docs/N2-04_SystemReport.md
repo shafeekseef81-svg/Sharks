@@ -1506,7 +1506,7 @@ This list is what an examiner should treat as **not** evidenced. Everything else
    **A complete Hard game has now been played to the results screen through the real GUI** (figure G12) -
    but by a script choosing the moves, not by a person judging the board, so it is automation-driven
    gameplay and **not** the human play-test M1 and M2 ask for. A complete Medium game has since reached the
-   results screen too, script-driven (29/11, figure G25, and on the submitted ZIP on 03/12, N2-06 row 8). Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
+   results screen too, script-driven (29/11, figure G25, and on the submitted ZIP on 03/12, N2-06 row 8, computer 2). Rakan Ziyan played a full game by hand on computer 1 (N2-06 row 8, #109); that is
    his evidence, recorded above under his name, and it is not a substitute for the scripted M1/M2 run.
 2. **The second computer** (N2-06 row 9) - **done on 03/12, by automation.** Rows 1-8 passed on a
    byte-identical copy of the final archive (`da28a6e6…`, checked with `Get-FileHash` before it was
@@ -1533,17 +1533,17 @@ This list is what an examiner should treat as **not** evidenced. Everything else
 6. **Story acceptance.** On 28/11/2026 the Product Owner accepted US-2.2 and conditionally accepted
    US-2.1, US-2.3 and US-2.4. On 03/12/2026 the Product Owner **accepted all four** in
    [#66](https://github.com/shafeekseef81-svg/Sharks/issues/66), carrying items 1, 3 and 4 above as
-   documented limitations, not as met; that change to the internal conditions is subject to team agreement.
+   documented limitations, not as met; that change to the internal conditions was agreed by the team on 03/12 (#66, #130).
    The full record, with each decision quoted, is `Iteration2/docs/T2-15_AcceptanceRecord.md`.
 
 ## 6. What finishing this report needs
 
 | # | Needed | Depends on |
 |---|---|---|
-| 1 | Run the manual scripts M1 and M2 (a complete Medium and Hard game played by a person) and paste the filled-in tables in as 3(e) evidence | a human, before 05/12 |
+| 1 | Run the manual scripts M1 and M2 (a complete Medium and Hard game played by a person) and paste the filled-in tables in as 3(e) evidence | Not done; carried as a documented limitation (PO, 03/12, #66) |
 | 2 | ~~Run N2-06 row 9 on a second physical computer~~ **Done 03/12** on a byte-identical copy (`da28a6e6…`), by automation; both double-clicks also repeated by hand by Mohamed Zereny | - |
 | 3 | ~~Build the final submission ZIP once~~ **Done 03/12** by Rakan Ziyan from `379e7c2`: 214 files, 717/717, SHA-256 `da28a6e6…6502eb` | - |
-| 4 | Stopwatch a 30-square move on screen inside a full game (the last open part of NFR-04) | a human; step 5 of the procedure in 3(e) |
+| 4 | Stopwatch a 30-square move on screen inside a full game (the last open part of NFR-04) | Not done; carried as a documented limitation (PO, 03/12, #66) |
 | 5 | Settle **D1** | the course staff's answer on Q7/Q35. **D4 and D5 were ratified on 28/11/2026** and are closed |
 | 6 | Export this text as `iteration2_report_Sharks` (Word and PDF), continuing `iteration1_report_Sharks`: keep its structure and numbering and add Iteration 2 as the new iteration rather than replacing it | all of the above |
 

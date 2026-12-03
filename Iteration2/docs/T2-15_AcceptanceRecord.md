@@ -34,7 +34,7 @@ Recorded by the Product Owner in [issue #66](https://github.com/shafeekseef81-sv
 | | What it is | State |
 |---|---|---|
 | **The PO decision** | All four stories accepted. This is the Product Owner's call and is final for Iteration 2 | **Recorded 03/12/2026** (above) |
-| **Team agreement on the revised internal conditions** | The 28/11 conditions (human M1/M2 playthroughs, "Back to the castle" on screen, the in-game 30-square stopwatch) are **not met**; the PO proposes to carry them as documented limitations instead of conditions. That change to the team's own acceptance conditions needs the team's agreement | **Pending** — given by the team's approval of this record. Until then T2-15 (#66) and stories #48 and #50 stay open |
+| **Team agreement on the revised internal conditions** | The 28/11 conditions (human M1/M2 playthroughs, "Back to the castle" on screen, the in-game 30-square stopwatch) are **not met**; the PO proposes to carry them as documented limitations instead of conditions. That change to the team's own acceptance conditions needs the team's agreement | **Agreed 03/12** (Shafeek Saif, Scrum Master, on #66 and in the approval of #130) |
 
 **The submitted release the final decisions rest on.** `iteration2_Sharks.zip`, built once on 03/12 by Rakan
 Ziyan from `379e7c2` (last production merge `898c81f`, #123), 214 files, SHA-256
@@ -285,7 +285,7 @@ board** (figure G24). **Five of the six outcomes have now been seen in the runni
 | **The suite itself** | **705 tests, 705 passing** on `06e2ab2` (28/11), 0 failed, 0 skipped, 0 aborted. Model 542, View 142, Controller 17, Architecture 4. **On the submitted release `379e7c2`: 717/717** inside the unzipped ZIP on both computers |
 | NFR-02 board appears | **A/T** worst **78 ms** over 21 random Hard boards, limit 2000 ms. **Start from a double-click on the submitted JAR:** under 1 s by stopwatch on computer 1 (Rakan); 0.42–0.48 s over six automated runs on computer 2; Mohamed's two hand launches opened almost immediately (not timed) |
 | NFR-04 longest movement | **T** 30 squares in a real visible window, **1296–1313 ms** over 5 runs (mean ≈1305 ms); **G** 16 in-game measurements all under 2000 ms, longest 1578 ms for a 10-step move, already at the 1200 ms cap. Limit 2000 ms |
-| NFR-05 | **A** `EffectsAcceptanceTest`, `MediumHardAcceptanceTest`, `QuestionDialogTest`. **Partial:** the tests show that building and laying out the question and surprise cards takes far under one second; the full interval from the piece stopping to the dialog appearing is **not measured end to end** |
+| NFR-05 | **A** `EffectsAcceptanceTest`, `MediumHardAcceptanceTest`, `QuestionDialogTest`. **Partial:** the tests show that building and laying out the question and surprise cards takes far under one second; the full interval from the piece stopping to the dialog appearing is **not measured end to end**. **Documented limitation, not a measured pass**, agreed by Shafeek Saif (SM) on #62, 03/12 |
 | NFR-13 dice distribution | **A** `DiceRouteIndependentTest` (independent), `RegularDiceTest`, `SurpriseFactoryTest` — 10,000 draws per level, each value within 2 points of its expected share |
 | NFR-14 traceability | Satisfied by the team's own tool, `tools/rtm_coverage.py`, **not** by a test — it has 0 mentions in the suite, which is correct. Result on `06e2ab2`: **`GAPS: none` for FR-15…FR-47** |
 | **State pattern** | `TurnState`, `StandardTurnManager`, `ResolvingState`; `TurnStateTest` 9 tests (NFR-09). Documented in `iteration2_dp_Sharks` section 3 |
@@ -322,7 +322,7 @@ steps, 24 and 30 are given the same budget — but the two kinds of evidence hav
 
 | Criterion | State |
 |---|---|
-| PO acceptance recorded for each story | **Done.** 28/11 decisions and the final 03/12 decisions, all four stories, in this file. Team agreement on carrying the unmet internal conditions as limitations: pending (top of this file) |
+| PO acceptance recorded for each story | **Done.** 28/11 decisions and the final 03/12 decisions, all four stories, in this file. Team agreement on carrying the unmet internal conditions as limitations: **agreed 03/12** (top of this file) |
 | A full game played to the end on Medium and on Hard | **Partly.** **A**: 12 complete Medium and Hard games, plus 8 more with every effect live, all to a winner and a full ranking. **G**: a complete **Hard** game ran to the results screen on 28/11 (figure G12). **G**: a complete **Medium** game on 29/11 (figure G25) and again on the submitted ZIP on 03/12 (N2-06 row 8, computer 2). **H**: Rakan played one full game to the results screen by hand on computer 1 (N2-06 row 8, #109, and again on the submitted ZIP, 03/12) — Rakan's evidence. **Not done:** a complete Medium **and** Hard game played by a person following scripts M1 and M2 — a documented limitation in the final PO decision. |
 
 ---

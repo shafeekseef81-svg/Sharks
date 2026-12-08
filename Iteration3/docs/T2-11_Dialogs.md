@@ -153,6 +153,30 @@ in issue #62 must stay unticked. What is still missing from the measurement:
 Once T2-10 and T2-13 are merged, the measurement is a stopwatch from the end of `animate` to the overlay being
 visible, on the two computers of CP1. That belongs to T2-14/T2-15.
 
+### 6.1 Update after the Iteration 2 release: NFR-05 measured end to end (automated)
+
+The paragraphs above are kept as written for #62. After the release (`main` = `62efa3c`), the missing path exists,
+and `test/Controller/QuestionSurpriseLatencyTest.java` measures it:
+
+- A real `GameController` plays a Medium game with three players. Every dice move runs with the **real**
+  Swing-timer animation; rolls and answers run in instant mode so the game moves fast.
+- The moment the card is added to the window is taken from a container listener on the frame's layered pane.
+- `animateAlong` runs for exactly `BoardComponent.moveMillis(steps)` and draws the piece at rest in the same timer
+  tick that continues the turn. So `cardAdded - moveStart - moveMillis(steps)` is an **upper bound** on the
+  stop-to-card interval. The 170 ms fade of `ModalOverlay` is added on top, and the test asserts that the total
+  is under 1000 ms. Only moves along the track without a capture are measured; there the animation is exactly one
+  `animateAlong`.
+- Five cards are measured per run. Measured on Mohamed's computer, 08/12: upper bounds of 9-45 ms before the fade,
+  so the card is fully visible at most about 215 ms after the piece stops.
+
+**Still not claimed:** the test runs off-screen (the frame is never shown), like the rest of the suite, so the
+real window's repaint on the two release computers is not part of the number.
+
+The same branch adds `test/View/components/WidgetBehaviourTest.java`. It gives the View widgets that had no tests
+(`DiceComponent`, `StyledTextField`, `ToggleChip`, `ColorSwatch`, `StyledTable`) behaviour tests, and times a
+real die roll for NFR-03 (the dice result within 1 s, including the animation). Until then NFR-03 was stated as
+0.62 s by design but never timed by a test.
+
 ## 7. Blocked: the cards are not wired into a running game
 
 The dialogs are complete and tested, but **nothing opens them yet**, and finishing that is not mine to do:

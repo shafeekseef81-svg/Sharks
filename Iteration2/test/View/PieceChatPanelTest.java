@@ -85,6 +85,37 @@ class PieceChatPanelTest {
     }
 
     @Test
+    @DisplayName("NFR-08: the chat does not change the game - the same seeds play the same games with and without it")
+    void theChatDoesNotChangeTheGame() {
+        Animations.instant = true;
+        for (Difficulty level : Difficulty.values()) {
+            for (long seed = 1; seed <= 3; seed++) {
+                List<String> withoutChat = record(level, seed, false);
+                List<String> withChat = record(level, seed, true);
+                assertEquals(withoutChat, withChat, level + " seed " + seed + ": the chat changed the game");
+            }
+        }
+    }
+
+    /** Every event of a whole game, and the final ranking, as text. */
+    private static List<String> record(Difficulty level, long seed, boolean chat) {
+        GameModel m = new GameModel(players(level, 4), new Random(seed));
+        List<String> log = new ArrayList<>();
+        if (chat) {
+            new PieceChatPanel(new Random(seed)).bind(m);
+        }
+        m.addListener(e -> log.add(e.type() + " " + (e.player() == null ? "-" : e.player().name())
+                + (e.roll() == null ? "" : " roll " + e.roll().regular() + "/" + e.roll().special())
+                + (e.move() == null ? "" : " move " + e.move().piece().color() + " " + e.move().fromProgress()
+                        + "->" + e.move().toProgress() + " captures " + e.move().captures().size())));
+        playToTheEnd(m);
+        for (Player p : m.ranking()) {
+            log.add("rank " + p.rank() + " " + p.name());
+        }
+        return log;
+    }
+
+    @Test
     @DisplayName("The chat opens with the first player and is cleared for a new game")
     void opensWithTheFirstPlayer() {
         Animations.instant = true;

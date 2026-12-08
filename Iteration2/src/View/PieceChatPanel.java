@@ -123,10 +123,22 @@ public class PieceChatPanel extends JComponent {
 
     // ------------------------------------------------------------------ events to words
 
+    /**
+     * Listener of the model. The chat is decoration: whatever goes wrong while it finds its words must never stop
+     * the event from reaching the next listener (the controller), so a failure here only costs a bubble.
+     */
     private void onEvent(GameEvent e) {
         if (state == null) {
             return;
         }
+        try {
+            speak(e);
+        } catch (RuntimeException ignored) {
+            // never let the chat break a turn
+        }
+    }
+
+    private void speak(GameEvent e) {
         switch (e.type()) {
             case ROLLED -> {
                 if (e.roll().cancelled()) {
@@ -158,6 +170,14 @@ public class PieceChatPanel extends JComponent {
     }
 
     private void moved(MoveResult m) {
+        try {
+            sayMoved(m);
+        } catch (RuntimeException ignored) {
+            // a delayed line runs from a timer; it must not break the game either
+        }
+    }
+
+    private void sayMoved(MoveResult m) {
         Player owner = state.playerOf(m.piece().color());
         switch (m.kind()) {
             case EXIT_CASTLE -> say(owner, pick(EXIT));

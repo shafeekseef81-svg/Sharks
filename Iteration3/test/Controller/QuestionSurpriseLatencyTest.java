@@ -57,7 +57,7 @@ class QuestionSurpriseLatencyTest {
     /** NFR-05: one second. */
     private static final long LIMIT_MILLIS = 1000;
     /** The fade-in of {@code ModalOverlay.show}; the card is fully visible after it. */
-    private static final long FADE_MILLIS = 170;
+    private static final long FADE_MILLIS = ModalOverlay.FADE_MILLIS;
     /** Cards measured before the test stops playing. */
     private static final int CARDS_TO_MEASURE = 5;
     /** Upper limit on the playing time, so a broken game cannot hang the build. */

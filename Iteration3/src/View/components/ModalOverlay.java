@@ -25,6 +25,9 @@ import javax.swing.SwingUtilities;
  */
 public final class ModalOverlay extends JPanel {
 
+    /** Fade-in of a card (ms); the card is fully visible after it (NFR-05 counts it). */
+    public static final int FADE_MILLIS = 140;
+
     private static final List<ModalOverlay> OPEN = new ArrayList<>();
 
     private final JLayeredPane host;
@@ -74,7 +77,7 @@ public final class ModalOverlay extends JPanel {
         host.repaint();
         if (!Animations.instant) {
             overlay.alpha = 0f;
-            Animations.animate(170, t -> {
+            Animations.animate(FADE_MILLIS, t -> {
                 overlay.alpha = (float) Animations.easeOut(t);
                 overlay.repaint();
             }, null);

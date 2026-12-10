@@ -1,0 +1,154 @@
+package Model;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The questions in the encrypted H2 database (T3-01, FR-64). On first use an empty database is seeded with
+ * {@code seed}, in one transaction. Every statement is a {@link PreparedStatement}, so text an administrator
+ * types can never change the SQL.
+ */
+public final class H2QuestionRepository implements QuestionRepository {
+
+    private static final String COLUMNS = "id, level, text, a, b, c, d, correct";
+
+    private final SharksDatabase db;
+    private final List<Question> seed;
+    private boolean seeded;
+
+    /**
+     * @param db   the database file
+     * @param seed the questions an empty database starts with (the course questions)
+     */
+    public H2QuestionRepository(SharksDatabase db, List<Question> seed) {
+        this.db = Objects.requireNonNull(db, "db");
+        this.seed = List.copyOf(seed);
+    }
+
+    @Override
+    public List<Question> loadAll() {
+        try (Connection c = connect(); Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("SELECT " + COLUMNS + " FROM questions ORDER BY id")) {
+            List<Question> all = new ArrayList<>();
+            while (r.next()) {
+                all.add(new Question(r.getString("id"), Difficulty.valueOf(r.getString("level")), r.getString("text"),
+                        r.getInt("correct"), r.getString("a"), r.getString("b"), r.getString("c"), r.getString("d")));
+            }
+            return all;
+        } catch (SQLException e) {
+            throw new DataStoreException("The questions could not be read", e);
+        }
+    }
+
+    @Override
+    public void save(Question question) {
+        Objects.requireNonNull(question, "question");
+        try (Connection c = connect();
+             PreparedStatement p = c.prepareStatement("MERGE INTO questions (" + COLUMNS + ") KEY(id) "
+                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+            bind(p, question);
+            p.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataStoreException("Question " + question.id() + " could not be saved", e);
+        }
+    }
+
+    @Override
+    public void delete(String id) {
+        try (Connection c = connect()) {
+            c.setAutoCommit(false);
+            try {
+                int count;
+                try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT COUNT(*) FROM questions")) {
+                    r.next();
+                    count = r.getInt(1);
+                }
+                if (count <= QuestionBank.MINIMUM_QUESTIONS) {
+                    throw new IllegalStateException("A question cannot be deleted: the game needs at least "
+                            + QuestionBank.MINIMUM_QUESTIONS + " questions.");
+                }
+                int deleted;
+                try (PreparedStatement p = c.prepareStatement("DELETE FROM questions WHERE id = ?")) {
+                    p.setString(1, id);
+                    deleted = p.executeUpdate();
+                }
+                if (deleted == 0) {
+                    throw new IllegalArgumentException("There is no question " + id);
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataStoreException("Question " + id + " could not be deleted", e);
+        }
+    }
+
+    @Override
+    public String nextId() {
+        int highest = 0;
+        for (Question q : loadAll()) {
+            String digits = q.id().replaceFirst("^Q-", "");
+            if (!digits.isEmpty() && digits.chars().allMatch(Character::isDigit)) {
+                highest = Math.max(highest, Integer.parseInt(digits));
+            }
+        }
+        return String.format("Q-%03d", highest + 1);
+    }
+
+    /** A connection to a database that has been seeded. */
+    private Connection connect() throws SQLException {
+        Connection c = db.connect();
+        if (!seeded) {
+            try {
+                seedIfEmpty(c);
+            } catch (SQLException e) {
+                c.close();
+                throw e;
+            }
+            seeded = true;
+        }
+        return c;
+    }
+
+    private void seedIfEmpty(Connection c) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT COUNT(*) FROM questions")) {
+            r.next();
+            if (r.getInt(1) > 0) {
+                return;
+            }
+        }
+        c.setAutoCommit(false);
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO questions (" + COLUMNS + ") "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+            for (Question q : seed) {
+                bind(p, q);
+                p.addBatch();
+            }
+            p.executeBatch();
+            c.commit();
+        } catch (SQLException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(true);
+        }
+    }
+
+    private static void bind(PreparedStatement p, Question q) throws SQLException {
+        p.setString(1, q.id());
+        p.setString(2, q.level().name());
+        p.setString(3, q.text());
+        for (int i = 0; i < Question.ANSWER_COUNT; i++) {
+            p.setString(4 + i, q.answer(i));
+        }
+        p.setInt(8, q.correctIndex());
+    }
+}

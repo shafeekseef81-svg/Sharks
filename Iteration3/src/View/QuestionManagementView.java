@@ -28,13 +28,20 @@ import View.components.UiKit;
 import Model.Difficulty;
 import Model.Question;
 import Model.QuestionBank;
+import java.util.ArrayList;
 
-/** Question management (FR-56..FR-62): table, add/edit/delete, difficulty filter, logout. */
+/**
+ * Question management (T3-04, FR-56..FR-62): the table, add, edit, delete, the level filter and log out.
+ *
+ * <p>Based on Rakan's Assignment 3 prototype ({@code Assignment3_Prototype/src/view}). Changed for Iteration 3:
+ * the screen holds no data source of its own; {@link Controller.QuestionManagementController} gives it the
+ * questions ({@link #showQuestions}) and does every change through the repository (NFR-08).
+ */
 public class QuestionManagementView extends GradientBackground implements ScreenView {
 
     private static final String[] COLUMNS = {"ID", "Question", "Difficulty", "Correct Answer"};
 
-    private final QuestionBank bank;
+    private List<Question> all = List.of();
     private final QuestionModel model = new QuestionModel();
     private final JTable table = new JTable(model);
     private final CustomButton add = new CustomButton("Add Question", Icons.get(Icons.Type.PLUS, 18, Color.WHITE),
@@ -46,12 +53,13 @@ public class QuestionManagementView extends GradientBackground implements Screen
     private final CustomButton logout = new CustomButton("Log Out", Icons.get(Icons.Type.EXIT, 18, Color.WHITE),
             CustomButton.Variant.LIGHT);
     private final JLabel stats = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), Theme.TEXT_ON_DARK_MUTED);
-    private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), new Color(0x6EE7A5));
+    private static final Color OK = new Color(0x6EE7A5);
+    private static final Color PROBLEM = new Color(0xFFB4B4);
+    private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OK);
     private Difficulty filter;
 
-    public QuestionManagementView(QuestionBank bank) {
+    public QuestionManagementView() {
         super(new BorderLayout(0, 14));
-        this.bank = bank;
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
         logout.setName("questions.logout");
         logout.setToolTipText("End the administrator session and return to the main menu");
@@ -148,21 +156,47 @@ public class QuestionManagementView extends GradientBackground implements Screen
         refresh();
     }
 
-    /** Reloads the table from the bank (FR-57). */
-    public void refresh() {
+    /** Shows {@code questions} (FR-57), through the current level filter (FR-62). */
+    public void showQuestions(List<Question> questions) {
+        all = List.copyOf(questions);
+        refresh();
+    }
+
+    /** @return the level the table is filtered by, or null for all levels */
+    public Difficulty filter() {
+        return filter;
+    }
+
+    private void refresh() {
         Question selected = selectedQuestion();
-        model.setRows(filter == null ? bank.all() : bank.byLevel(filter));
-        if (selected != null) {
-            select(selected);
+        List<Question> rows = new ArrayList<>();
+        for (Question q : all) {
+            if (filter == null || q.level() == filter) {
+                rows.add(q);
+            }
         }
-        stats.setText(bank.size() + " questions in the bank  •  Easy " + bank.count(Difficulty.EASY)
-                + "  •  Medium " + bank.count(Difficulty.MEDIUM) + "  •  Hard " + bank.count(Difficulty.HARD)
+        model.setRows(rows);
+        if (selected != null) {
+            select(selected.id());
+        }
+        stats.setText(all.size() + " questions in the bank  •  Easy " + count(Difficulty.EASY)
+                + "  •  Medium " + count(Difficulty.MEDIUM) + "  •  Hard " + count(Difficulty.HARD)
                 + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain  •  double-click a row to edit");
         updateButtons();
     }
 
-    public void select(Question q) {
-        int row = model.rows.indexOf(q);
+    private long count(Difficulty level) {
+        return all.stream().filter(q -> q.level() == level).count();
+    }
+
+    /** Selects the row of the question with this id, if it is shown. */
+    public void select(String id) {
+        int row = -1;
+        for (int i = 0; i < model.rows.size(); i++) {
+            if (model.rows.get(i).id().equals(id)) {
+                row = i;
+            }
+        }
         if (row >= 0) {
             table.setRowSelectionInterval(row, row);
             table.scrollRectToVisible(table.getCellRect(row, 0, true));
@@ -176,7 +210,19 @@ public class QuestionManagementView extends GradientBackground implements Screen
 
     /** Short confirmation text next to the toolbar, e.g. "Question Q-037 added". */
     public void showMessage(String text) {
+        message.setForeground(OK);
         message.setText(text);
+    }
+
+    /** A problem in the same place, in red, e.g. when the file could not be written (NFR-11). */
+    public void showProblem(String text) {
+        message.setForeground(PROBLEM);
+        message.setText(text);
+    }
+
+    /** @return the text shown next to the toolbar, or a blank */
+    public String messageText() {
+        return message.getText();
     }
 
     public JTable table() {
@@ -192,7 +238,6 @@ public class QuestionManagementView extends GradientBackground implements Screen
     @Override
     public void onShow() {
         message.setText(" ");
-        refresh();
     }
 
     private static final class QuestionModel extends AbstractTableModel {

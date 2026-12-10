@@ -41,9 +41,14 @@ import View.components.ToggleChip;
 import View.components.UiKit;
 import Model.Difficulty;
 import Model.Question;
-import Model.QuestionBank;
+import Model.QuestionValidator;
 
-/** Add/edit form of a question (FR-58, FR-59) with field-level validation messages. */
+/**
+ * Add/edit form of a question (T3-04, FR-58, FR-59) with a message next to each field that needs fixing.
+ *
+ * <p>Based on Rakan's Assignment 3 prototype ({@code Assignment3_Prototype/src/view}). Changed for Iteration 3:
+ * the messages come from {@link QuestionValidator}, and the lengths follow its limits.
+ */
 public class QuestionFormDialog extends CustomPanel {
 
     /** Values entered in the form. */
@@ -51,6 +56,8 @@ public class QuestionFormDialog extends CustomPanel {
     }
 
     private static final int CARD_WIDTH = 680;
+    /** Height of the question box: three lines of text and its padding. */
+    private static final int TEXT_BOX_HEIGHT = 88;
 
     private final Map<Difficulty, ToggleChip> levelChips = new EnumMap<>(Difficulty.class);
     private final JTextArea text = new JTextArea(3, 40);
@@ -144,7 +151,7 @@ public class QuestionFormDialog extends CustomPanel {
             row.add(letter, c);
             StyledTextField field = new StyledTextField("Answer " + (char) ('A' + i), null);
             field.setName("form.answer." + i);
-            field.setMaxLength(120);
+            field.setMaxLength(QuestionValidator.MAX_ANSWER);
             answers.add(field);
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
@@ -221,12 +228,12 @@ public class QuestionFormDialog extends CustomPanel {
     }
 
     /** Shows the validation result next to the fields. */
-    public void showValidation(QuestionBank.Validation v) {
+    public void showValidation(QuestionValidator.Result v) {
         showError(levelError, v.levelError());
         showError(textError, v.textError());
         textBox.setError(v.textError() != null);
         for (int i = 0; i < 4; i++) {
-            String e = v.answerErrors()[i];
+            String e = v.answerErrors().get(i);
             showError(answerErrors.get(i), e);
             answers.get(i).setError(e != null);
         }
@@ -274,8 +281,9 @@ public class QuestionFormDialog extends CustomPanel {
             sp.getViewport().setOpaque(false);
             area.setOpaque(false);
             add(sp, BorderLayout.CENTER);
-            setPreferredSize(new Dimension(CARD_WIDTH - 60, 66));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
+            // Three lines show without a scroll bar; a longer question (up to 600 characters) scrolls inside.
+            setPreferredSize(new Dimension(CARD_WIDTH - 60, TEXT_BOX_HEIGHT));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, TEXT_BOX_HEIGHT));
             area.addFocusListener(new java.awt.event.FocusAdapter() {
                 @Override
                 public void focusGained(java.awt.event.FocusEvent e) {

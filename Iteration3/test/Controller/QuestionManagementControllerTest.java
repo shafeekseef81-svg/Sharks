@@ -1,0 +1,330 @@
+package Controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.swing.AbstractButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import Model.AdminAccount;
+import Model.AdminAuthenticator;
+import Model.CourseQuestions;
+import Model.Difficulty;
+import Model.InMemoryQuestionRepository;
+import Model.PasswordHasher;
+import Model.Question;
+import Model.QuestionBank;
+import View.ConfirmDialog;
+import View.QuestionFormDialog;
+import View.QuestionManagementView;
+import View.components.Animations;
+import View.components.ModalOverlay;
+
+/**
+ * T3-04 (#141): the question management screen with its controller and the admin session, on an in-memory
+ * repository (the H2 one has the same contract, see H2QuestionRepositoryTest). Clicks go through the real
+ * buttons.
+ */
+class QuestionManagementControllerTest {
+
+    private static final String PASSWORD = "Demo1234";
+
+    private InMemoryQuestionRepository repository;
+    private AdminAuthenticator auth;
+    private QuestionManagementView view;
+    private QuestionManagementController controller;
+    private JFrame frame;
+    private final AtomicInteger left = new AtomicInteger();
+
+    @BeforeEach
+    void setUp() throws Exception {
+        Animations.instant = true;
+        repository = new InMemoryQuestionRepository(CourseQuestions.all());
+        AdminAccount account = new PasswordHasher().createAccount("admin", PASSWORD.toCharArray());
+        auth = new AdminAuthenticator(account, new PasswordHasher(), () -> 0L);
+        onEdt(() -> {
+            view = new QuestionManagementView();
+            frame = new JFrame();
+            frame.setContentPane(view);
+            frame.getLayeredPane().setSize(1264, 681);
+            controller = new QuestionManagementController(view, repository, auth, left::incrementAndGet);
+        });
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        onEdt(() -> {
+            ModalOverlay.closeAll();
+            frame.dispose();
+        });
+    }
+
+    private void login() {
+        assertEquals(AdminAuthenticator.LoginResult.SUCCESS, auth.login("admin", PASSWORD.toCharArray()));
+    }
+
+    @Test
+    @DisplayName("FR-02, FR-54: without an administrator session the screen does not open")
+    void noSessionNoScreen() throws Exception {
+        onEdt(() -> assertThrows(IllegalStateException.class, controller::show));
+        assertEquals(0, table().getRowCount(), "no question was shown");
+    }
+
+    @Test
+    @DisplayName("FR-57, FR-62: every question is listed with its level and correct answer; the filter shows one level")
+    void listsAndFilters() throws Exception {
+        login();
+        onEdt(controller::show);
+        assertEquals(CourseQuestions.all().size(), table().getRowCount());
+        Question first = CourseQuestions.all().get(0);
+        assertEquals(first.id(), table().getValueAt(0, 0));
+        assertEquals(first.level(), table().getValueAt(0, 2));
+        assertTrue(table().getValueAt(0, 3).toString().endsWith(first.correctAnswer()));
+
+        onEdt(() -> click("questions.filter.easy"));
+        long easy = CourseQuestions.all().stream().filter(q -> q.level() == Difficulty.EASY).count();
+        assertEquals(easy, table().getRowCount());
+        for (int row = 0; row < table().getRowCount(); row++) {
+            assertEquals(Difficulty.EASY, table().getValueAt(row, 2));
+        }
+        onEdt(() -> click("questions.filter.all"));
+        assertEquals(CourseQuestions.all().size(), table().getRowCount());
+    }
+
+    @Test
+    @DisplayName("FR-58, FR-61: a new question is saved at once with the next id, then selected and confirmed")
+    void addsAQuestion() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "Which maintenance keeps software working on a new system?", Difficulty.MEDIUM, 1);
+            form.saveButton().doClick();
+        });
+        Question saved = last();
+        assertEquals("Q-037", saved.id());
+        assertEquals(Difficulty.MEDIUM, saved.level());
+        assertEquals("Adaptive", saved.correctAnswer());
+        assertEquals(0, ModalOverlay.openCount(), "the form is closed");
+        assertEquals(CourseQuestions.all().size() + 1, table().getRowCount());
+        assertEquals("Q-037", view.selectedQuestion().id(), "the new question is selected");
+        assertEquals("Question Q-037 added.", view.messageText());
+    }
+
+    @Test
+    @DisplayName("FR-58: an incomplete form shows a message on each field to fix, saves nothing and stays open")
+    void anIncompleteFormIsNotSaved() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            form.setAnswer(0, "Only one answer");
+            form.saveButton().doClick();
+            assertEquals(1, ModalOverlay.openCount(), "the form stays open");
+            assertTrue(visibleText(form, "Enter the question."));
+            assertTrue(visibleText(form, "Enter answer B."));
+            assertTrue(visibleText(form, "Choose the level of the question."));
+            assertTrue(visibleText(form, "Mark the correct answer."));
+        });
+        assertEquals(CourseQuestions.all().size(), repository.loadAll().size(), "nothing was saved");
+    }
+
+    @Test
+    @DisplayName("FR-59: editing keeps the id and replaces the question; the count does not change")
+    void editsAQuestion() throws Exception {
+        login();
+        Question first = CourseQuestions.all().get(0);
+        onEdt(() -> {
+            controller.show();
+            controller.edit(first);
+            QuestionFormDialog form = form();
+            form.setQuestionText(first.text() + " (edited)");
+            form.saveButton().doClick();
+        });
+        List<Question> all = repository.loadAll();
+        assertEquals(CourseQuestions.all().size(), all.size());
+        assertEquals(first.text() + " (edited)", all.get(0).text());
+        assertEquals(first.id(), all.get(0).id());
+        assertEquals("Question " + first.id() + " saved.", view.messageText());
+    }
+
+    @Test
+    @DisplayName("FR-60: delete asks first; Cancel keeps the question and Delete removes it")
+    void deleteAsksFirst() throws Exception {
+        login();
+        Question q = CourseQuestions.all().get(5);
+        onEdt(() -> {
+            controller.show();
+            controller.delete(q);
+            assertInstanceOf(ConfirmDialog.class, ModalOverlay.top().card()).cancelButton().doClick();
+        });
+        assertEquals(CourseQuestions.all().size(), repository.loadAll().size(), "Cancel keeps it");
+        onEdt(() -> {
+            controller.delete(q);
+            ((ConfirmDialog) ModalOverlay.top().card()).confirmButton().doClick();
+        });
+        assertFalse(repository.loadAll().contains(q));
+        assertEquals(CourseQuestions.all().size() - 1, table().getRowCount());
+        assertEquals("Question " + q.id() + " deleted.", view.messageText());
+    }
+
+    @Test
+    @DisplayName("FR-60: with 30 questions left, delete is refused with an explanation and nothing is deleted")
+    void deleteKeepsTheMinimum() throws Exception {
+        repository = new InMemoryQuestionRepository(CourseQuestions.all().subList(0, QuestionBank.MINIMUM_QUESTIONS));
+        onEdt(() -> controller = new QuestionManagementController(view, repository, auth, left::incrementAndGet));
+        login();
+        onEdt(() -> {
+            controller.show();
+            controller.delete(CourseQuestions.all().get(0));
+            ConfirmDialog info = assertInstanceOf(ConfirmDialog.class, ModalOverlay.top().card());
+            assertNull(info.cancelButton(), "an information, not a question");
+            assertTrue(visibleText(info, "at least " + QuestionBank.MINIMUM_QUESTIONS));
+        });
+        assertEquals(QuestionBank.MINIMUM_QUESTIONS, repository.loadAll().size());
+    }
+
+    @Test
+    @DisplayName("NFR-11: if the question cannot be saved, the form stays open with the text and a message is shown")
+    void aFailedSaveKeepsTheForm() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "Which maintenance keeps software working on a new system?", Difficulty.HARD, 1);
+            repository.failNext = true;
+            form.saveButton().doClick();
+            assertEquals(1, ModalOverlay.openCount(), "the form stays open");
+            assertEquals("Which maintenance keeps software working on a new system?", form.data().text());
+        });
+        assertTrue(view.messageText().contains("could not be saved"), view.messageText());
+        assertEquals(CourseQuestions.all().size(), repository.loadAll().size());
+    }
+
+    @Test
+    @DisplayName("FR-54: Log Out ends the session and leaves the screen")
+    void logOut() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.logout");
+        });
+        assertFalse(auth.isSessionActive());
+        assertEquals(1, left.get());
+    }
+
+    @Test
+    @DisplayName("FR-54: once the session has ended, an action leaves the screen instead of opening a form")
+    void anEndedSessionLeaves() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            auth.logout();
+            click("questions.add");
+        });
+        assertEquals(0, ModalOverlay.openCount(), "no form was opened");
+        assertEquals(1, left.get());
+    }
+
+    @Test
+    @DisplayName("Escape closes the form without saving")
+    void escapeCancels() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            fill(form(), "A question that is never saved?", Difficulty.EASY, 0);
+            click(ModalOverlay.top().card(), "form.cancel");
+        });
+        assertEquals(0, ModalOverlay.openCount());
+        assertEquals(CourseQuestions.all().size(), repository.loadAll().size());
+    }
+
+    // --- helpers -----------------------------------------------------------------------------------------
+
+    private static void fill(QuestionFormDialog form, String text, Difficulty level, int correct) {
+        form.setQuestionText(text);
+        String[] answers = {"Corrective", "Adaptive", "Perfective", "Preventive"};
+        for (int i = 0; i < answers.length; i++) {
+            form.setAnswer(i, answers[i]);
+        }
+        form.setLevel(level);
+        form.setCorrect(correct);
+    }
+
+    private static QuestionFormDialog form() {
+        assertNotNull(ModalOverlay.top(), "a dialog is open");
+        return assertInstanceOf(QuestionFormDialog.class, ModalOverlay.top().card());
+    }
+
+    private Question last() {
+        List<Question> all = repository.loadAll();
+        return all.get(all.size() - 1);
+    }
+
+    private JTable table() {
+        return view.table();
+    }
+
+    private void click(String name) {
+        click(view, name);
+    }
+
+    private static void click(Container root, String name) {
+        Component c = find(root, name);
+        assertNotNull(c, "no component " + name);
+        ((AbstractButton) c).doClick();
+    }
+
+    private static boolean visibleText(Container root, String part) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof JLabel l && c.isVisible() && l.getText() != null && l.getText().contains(part)) {
+                return true;
+            }
+            if (c instanceof Container sub && visibleText(sub, part)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Component find(Container root, String name) {
+        for (Component c : root.getComponents()) {
+            if (name.equals(c.getName())) {
+                return c;
+            }
+            if (c instanceof Container sub) {
+                Component found = find(sub, name);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void onEdt(Runnable r) throws Exception {
+        SwingUtilities.invokeAndWait(r);
+    }
+}

@@ -5,6 +5,9 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
+import java.beans.PropertyChangeListener;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
@@ -16,6 +19,7 @@ import javax.swing.AbstractAction;
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
@@ -32,6 +36,14 @@ public final class ModalOverlay extends JPanel {
 
     private final JLayeredPane host;
     private final JComponent card;
+    /** Holds the card; its scroll bar shows only when the card is taller than the window (T3-06, NFR-23). */
+    private final JScrollPane scroller;
+    /** Scrolls the field that gets the keyboard focus into view, so Tab never moves into hidden content. */
+    private final PropertyChangeListener focusFollower = e -> {
+        if (e.getNewValue() instanceof Component c && SwingUtilities.isDescendingFrom(c, this)) {
+            revealFocused(c);
+        }
+    };
     private final ComponentAdapter resizer;
     private float alpha = 1f;
     private Runnable onEscape;
@@ -42,7 +54,15 @@ public final class ModalOverlay extends JPanel {
         this.host = host;
         this.card = card;
         setOpaque(false);
-        add(card);
+        scroller = new JScrollPane(card, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroller.setBorder(null);
+        scroller.setViewportBorder(null);
+        scroller.setOpaque(false);
+        scroller.getViewport().setOpaque(false);
+        SlimScrollBarUI.apply(scroller.getVerticalScrollBar());
+        scroller.getVerticalScrollBar().setUnitIncrement(24);
+        add(scroller);
         MouseAdapter blocker = new MouseAdapter() { };
         addMouseListener(blocker);
         addMouseMotionListener(blocker);
@@ -72,6 +92,8 @@ public final class ModalOverlay extends JPanel {
         overlay.setBounds(0, 0, host.getWidth(), host.getHeight());
         host.add(overlay, Integer.valueOf(JLayeredPane.MODAL_LAYER + OPEN.size()));
         host.addComponentListener(overlay.resizer);
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .addPropertyChangeListener("permanentFocusOwner", overlay.focusFollower);
         OPEN.add(overlay);
         host.revalidate();
         host.repaint();
@@ -91,13 +113,26 @@ public final class ModalOverlay extends JPanel {
         return overlay;
     }
 
-    /** Centres the card at its preferred size, clamped to the window so it never collapses. */
+    /**
+     * Centres the card at its preferred size. A card taller than the window keeps its full height and scrolls
+     * (a long question entered by the administrator, T3-06) instead of being squeezed and cut off.
+     */
     @Override
     public void doLayout() {
         java.awt.Dimension pref = card.getPreferredSize();
-        int w = Math.min(pref.width, getWidth() - 24);
-        int h = Math.min(pref.height, getHeight() - 24);
-        card.setBounds((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
+        int maxHeight = getHeight() - 24;
+        int bar = pref.height > maxHeight ? scroller.getVerticalScrollBar().getPreferredSize().width : 0;
+        int w = Math.min(pref.width + bar, getWidth() - 24);
+        int h = Math.min(pref.height, maxHeight);
+        scroller.setBounds((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
+        scroller.revalidate();
+    }
+
+    /** Scrolls {@code c}, a part of an open card, fully into view (used when it gets the keyboard focus). */
+    public static void revealFocused(Component c) {
+        if (c instanceof JComponent jc) {
+            jc.scrollRectToVisible(new Rectangle(0, 0, jc.getWidth(), jc.getHeight()));
+        }
     }
 
     /** Action for the Escape key (e.g. Cancel); null disables it. */
@@ -119,6 +154,8 @@ public final class ModalOverlay extends JPanel {
             return;
         }
         host.removeComponentListener(resizer);
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .removePropertyChangeListener("permanentFocusOwner", focusFollower);
         host.remove(this);
         host.revalidate();
         host.repaint();

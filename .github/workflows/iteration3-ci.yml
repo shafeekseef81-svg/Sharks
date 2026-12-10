@@ -2,11 +2,12 @@
 # Runs on Windows, macOS and Linux with Java 17, the version the game targets (NFR-07, NFR-21).
 name: Iteration 3 CI
 
+# No paths filter: a required check must also report on PRs that change only root files (reports, CONTRIBUTING).
+# The push trigger tests the integration branch itself after every merge.
 on:
   pull_request:
-    paths:
-      - "Iteration3/**"
-      - ".github/workflows/iteration3-ci.yml"
+  push:
+    branches: [iteration-3]
   workflow_dispatch:
 
 jobs:

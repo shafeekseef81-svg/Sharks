@@ -67,3 +67,14 @@ Plan, owners and deadlines: [`Iteration2/docs/ITERATION2_PLAN.md`](Iteration2/do
 4. T2-10 effect queue and chains (Command), then T2-12 tests.
 5. T2-13 State, then T2-14 and T2-15. Checkpoint CP2 (02/12).
 6. 03–05/12: integration, reports and release only.
+
+## Iteration 3
+Plan, owners and deadlines: [`Iteration3/docs/ITERATION3_PLAN.md`](Iteration3/docs/ITERATION3_PLAN.md) and the issues labelled `iteration-3`.
+
+- **Roles (retrospective, section 5):** Mohamed = Scrum Master + Developer, Rakan = Product Owner + Developer, Shafeek = Developer.
+- **Code:** all new work goes into `Iteration3/`. `Iteration1/` and `Iteration2/` stay frozen as submitted.
+- **Branches:** create feature branches from `iteration-3` and open PRs into `iteration-3`; stack at most one level.
+  `main` changes only through the Iteration 3 release PR, approved by all three.
+- **Reviews and tests:** as in Iteration 2. A PR that changes a screen adds a paint test and is opened in the running game.
+  A change after approval goes in a new PR, or the approval is dismissed.
+- **Ownership:** unchanged; `build.*`, `test.*`, `run.*`, `Main`, `NavigationController`, `GameController`: Rakan.

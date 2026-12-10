@@ -32,6 +32,7 @@ import Model.SquareType;
 import Model.SurprisePrompt;
 import Model.TurnPhase;
 import View.components.Animations;
+import View.components.DiceComponent;
 import View.components.BoardComponent;
 
 /**
@@ -239,7 +240,7 @@ class PieceChatPanelTest {
     }
 
     @Test
-    @DisplayName("A line about a move waits until the move's animation has ended")
+    @DisplayName("Lines about a roll wait for the die, and lines about a move for its animation (measured)")
     void moveLinesWaitForTheAnimation() throws Exception {
         Animations.instant = false;
         PieceChatPanel chat = new PieceChatPanel(new Random(1));
@@ -252,21 +253,41 @@ class PieceChatPanelTest {
             }
         }
         GameModel game = m;
-        onEdt(() -> {
-            chat.bind(game);
-            game.roll();
-        });
+        onEdt(() -> chat.bind(game));
+        int before = chat.lines().size();
+
+        // The roll: "Yes, a six!" waits for the die to stop tumbling.
+        onEdt(game::roll);
+        assertEquals(before, chat.lines().size(), "nothing is said while the die is still tumbling");
+        long rollWait = waitForLine(chat, before);
+        assertTrue(rollWait >= DiceComponent.ROLL_MILLIS - TIMER_SLACK_MS,
+                "the roll line came " + rollWait + " ms after the roll, before the die stopped ("
+                        + DiceComponent.ROLL_MILLIS + " ms)");
+
+        // The move: a castle exit is animated for 500 ms before the piece speaks.
         int afterRoll = chat.lines().size();
         Piece piece = game.legalMoves().keySet().iterator().next();
         onEdt(() -> game.move(piece));
         assertEquals(afterRoll, chat.lines().size(), "nothing is said while the piece is still moving");
-
-        long deadline = System.currentTimeMillis() + 3000;
-        while (chat.lines().size() == afterRoll && System.currentTimeMillis() < deadline) {
-            Thread.sleep(20);
-        }
+        long moveWait = waitForLine(chat, afterRoll);
+        assertTrue(moveWait >= 500 - TIMER_SLACK_MS,
+                "the move line came " + moveWait + " ms after the move, before the 500 ms castle exit ended");
         assertEquals(afterRoll + 1, chat.lines().size(), "the piece speaks once it has landed");
         assertEquals(game.players().get(0).name(), chat.lines().get(afterRoll).speaker());
+    }
+
+    /** A Swing timer may fire a little early on a coarse system clock; a line said at once would come at 0 ms. */
+    private static final long TIMER_SLACK_MS = 60;
+
+    /** @return the milliseconds until the chat has more than {@code count} lines (fails after 3 s) */
+    private static long waitForLine(PieceChatPanel chat, int count) throws InterruptedException {
+        long start = System.nanoTime();
+        long deadline = start + 3_000_000_000L;
+        while (chat.lines().size() == count && System.nanoTime() < deadline) {
+            Thread.sleep(5);
+        }
+        assertTrue(chat.lines().size() > count, "no line within 3 s");
+        return (System.nanoTime() - start) / 1_000_000;
     }
 
     @Test

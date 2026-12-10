@@ -25,6 +25,7 @@ import Model.PlayerColor;
 import Model.SquareType;
 import View.components.Animations;
 import View.components.BoardComponent;
+import View.components.DiceComponent;
 import View.components.Theme;
 import View.components.UiKit;
 
@@ -76,6 +77,8 @@ public class PieceChatPanel extends JComponent {
     private GameModel state;
     /** Increases with every new game, so a delayed line of an old game is dropped. */
     private int generation;
+    /** Lines about the roll, said together once the die has stopped tumbling. */
+    private final List<Runnable> diceLines = new ArrayList<>();
 
     public PieceChatPanel() {
         this(new Random());
@@ -104,6 +107,7 @@ public class PieceChatPanel extends JComponent {
     public void bind(GameModel state) {
         this.state = state;
         generation++;
+        diceLines.clear();
         lines.clear();
         shownAt.clear();
         state.addListener(this::onEvent);
@@ -141,16 +145,23 @@ public class PieceChatPanel extends JComponent {
     private void speak(GameEvent e) {
         switch (e.type()) {
             case ROLLED -> {
+                Player p = e.player();
                 if (e.roll().cancelled()) {
-                    say(e.player(), "Three sixes in a row? That one doesn't count...");
+                    afterDice(() -> say(p, "Three sixes in a row? That one doesn't count..."));
                 } else if (e.roll().regular() == 6) {
-                    say(e.player(), pick(SIX));
+                    String line = pick(SIX);
+                    afterDice(() -> say(p, line));
                 } else if (random.nextDouble() < SMALL_TALK_CHANCE) {
-                    say(e.player(), pick(SMALL_TALK));
+                    String line = pick(SMALL_TALK);
+                    afterDice(() -> say(p, line));
                 }
             }
             case MOVED -> afterAnimation(e.move(), () -> moved(e.move()));
-            case TURN_PASSED -> say(e.player(), pick(PASS));
+            case TURN_PASSED -> {
+                Player p = e.player();
+                String line = pick(PASS);
+                afterDice(() -> say(p, line));
+            }
             case TURN_SKIPPED -> say(e.player(), "I have to sit this turn out...");
             case PLAYER_FINISHED -> {
                 Player finished = e.player();
@@ -221,6 +232,26 @@ public class PieceChatPanel extends JComponent {
         Animations.later(delay, () -> {
             if (game == generation) {
                 line.run();
+            }
+        });
+    }
+
+    /**
+     * Runs {@code line} when the die has stopped ({@link DiceComponent#ROLL_MILLIS}): the model tells the roll
+     * at once, but the chat never tells what happens before the board shows it. The lines of one roll share one
+     * timer, so they keep their order.
+     */
+    private void afterDice(Runnable line) {
+        diceLines.add(line);
+        if (diceLines.size() > 1) {
+            return;
+        }
+        int game = generation;
+        Animations.later(DiceComponent.ROLL_MILLIS, () -> {
+            List<Runnable> lines = new ArrayList<>(diceLines);
+            diceLines.clear();
+            if (game == generation) {
+                lines.forEach(Runnable::run);
             }
         });
     }

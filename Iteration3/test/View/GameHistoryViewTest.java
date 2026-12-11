@@ -14,6 +14,9 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,6 +30,7 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import Model.Difficulty;
 import Model.GameClock;
@@ -284,31 +288,37 @@ class GameHistoryViewTest {
     }
 
     @Test
-    @DisplayName("NFR-06: with 1,000 games the screen is read, sorted, laid out and painted within 2 seconds")
-    void opensWithinTwoSecondsForAThousandGames() {
-        List<GameRecord> thousand = new ArrayList<>();
-        Difficulty[] levels = Difficulty.values();
+    @DisplayName("NFR-06: with 1,000 games in the history file, the screen is read, sorted, laid out and painted within 2 s")
+    void opensWithinTwoSecondsForAThousandGames(@TempDir Path temp) throws Exception {
+        // The history file as the game writes it (T3-02): saved oldest first, a minute apart, the levels in
+        // turn, two to four players.
+        String[] levels = {"easy", "medium", "hard"};
+        StringBuilder csv = new StringBuilder(HistoryStore.HEADER).append("\r\n");
+        LocalDateTime first = LocalDateTime.of(2026, 1, 1, 0, 0);
         for (int i = 0; i < 1000; i++) {
-            // Saved oldest first, a minute apart, levels in turn, two to four players.
-            String[] names = {"P" + i, "Q" + i, i % 3 == 0 ? "" : "R" + i, i % 2 == 0 ? "" : "S" + i};
-            if (names[2].isEmpty()) {
-                names[3] = "";
-            }
-            thousand.add(new GameRecord(1001 + i, levels[i % 3],
-                    LocalDateTime.of(2026, 1, 1, 0, 0).plusMinutes(i), List.of(names),
-                    String.format("00:%02d:00", 10 + i % 50)));
+            String third = i % 3 == 0 ? "" : "R" + i;
+            String fourth = third.isEmpty() || i % 2 == 0 ? "" : "S" + i;
+            csv.append(1001 + i).append(',').append(levels[i % 3]).append(',')
+                    .append(HistoryStore.TIMESTAMP.format(first.plusMinutes(i))).append(',')
+                    .append("P").append(i).append(",Q").append(i).append(',').append(third).append(',').append(fourth)
+                    .append(',').append(String.format("00:%02d:00", 10 + i % 50)).append("\r\n");
         }
+        Path file = temp.resolve("Game.csv");
+        Files.writeString(file, csv, StandardCharsets.UTF_8);
+        HistoryStore store = new HistoryStore(file);
+
         long[] took = new long[1];
         onEdt(() -> {
             GameHistoryView view = new GameHistoryView();
-            view.setSource(() -> file(thousand));
+            view.setSource(store::load);
             long start = System.nanoTime();
             view.onShow();
             layoutAt(view, NORMAL[0], NORMAL[1]);
             paint(view);
             took[0] = (System.nanoTime() - start) / 1_000_000;
-            assertEquals(1000, view.table().getRowCount());
+            assertEquals(1000, view.table().getRowCount(), "every game of the file is listed");
             assertEquals(2000, Integer.parseInt((String) view.table().getValueAt(0, 0)), "the newest game is first");
+            assertFalse(label(view, "history.damaged").isVisible(), "no row of the file is damaged");
         });
         assertTrue(took[0] < NFR06_MILLIS, "NFR-06: opening the history of 1,000 games took " + took[0] + " ms");
     }

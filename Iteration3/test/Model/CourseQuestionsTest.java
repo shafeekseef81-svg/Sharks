@@ -17,7 +17,7 @@ class CourseQuestionsTest {
     private final List<Question> all = CourseQuestions.all();
 
     @Test
-    @DisplayName("T3-08: 39 questions, 13 of each level, with ids Q-001..Q-039 each used once")
+    @DisplayName("FR-56, T3-08: 39 questions (SRS minimum 30), 13 of each level, ids Q-001..Q-039 each used once")
     void thirtyNineBalancedQuestionsWithUniqueIds() {
         assertEquals(39, all.size());
         for (Difficulty level : Difficulty.values()) {

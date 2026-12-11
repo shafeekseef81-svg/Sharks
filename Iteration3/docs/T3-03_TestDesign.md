@@ -243,11 +243,24 @@ Produced by `Iteration3/tools/rtm_coverage.py` on this branch, 11/12/2026. It co
 
 | FR | Tests | FR | Tests | FR | Tests |
 |---|---:|---|---:|---|---:|
-| FR-51 | 3 | FR-56 | 0* | FR-61 | 2 |
+| FR-51 | 3 | FR-56 | 1* | FR-61 | 2 |
 | FR-52 | 1 | FR-57 | 1 | FR-62 | 1 |
 | FR-53 | 5 | FR-58 | 8 | FR-64 | 1 |
 | FR-54 | 5 | FR-59 | 2 | FR-65 | 4 |
 | FR-55 | 7 | FR-60 | 4 | | |
 
-\* FR-56 opens the question-management range (FR-56..FR-62). Its behaviour is exercised by the question-management tests above, but no test name cites FR-56 itself. **Open:** check its exact SRS wording and tag the matching test. FR-48..FR-50 and FR-63 (game history) belong to T3-02 and T3-05.
+\* **FR-56** (SRS, printed page 14): "The question bank shall contain at least 30 course-related questions across Easy, Medium, and Hard levels (R-2)." The evidence:
+
+| Test | What it shows for FR-56 |
+|---|---|
+| `CourseQuestionsTest.thirtyNineBalancedQuestionsWithUniqueIds` | 39 questions, ≥ 30, with 13 at each of Easy, Medium and Hard.. |
+| `CourseQuestionsTest.everyQuestionIsWellFormed` | each question is well formed (four distinct answers, one correct) |
+| `H2QuestionRepositoryTest.firstStartSeeds` | a new database holds the whole bank |
+| `H2QuestionRepositoryTest` "FR-60: … never below the 30 the game needs" and `QuestionManagementControllerTest` "FR-60: with 30 questions left, delete is refused …" | the administrator cannot take the bank below the SRS minimum of 30 |
+
+**Two different minimums:**
+- **SRS FR-56: at least 30.** Met by the current 39.
+- **Assignment 6: at least 40 original questions,** with each member authoring some. This is a separate course requirement and is **still open at 39**: Rakan's and Shafeek's questions are pending (#145).
+
+FR-48..FR-50 and FR-63 (game history) belong to T3-02 and T3-05.
 

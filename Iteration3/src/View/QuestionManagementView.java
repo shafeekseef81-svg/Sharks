@@ -7,6 +7,7 @@ import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
@@ -25,6 +26,8 @@ import View.components.StyledTable;
 import View.components.Theme;
 import View.components.ToggleChip;
 import View.components.UiKit;
+import Model.AnswerStat;
+import Model.Calibration;
 import Model.Difficulty;
 import Model.Question;
 import Model.QuestionBank;
@@ -39,11 +42,19 @@ import java.util.ArrayList;
  */
 public class QuestionManagementView extends GradientBackground implements ScreenView {
 
-    private static final String[] COLUMNS = {"ID", "Question", "Difficulty", "Correct Answer"};
+    private static final String[] COLUMNS = {"ID", "Question", "Difficulty", "Correct Answer", "Answered Correctly"};
 
     private List<Question> all = List.of();
     private final QuestionModel model = new QuestionModel();
-    private final JTable table = new JTable(model);
+    /** Bonus B3: a row with a review suggestion explains it in its tooltip. */
+    private final JTable table = new JTable(model) {
+        @Override
+        public String getToolTipText(java.awt.event.MouseEvent e) {
+            int row = rowAtPoint(e.getPoint());
+            String hint = row < 0 ? null : model.suggestion(row);
+            return hint != null ? hint : super.getToolTipText(e);
+        }
+    };
     private final CustomButton add = new CustomButton("Add Question", Icons.get(Icons.Type.PLUS, 18, Color.WHITE),
             CustomButton.Variant.PRIMARY);
     private final CustomButton edit = new CustomButton("Edit", Icons.get(Icons.Type.EDIT, 17, Color.WHITE),
@@ -114,7 +125,7 @@ public class QuestionManagementView extends GradientBackground implements Screen
         StyledTable.style(table);
         table.setName("questions.table");
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        int[] widths = {70, 560, 110, 260};
+        int[] widths = {70, 500, 100, 230, 150};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -195,6 +206,14 @@ public class QuestionManagementView extends GradientBackground implements Screen
     public void setFilter(Difficulty level) {
         filter = level;
         refresh();
+    }
+
+    /**
+     * Bonus B3: shows how often each question was answered correctly, and marks the ones with a review
+     * suggestion ({@link Calibration}). Questions missing from {@code stats} show "-".
+     */
+    public void showStatistics(Map<String, AnswerStat> stats) {
+        model.setStats(stats);
     }
 
     /** Shows {@code questions} (FR-57), through the current level filter (FR-62). */
@@ -283,6 +302,21 @@ public class QuestionManagementView extends GradientBackground implements Screen
 
     private static final class QuestionModel extends AbstractTableModel {
         private List<Question> rows = List.of();
+        private Map<String, AnswerStat> stats = Map.of();
+
+        void setStats(Map<String, AnswerStat> newStats) {
+            stats = Map.copyOf(newStats);
+            fireTableDataChanged();
+        }
+
+        AnswerStat stat(int row) {
+            return stats.getOrDefault(rows.get(row).id(), AnswerStat.NONE);
+        }
+
+        /** @return the review suggestion of the row, or null */
+        String suggestion(int row) {
+            return Calibration.suggestion(rows.get(row).level(), stat(row));
+        }
 
         void setRows(List<Question> rows) {
             this.rows = List.copyOf(rows);
@@ -316,7 +350,8 @@ public class QuestionManagementView extends GradientBackground implements Screen
                 case 0 -> q.id();
                 case 1 -> q.text();
                 case 2 -> q.level();
-                default -> (char) ('A' + q.correctIndex()) + ". " + q.correctAnswer();
+                case 3 -> (char) ('A' + q.correctIndex()) + ". " + q.correctAnswer();
+                default -> stat(row).summary() + (suggestion(row) != null ? "  - review" : "");
             };
         }
     }

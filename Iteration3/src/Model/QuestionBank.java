@@ -25,6 +25,7 @@ public final class QuestionBank {
 
     private final List<Question> questions;
     private final Map<Difficulty, List<Question>> byLevel;
+    private final AnswerLog answerLog;
 
     /**
      * @param questions the questions of this bank, at least one
@@ -53,6 +54,27 @@ public final class QuestionBank {
         Map<Difficulty, List<Question>> copies = new EnumMap<>(Difficulty.class);
         grouped.forEach((level, list) -> copies.put(level, List.copyOf(list)));
         this.byLevel = Map.copyOf(copies);
+        this.answerLog = AnswerLog.NONE;
+    }
+
+    private QuestionBank(QuestionBank questions, AnswerLog answerLog) {
+        this.questions = questions.questions;
+        this.byLevel = questions.byLevel;
+        this.answerLog = Objects.requireNonNull(answerLog, "answerLog");
+    }
+
+    /**
+     * Bonus B3: the same questions, with every answer judged from them reported to {@code log}.
+     *
+     * @param log for example the answer statistics in the database
+     */
+    public QuestionBank withAnswerLog(AnswerLog log) {
+        return new QuestionBank(this, log);
+    }
+
+    /** @return where the answers to these questions are reported; {@link AnswerLog#NONE} by default */
+    public AnswerLog answerLog() {
+        return answerLog;
     }
 
     /**

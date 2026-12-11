@@ -40,6 +40,7 @@ public final class QuestionManagementController {
     private final AdminAuthenticator auth;
     private final AdminAccountStore accounts;
     private final Runnable onLeave;
+    private Model.AnswerStatistics statistics;
     private List<Question> questions = List.of();
 
     private static final String MINIMUM_MESSAGE = "The game needs at least " + QuestionBank.MINIMUM_QUESTIONS
@@ -252,6 +253,22 @@ public final class QuestionManagementController {
             view.showProblem("The questions could not be read. The game uses its built-in questions meanwhile.");
         }
         view.showQuestions(questions);
+        if (statistics != null) {
+            try {
+                view.showStatistics(statistics.forQuestions(questions));
+            } catch (DataStoreException e) {
+                view.showStatistics(java.util.Map.of());           // the list still works without them
+            }
+        }
+    }
+
+    /**
+     * Bonus B3: shows how often each question was answered correctly, with review suggestions.
+     *
+     * @param source for example the answer statistics in the database; null shows none
+     */
+    public void useStatistics(Model.AnswerStatistics source) {
+        statistics = source;
     }
 
     /** @return whether the session is still on; if not, the screen is left */

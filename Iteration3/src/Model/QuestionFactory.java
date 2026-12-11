@@ -42,6 +42,9 @@ public abstract class QuestionFactory {
     QuestionFactory() {
     }
 
+    /** Bonus B3: where judged answers are reported; set by {@link #forBank} from the bank. */
+    private AnswerLog answerLog = AnswerLog.NONE;
+
     /**
      * @return the level of every question this creator makes, which is the colour of the square that asks
      */
@@ -102,8 +105,14 @@ public abstract class QuestionFactory {
                     + Question.ANSWER_COUNT + " answers of " + question.id());
         }
         boolean correct = question.isCorrect(chosenIndex);
-        return new QuestionResult(question, chosenIndex, correct,
+        QuestionResult result = new QuestionResult(question, chosenIndex, correct,
                 correct ? question.steps() : -question.steps());
+        try {
+            answerLog.record(question, correct);                // bonus B3: statistics never stop the game
+        } catch (RuntimeException ignored) {
+            // the answer stands; only its statistic is lost
+        }
+        return result;
     }
 
     /**
@@ -124,6 +133,7 @@ public abstract class QuestionFactory {
         factories.put(Difficulty.EASY, new EasyQuestionFactory(bank, random));
         factories.put(Difficulty.MEDIUM, new MediumQuestionFactory(bank, random));
         factories.put(Difficulty.HARD, new HardQuestionFactory(bank, random));
+        factories.values().forEach(f -> f.answerLog = bank.answerLog());
         return Map.copyOf(factories);
     }
 

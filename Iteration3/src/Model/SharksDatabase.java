@@ -53,7 +53,9 @@ public final class SharksDatabase {
      */
     private static final List<String> MIGRATION = List.of(
             "ALTER TABLE questions ADD COLUMN IF NOT EXISTS topic VARCHAR",
-            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation VARCHAR");
+            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation VARCHAR",
+            "CREATE TABLE IF NOT EXISTS answer_stats(question_id VARCHAR NOT NULL, fingerprint VARCHAR NOT NULL, "
+                    + "answers INT NOT NULL, correct INT NOT NULL, PRIMARY KEY (question_id, fingerprint))");
     /** FR-65: only the username, the salt and the hash; never the password. */
     private static final String SCHEMA_ADMIN = "CREATE TABLE IF NOT EXISTS admin("
             + "username VARCHAR PRIMARY KEY, salt VARBINARY NOT NULL, hash VARBINARY NOT NULL)";
@@ -94,7 +96,7 @@ public final class SharksDatabase {
      * Opens a new connection; the caller closes it. The first call creates the folder and the tables, and moves
      * a damaged file aside.
      */
-    Connection connect() throws SQLException {
+    synchronized Connection connect() throws SQLException {
         if (ready) {
             return open();
         }

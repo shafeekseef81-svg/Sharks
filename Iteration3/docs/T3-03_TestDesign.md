@@ -177,7 +177,7 @@ flowchart TD
 
 ## JUnit: the chosen class `AdminAuthenticator` (`test/Model/AdminAuthenticatorTest.java`)
 
-All 14 tests ran on 08/12/2026. "Actual value" is what the run produced.
+All 15 tests ran on 11/12/2026 (JU-M-01..14 also on 08/12/2026). "Actual value" is what the run produced.
 
 | Test ID | Description | Expected value | Actual value | Result | Developer |
 |---|---|---|---|---|---|
@@ -195,6 +195,7 @@ All 14 tests ran on 08/12/2026. "Actual value" is what the run produced.
 | JU-M-12 | The password array is wiped | all characters `'\0'` after login | as expected | pass | Mohamed Zereny |
 | JU-M-13 | Password change rules (FR-55, NFR-16) | refused without a session, with a wrong current password, and for a weak new one | as expected | pass | Mohamed Zereny |
 | JU-M-14 | After a change (FR-55, FR-65) | new salt; old password `FAILED`; new one `SUCCESS` | as expected | pass | Mohamed Zereny |
+| JU-M-15 | The new password is in force only once saved (FR-55, NFR-11) | saved account = account in force; a failing save rethrows and keeps the old password, which still logs in | as expected | pass | Mohamed Zereny |
 
 **Supporting tests, not counted in the 10+:** `PasswordPolicyTest` (7 tests: lengths 7/8/9, no letter, no digit, symbols, missing) and `PasswordHasherTest` (7 tests: what is stored, salts differ, matching, determinism, weak password, immutability, the predefined account).
 

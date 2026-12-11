@@ -85,7 +85,7 @@ public final class QuestionValidator {
     public static String explanationError(String explanation) {
         int length = explanation == null ? 0 : explanation.strip().length();
         return length > MAX_EXPLANATION
-                ? "The explanation is " + length + " characters long; at most " + MAX_EXPLANATION + " are allowed."
+                ? "Explanation too long: " + length + " characters, at most " + MAX_EXPLANATION + "."
                 : null;
     }
 

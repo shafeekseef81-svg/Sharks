@@ -241,9 +241,9 @@ class QuestionManagementControllerTest {
             QuestionFormDialog form = form();
             fill(form, "Which maintenance keeps software working on a new system?", Difficulty.MEDIUM, 1);
             form.setAnswer(1, "Adaptive maintenance, which changes the software for a new environment");
-            form.showExplanationError("The explanation is 301 characters long; at most 300 are allowed.");
+            form.showExplanationError(Model.QuestionValidator.explanationError("x".repeat(301)));
             javax.swing.JLabel hint = (javax.swing.JLabel) find(form, "form.hint");
-            assertTrue(hint.getText().startsWith("The explanation is 301"), hint.getText());
+            assertTrue(hint.getText().startsWith("Explanation too long: 301"), hint.getText());
             form.showExplanationError(null);
             assertTrue(hint.getText().startsWith("Suggestion:"), "the suggestion returns once the error is gone");
         });

@@ -258,9 +258,9 @@ public final class CourseQuestions {
         note(notes, "Q-021", CourseTopic.REQUIREMENTS,
                 "IEEE 830 lists the qualities of a good requirement, among them unambiguous, complete, consistent and verifiable. Verifiable means a test or an inspection can check that the system meets it.");
         note(notes, "Q-022", CourseTopic.TESTING,
-                "Code coverage is the percentage of the code - statements or branches - that the tests execute. Cyclomatic complexity counts paths; velocity measures the work a team completes.");
+                "Code coverage is the percentage of the code - statements or branches - that the tests execute. Cyclomatic complexity counts independent paths; velocity measures the work a team completes.");
         note(notes, "Q-023", CourseTopic.MAINTENANCE,
-                "Technical debt is the future rework caused by choosing a quick solution now instead of a better one. Like money owed, it grows until it is repaid, for example by refactoring.");
+                "Technical debt is the future rework caused by choosing a quick solution now instead of a better one. Like a loan, it tends to cost extra effort (interest) on every later change until it is repaid, for example by refactoring.");
         note(notes, "Q-024", CourseTopic.DEVELOPMENT_METHODS,
                 "In the Sprint Retrospective the team inspects how it worked - people, process and tools - and plans improvements. The Sprint Review inspects the product instead.");
         note(notes, "Q-025", CourseTopic.TESTING,
@@ -282,7 +282,7 @@ public final class CourseQuestions {
         note(notes, "Q-033", CourseTopic.TESTING,
                 "Acceptance testing checks the system against the customer's needs and acceptance criteria, usually together with the customer, before delivery.");
         note(notes, "Q-034", CourseTopic.ARCHITECTURE,
-                "A salt is a random value added to each password before hashing, so equal passwords get different hashes and precomputed rainbow tables become useless.");
+                "A salt is a random value added to each password before hashing, so equal passwords get different hashes and a precomputed rainbow table becomes impractical: it would be needed for every salt.");
         note(notes, "Q-035", CourseTopic.ARCHITECTURE,
                 "In Factory Method a superclass declares a creation method and lets subclasses override it, so each subclass decides which concrete class to create while the calling code depends only on the abstract type.");
         note(notes, "Q-036", CourseTopic.TESTING,

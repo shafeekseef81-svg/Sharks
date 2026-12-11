@@ -40,6 +40,7 @@ import View.components.StyledTextField;
 import View.components.Theme;
 import View.components.ToggleChip;
 import View.components.UiKit;
+import Model.AnswerKeyAudit;
 import Model.CourseTopic;
 import Model.Difficulty;
 import Model.Question;
@@ -88,7 +89,11 @@ public class QuestionFormDialog extends CustomPanel {
     private final StyledTextField explanation = new StyledTextField("Why is this answer correct? (optional)", null);
     /** The footer hint; it shows the explanation's problem in red instead, so the form never grows (NFR-23). */
     private final JLabel hint = UiKit.label(HINT, Theme.font(Font.PLAIN, 13f), Theme.TEXT_MUTED);
+    /** The explanation's current problem, or null (bonus B3). */
+    private String explanationError;
     private static final String HINT = "Topic and explanation are optional.   ";
+    /** Bonus B5: the short form of {@link AnswerKeyAudit#lengthSuggestion}. */
+    private static final String LENGTH_HINT = "Suggestion: the correct answer is the longest by far.   ";
     private final CustomButton save;
     private Difficulty level;
     private int correct = -1;
@@ -164,6 +169,7 @@ public class QuestionFormDialog extends CustomPanel {
             dot.addActionListener(e -> {
                 correct = index;
                 correctError.setVisible(false);
+                updateHint();
             });
             correctGroup.add(dot);
             dots.add(dot);
@@ -174,6 +180,11 @@ public class QuestionFormDialog extends CustomPanel {
             field.setName("form.answer." + i);
             field.setMaxLength(QuestionValidator.MAX_ANSWER);
             answers.add(field);
+            field.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { updateHint(); }
+                @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { updateHint(); }
+                @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { updateHint(); }
+            });
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
             c.insets = new Insets(0, 0, 0, 0);
@@ -308,10 +319,26 @@ public class QuestionFormDialog extends CustomPanel {
 
     /** Shows the explanation's problem, or hides it (bonus B3). */
     public void showExplanationError(String message) {
-        hint.setText(message == null ? HINT : message + "   ");
-        hint.setToolTipText(message);                  // the whole message, if the row cuts it short
-        hint.setForeground(message == null ? Theme.TEXT_MUTED : Theme.DANGER);
+        explanationError = message;
         explanation.setError(message != null);
+        updateHint();
+    }
+
+    /**
+     * The footer hint, by priority: the explanation's error (red), then bonus B5's answer-key suggestion
+     * (amber, never blocking Save), then the usual hint.
+     */
+    private void updateHint() {
+        String suggestion = explanationError != null ? null
+                : AnswerKeyAudit.lengthSuggestion(answers.stream().map(StyledTextField::getText).toList(), correct);
+        // The footer shares its row with Cancel and Save, so the suggestion is short here and whole in the tooltip.
+        hint.setText(explanationError != null ? explanationError + "   "
+                : suggestion != null ? LENGTH_HINT : HINT);
+        hint.setForeground(explanationError != null ? Theme.DANGER
+                : suggestion != null ? Theme.WARNING : Theme.TEXT_MUTED);
+        hint.setToolTipText(explanationError != null ? explanationError        // the whole message, if cut short
+                : suggestion == null ? null : suggestion
+                + " This is a review suggestion only: a longer answer can be the most precise one. Saving is not affected.");
         revalidate();
         repaint();
     }
@@ -333,6 +360,7 @@ public class QuestionFormDialog extends CustomPanel {
     public void setCorrect(int i) {
         correct = i;
         dots.get(i).setSelected(true);
+        updateHint();
     }
 
     public void setTopic(CourseTopic t) {

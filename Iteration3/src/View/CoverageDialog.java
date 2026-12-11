@@ -39,6 +39,14 @@ public class CoverageDialog extends CustomPanel {
 
     /** @param onClose called by Close */
     public CoverageDialog(TopicCoverage coverage, Runnable onClose) {
+        this(coverage, null, onClose);
+    }
+
+    /**
+     * @param answerKey bonus B5: where correct answers are stored and which are much longer; null shows none
+     * @param onClose   called by Close
+     */
+    public CoverageDialog(TopicCoverage coverage, Model.AnswerKeyAudit.Report answerKey, Runnable onClose) {
         super(new BorderLayout(0, 14), Style.CARD);
         setPadding(22, 26, 20, 26);
         setName("dialog.coverage");
@@ -77,7 +85,26 @@ public class CoverageDialog extends CustomPanel {
                         : gaps + (gaps == 1 ? " gap" : " gaps") + " to fill with new questions.",
                 Theme.font(Font.BOLD, 13.5f), gaps == 0 ? Theme.SUCCESS : Theme.DANGER);
         summary.setName("coverage.summary");
-        center.add(summary, BorderLayout.SOUTH);
+        JPanel south = new JPanel();
+        south.setOpaque(false);
+        south.setLayout(new BoxLayout(south, BoxLayout.Y_AXIS));
+        south.add(summary);
+        if (answerKey != null) {
+            south.add(UiKit.vgap(8));
+            JLabel positions = UiKit.label("Answer key: correct answers are stored at " + answerKey.positions() + ".",
+                    Theme.font(Font.PLAIN, 13.5f), Theme.TEXT);
+            positions.setName("coverage.answerKey");
+            south.add(positions);
+            int n = answerKey.flagged().size();
+            JLabel length = UiKit.label(n == 0 ? "No correct answer is much longer than the others."
+                            : "Suggestion: review " + n + (n == 1 ? " question" : " questions")
+                            + " whose correct answer is much longer than the others.",
+                    Theme.font(Font.PLAIN, 13.5f), n == 0 ? Theme.TEXT_MUTED : Theme.WARNING);
+            length.setName("coverage.lengthTell");
+            length.setToolTipText(n == 0 ? null : String.join(", ", answerKey.flagged()));
+            south.add(length);
+        }
+        center.add(south, BorderLayout.SOUTH);
         add(center, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));

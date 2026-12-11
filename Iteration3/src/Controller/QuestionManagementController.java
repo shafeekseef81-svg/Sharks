@@ -112,14 +112,17 @@ public final class QuestionManagementController {
             return;
         }
         Model.TopicCoverage coverage;
+        Model.AnswerKeyAudit.Report answerKey;
         try {
-            coverage = Model.TopicCoverage.of(repository.loadAll());
+            List<Question> all = repository.loadAll();
+            coverage = Model.TopicCoverage.of(all);
+            answerKey = Model.AnswerKeyAudit.of(all);
         } catch (DataStoreException e) {
             view.showProblem("The questions could not be read, so the coverage cannot be shown.");
             return;
         }
         ModalOverlay[] holder = new ModalOverlay[1];
-        holder[0] = ModalOverlay.show(host(), new View.CoverageDialog(coverage, () -> holder[0].close()));
+        holder[0] = ModalOverlay.show(host(), new View.CoverageDialog(coverage, answerKey, () -> holder[0].close()));
         holder[0].setOnEscape(holder[0]::close);
     }
 

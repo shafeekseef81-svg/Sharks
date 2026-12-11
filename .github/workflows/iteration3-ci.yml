@@ -1,0 +1,51 @@
+# N3-03 (#137): build Iteration3/ and run every JUnit test on each pull request.
+# Runs on Windows, macOS and Linux with Java 17, the version the game targets (NFR-07, NFR-21).
+name: Iteration 3 CI
+
+# No paths filter: a required check must also report on PRs that change only root files (reports, CONTRIBUTING).
+# The push trigger tests the integration branch itself after every merge.
+on:
+  pull_request:
+  push:
+    branches: [iteration-3]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: Iteration3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Make the scripts executable (they are stored as 644 in Git)
+        run: chmod +x build.sh test.sh run.sh
+      - name: Build the JAR and run all tests (Linux, virtual display for Swing)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ./test.sh
+      - name: Build the JAR and run all tests
+        if: runner.os != 'Linux'
+        run: ./test.sh
+      - name: Check that the JAR names its main class (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          test -s EducationalLudo.jar
+          unzip -p EducationalLudo.jar META-INF/MANIFEST.MF | grep -q 'Main-Class: Controller.Main'
+      - name: Keep the built JAR
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: EducationalLudo-jar
+          path: Iteration3/EducationalLudo.jar
+          retention-days: 7

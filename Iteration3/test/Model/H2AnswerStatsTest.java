@@ -92,4 +92,17 @@ class H2AnswerStatsTest {
         }
         assertEquals(new AnswerStat(1, 1), read.get(q.id()));
     }
+
+    @Test
+    @DisplayName("B3: a normal shutdown writes the queued answers first, then drops later ones without an error")
+    void shutdownWritesWhatIsQueued() {
+        H2AnswerStats stats = new H2AnswerStats(new SharksDatabase(folder));
+        for (int i = 0; i < 20; i++) {
+            stats.record(q, i % 2 == 0);
+        }
+        assertEquals(true, stats.finishWriting(), "the queue was written within the wait");
+        assertEquals(new AnswerStat(20, 10), now().forQuestions(List.of(q)).get(q.id()));
+        stats.record(q, true);                                    // after shutdown: dropped, no exception
+        assertEquals(new AnswerStat(20, 10), now().forQuestions(List.of(q)).get(q.id()));
+    }
 }

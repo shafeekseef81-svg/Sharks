@@ -205,8 +205,10 @@ public final class CourseQuestions {
 
     /**
      * Bonus B3 (Learning Loop): the course topic of every question and a short explanation of its correct
-     * answer, shown on the question card after answering. Drafted with AI assistance (Claude) and reviewed by
-     * Mohamed Zereny for course accuracy. The questions themselves are unchanged.
+     * answer, shown on the question card after answering. Drafted with AI assistance (Claude) against standard
+     * references (Scrum Guide 2020, IEEE 830, Sommerville, GoF, ISTQB, Fagan) and the course slides where
+     * available; <b>pending Mohamed Zereny's review</b> for course accuracy. The questions themselves are
+     * unchanged.
      */
     private static List<Question> withNotes(List<Question> questions) {
         java.util.Map<String, Question> notes = new java.util.HashMap<>();
@@ -218,13 +220,13 @@ public final class CourseQuestions {
         note(notes, "Q-002", CourseTopic.DEVELOPMENT_METHODS,
                 "The Product Owner maximizes the value of the product and orders the Product Backlog. The Scrum Master coaches the process; the Developers build the Increment.");
         note(notes, "Q-003", CourseTopic.ARCHITECTURE,
-                "In MVC the Controller receives the user's input and asks the Model to change its state; the View only displays the Model.");
+                "In MVC the Controller interprets the user's input and calls the Model to update its state. The View presents the Model's data; in many toolkits it also passes user events on to the Controller.");
         note(notes, "Q-004", CourseTopic.TESTING,
-                "A unit test automatically checks one small unit, such as a method or a class, in isolation. Tests by end users are acceptance tests; tests under heavy load are performance tests.");
+                "A unit test checks one small unit of code, such as a method or a class, separately from the rest of the system, and is usually automated. Testing by end users is acceptance testing; testing under heavy load is load testing.");
         note(notes, "Q-005", CourseTopic.ARCHITECTURE,
                 "A class diagram is a static view of the system: its classes, their attributes and operations, and relationships such as association, inheritance and composition.");
         note(notes, "Q-006", CourseTopic.DEVELOPMENT_METHODS,
-                "The Scrum Guide limits a Sprint to one month or less; most teams choose one to four weeks to get regular feedback.");
+                "The Scrum Guide (2020) makes a Sprint a fixed-length event of one month or less; one to four weeks is the usual range, which gives regular feedback.");
         note(notes, "Q-007", CourseTopic.REQUIREMENTS,
                 "A non-functional requirement says how well the system works: performance, usability, security. \"Within 5 seconds\" is a performance constraint; the other options are functions.");
         note(notes, "Q-008", CourseTopic.TESTING,
@@ -236,7 +238,7 @@ public final class CourseQuestions {
         note(notes, "Q-011", CourseTopic.REQUIREMENTS,
                 "In a use case diagram, actors (stick figures) are the people or external systems that interact with the system; the use cases themselves are ovals.");
         note(notes, "Q-012", CourseTopic.DEVELOPMENT_METHODS,
-                "Version control, for example Git, stores every change with its author and time, so a team can share code, review it and return to any earlier version.");
+                "Version control, for example Git, records each committed change with its author, time and message, so a team can share code, review changes and return to an earlier committed version.");
         note(notes, "Q-013", CourseTopic.ARCHITECTURE,
                 "Singleton gives a class exactly one instance and one global point of access to it.");
         note(notes, "Q-014", CourseTopic.TESTING,
@@ -252,7 +254,7 @@ public final class CourseQuestions {
         note(notes, "Q-019", CourseTopic.TESTING,
                 "There are three classes: below the range (0 characters), inside it (1 to 12) and above it (13 or more) - one valid class and two invalid ones.");
         note(notes, "Q-020", CourseTopic.DEVELOPMENT_METHODS,
-                "The Daily Scrum is a short daily event where the Developers inspect progress toward the Sprint Goal and adapt the plan for the next day. It is not a meeting to find who is to blame.");
+                "The Daily Scrum is a 15-minute event where the Developers inspect progress toward the Sprint Goal and adapt the Sprint Backlog, adjusting the upcoming planned work.");
         note(notes, "Q-021", CourseTopic.REQUIREMENTS,
                 "IEEE 830 lists the qualities of a good requirement, among them unambiguous, complete, consistent and verifiable. Verifiable means a test or an inspection can check that the system meets it.");
         note(notes, "Q-022", CourseTopic.TESTING,
@@ -262,15 +264,15 @@ public final class CourseQuestions {
         note(notes, "Q-024", CourseTopic.DEVELOPMENT_METHODS,
                 "In the Sprint Retrospective the team inspects how it worked - people, process and tools - and plans improvements. The Sprint Review inspects the product instead.");
         note(notes, "Q-025", CourseTopic.TESTING,
-                "Boundary value analysis tests on and just outside each boundary: 0 and 13 are invalid, 1 and 12 are the valid edges. Off-by-one errors hide there.");
+                "Boundary value analysis tests on and just outside each boundary: 0 and 13 are invalid, 1 and 12 are the valid edges. Off-by-one errors are common at boundaries.");
         note(notes, "Q-026", CourseTopic.ARCHITECTURE,
                 "Strategy puts each algorithm in its own class behind one interface, so the client can switch algorithms at runtime. Template Method fixes the steps in a superclass instead.");
         note(notes, "Q-027", CourseTopic.TESTING,
-                "Cyclomatic complexity is the number of decisions plus one. A single if-else is one decision, so there are 2 independent paths: the true branch and the false branch.");
+                "For code with binary decisions, cyclomatic complexity is the number of decisions plus one. A single if-else is one decision, so there are 2 independent paths: the true branch and the false branch.");
         note(notes, "Q-028", CourseTopic.ARCHITECTURE,
                 "The Single Responsibility Principle, the S of SOLID: a class should have one job, so only one kind of change in the requirements should make it change.");
         note(notes, "Q-029", CourseTopic.TESTING,
-                "Mutation testing makes small changes (mutants) in the code and checks whether the tests fail. Mutants that survive reveal weak tests, so it measures the quality of the test suite.");
+                "Mutation testing makes small deliberate changes (mutants) to the code and runs the tests. The share of mutants the tests detect indicates how effective the suite is; a surviving mutant points to a missing test or to a change with no effect.");
         note(notes, "Q-030", CourseTopic.ARCHITECTURE,
                 "In the State pattern an object delegates its behaviour to a state object. When its internal state changes it switches to another state object, so its behaviour changes.");
         note(notes, "Q-031", CourseTopic.ARCHITECTURE,
@@ -282,7 +284,7 @@ public final class CourseQuestions {
         note(notes, "Q-034", CourseTopic.ARCHITECTURE,
                 "A salt is a random value added to each password before hashing, so equal passwords get different hashes and precomputed rainbow tables become useless.");
         note(notes, "Q-035", CourseTopic.ARCHITECTURE,
-                "In Factory Method the superclass declares the creation method and its subclasses override it to decide which class to create - like this game's Easy, Medium and Hard question factories.");
+                "In Factory Method a superclass declares a creation method and lets subclasses override it, so each subclass decides which concrete class to create while the calling code depends only on the abstract type.");
         note(notes, "Q-036", CourseTopic.TESTING,
                 "Verification checks that the product matches its specification (built right); validation checks that it meets the users' real needs (the right product).");
         note(notes, "Q-037", CourseTopic.MAINTENANCE,

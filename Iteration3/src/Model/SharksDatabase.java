@@ -1,7 +1,6 @@
 package Model;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -59,21 +58,11 @@ public final class SharksDatabase {
     }
 
     /**
-     * NFR-22: {@code data/} in the folder of the program (the JAR's folder), found from the program itself and
-     * not from the working directory, so starting the game from another folder still finds the same file.
+     * NFR-22: in the shared {@link DataFolder#data() data folder} next to the program, the same folder as the
+     * game history, so starting the game from another folder still finds the same file.
      */
     public static SharksDatabase nextToTheProgram() {
-        return new SharksDatabase(programFolder().resolve("data"));
-    }
-
-    /** @return the folder that holds the JAR, or the class folder when the game runs from {@code build/classes} */
-    static Path programFolder() {
-        try {
-            Path location = Path.of(SharksDatabase.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            return Files.isRegularFile(location) ? location.getParent() : location;
-        } catch (URISyntaxException | SecurityException e) {
-            return Path.of("").toAbsolutePath();
-        }
+        return new SharksDatabase(DataFolder.data());
     }
 
     /** @return whether the H2 driver is on the class path */

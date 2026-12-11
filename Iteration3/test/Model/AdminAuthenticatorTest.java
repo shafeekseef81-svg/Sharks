@@ -200,4 +200,22 @@ class AdminAuthenticatorTest {
         assertEquals(LoginResult.FAILED, login(USER, PASSWORD));
         assertEquals(LoginResult.SUCCESS, login(USER, "NewPass456"));
     }
+
+    @Test
+    @DisplayName("JU-M-15 FR-55, NFR-11: the new password is in force only once it is saved; a failed save keeps the "
+            + "old one")
+    void theNewPasswordIsInForceOnlyOnceSaved() {
+        login(USER, PASSWORD);
+        java.util.List<AdminAccount> saved = new java.util.ArrayList<>();
+        assertNull(auth.changePassword(PASSWORD.toCharArray(), "NewPass456".toCharArray(), saved::add));
+        assertEquals(java.util.List.of(auth.account()), saved, "the account in force is the one saved");
+
+        RuntimeException diskFull = new IllegalStateException("disk full");
+        RuntimeException thrown = assertThrows(IllegalStateException.class, () -> auth.changePassword(
+                "NewPass456".toCharArray(), "Other789x".toCharArray(), a -> { throw diskFull; }));
+        assertEquals(diskFull, thrown);
+        assertEquals(saved.get(0), auth.account(), "the failed save changed nothing");
+        auth.logout();
+        assertEquals(LoginResult.SUCCESS, login(USER, "NewPass456"));
+    }
 }

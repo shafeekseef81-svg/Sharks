@@ -50,6 +50,8 @@ public class QuestionManagementView extends GradientBackground implements Screen
             CustomButton.Variant.LIGHT);
     private final CustomButton delete = new CustomButton("Delete", Icons.get(Icons.Type.TRASH, 17, Color.WHITE),
             CustomButton.Variant.LIGHT);
+    private final CustomButton changePassword = new CustomButton("Change Password",
+            Icons.get(Icons.Type.LOCK, 17, Color.WHITE), CustomButton.Variant.LIGHT);
     private final CustomButton logout = new CustomButton("Log Out", Icons.get(Icons.Type.EXIT, 18, Color.WHITE),
             CustomButton.Variant.LIGHT);
     private final JLabel stats = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), Theme.TEXT_ON_DARK_MUTED);
@@ -57,14 +59,18 @@ public class QuestionManagementView extends GradientBackground implements Screen
     private static final Color PROBLEM = new Color(0xFFB4B4);
     private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OK);
     private Difficulty filter;
+    private Runnable onChangePassword;
 
     public QuestionManagementView() {
         super(new BorderLayout(0, 14));
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
+        changePassword.setName("questions.changePassword");
+        changePassword.setToolTipText("Change the administrator password (FR-55)");
         logout.setName("questions.logout");
         logout.setToolTipText("End the administrator session and return to the main menu");
         add(UiKit.header(null, "Question Management",
-                "Signed in as administrator. Changes apply from the next game.", logout), BorderLayout.NORTH);
+                "Signed in as administrator. Changes apply from the next game.", accountActions()),
+                BorderLayout.NORTH);
 
         JPanel center = new JPanel(new BorderLayout(0, 12));
         center.setOpaque(false);
@@ -141,6 +147,11 @@ public class QuestionManagementView extends GradientBackground implements Screen
             }
         });
         logout.addActionListener(e -> onLogout.run());
+        changePassword.addActionListener(e -> {
+            if (onChangePassword != null) {
+                onChangePassword.run();
+            }
+        });
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -149,6 +160,20 @@ public class QuestionManagementView extends GradientBackground implements Screen
                 }
             }
         });
+    }
+
+    /** Action of the Change Password button (FR-55). */
+    public void setChangePasswordAction(Runnable action) {
+        onChangePassword = action;
+    }
+
+    private JPanel accountActions() {
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        actions.setOpaque(false);
+        actions.add(changePassword);
+        actions.add(UiKit.hgap(10));
+        actions.add(logout);
+        return actions;
     }
 
     public void setFilter(Difficulty level) {

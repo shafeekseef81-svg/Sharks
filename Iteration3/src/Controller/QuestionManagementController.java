@@ -5,12 +5,14 @@ import java.util.List;
 import javax.swing.JLayeredPane;
 import javax.swing.SwingUtilities;
 
+import Model.AdminAccountStore;
 import Model.AdminAuthenticator;
 import Model.DataStoreException;
 import Model.Question;
 import Model.QuestionBank;
 import Model.QuestionRepository;
 import Model.QuestionValidator;
+import View.ChangePasswordDialog;
 import View.ConfirmDialog;
 import View.QuestionFormDialog;
 import View.QuestionManagementView;
@@ -36,6 +38,7 @@ public final class QuestionManagementController {
     private final QuestionManagementView view;
     private final QuestionRepository repository;
     private final AdminAuthenticator auth;
+    private final AdminAccountStore accounts;
     private final Runnable onLeave;
     private List<Question> questions = List.of();
 
@@ -43,16 +46,66 @@ public final class QuestionManagementController {
             + " questions. Add a question first, then delete this one.";
 
     /**
-     * @param onLeave goes back to the main menu, after a log out or once the session has ended
+     * @param accounts where a changed password is saved (FR-55)
+     * @param onLeave  goes back to the main menu, after a log out or once the session has ended
      */
     public QuestionManagementController(QuestionManagementView view, QuestionRepository repository,
-                                        AdminAuthenticator auth, Runnable onLeave) {
+                                        AdminAuthenticator auth, AdminAccountStore accounts, Runnable onLeave) {
         this.view = view;
         this.repository = repository;
         this.auth = auth;
+        this.accounts = accounts;
         this.onLeave = onLeave;
         view.setActions(this::add, this::edit, this::delete, this::logout);
+        view.setChangePasswordAction(this::changePassword);
     }
+
+    /**
+     * Opens the password form (FR-55). The new password is in force only once it is saved, so after a restart
+     * the administrator logs in with it; if the save fails, the old one stays (NFR-11).
+     */
+    public void changePassword() {
+        if (!sessionActive()) {
+            return;
+        }
+        ModalOverlay[] holder = new ModalOverlay[1];
+        ChangePasswordDialog[] dialog = new ChangePasswordDialog[1];
+        dialog[0] = new ChangePasswordDialog(() -> savePassword(dialog[0], holder[0]), () -> holder[0].close());
+        holder[0] = ModalOverlay.show(host(), dialog[0]);
+        holder[0].setOnEscape(holder[0]::close);
+    }
+
+    private void savePassword(ChangePasswordDialog dialog, ModalOverlay overlay) {
+        if (!sessionActive()) {
+            return;
+        }
+        char[] current = dialog.takeCurrent();
+        char[] replacement = dialog.takeNew();
+        char[] repeat = dialog.takeRepeat();
+        try {
+            if (!java.util.Arrays.equals(replacement, repeat)) {
+                java.util.Arrays.fill(current, '\0');
+                java.util.Arrays.fill(replacement, '\0');
+                dialog.showProblem(PASSWORDS_DIFFER);
+                return;
+            }
+            String problem = auth.changePassword(current, replacement, accounts::save);
+            if (problem != null) {
+                dialog.showProblem(problem);
+                return;
+            }
+        } catch (DataStoreException e) {
+            dialog.showProblem("The new password could not be saved, so the old one is still in force. Try again.");
+            return;
+        } finally {
+            java.util.Arrays.fill(repeat, '\0');
+        }
+        overlay.close();
+        view.showMessage("Password changed. Use the new password from now on.");
+    }
+
+    /** Shown when the new password and its repetition differ. */
+    public static final String PASSWORDS_DIFFER = "The new password and its repetition are not the same.";
 
     /**
      * Opens the screen with the stored questions.

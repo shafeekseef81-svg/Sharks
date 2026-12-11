@@ -167,6 +167,19 @@ public final class AdminAuthenticator {
      * @throws IllegalStateException if no session is open
      */
     public String changePassword(char[] current, char[] replacement) {
+        return changePassword(current, replacement, saved -> { });
+    }
+
+    /**
+     * Changes the password and saves the new account in one step (FR-55): the new password is in force only once
+     * {@code save} has returned, so the password in use and the stored one never differ. Both arrays are wiped.
+     *
+     * @param save stores the new account, for example in the database
+     * @return null on success, otherwise {@link #WRONG_CURRENT_PASSWORD} or the {@link PasswordPolicy} message
+     * @throws IllegalStateException if no session is open
+     * @throws RuntimeException      whatever {@code save} throws; the old password then stays in force
+     */
+    public String changePassword(char[] current, char[] replacement, java.util.function.Consumer<AdminAccount> save) {
         try {
             requireSession();
             if (!hasher.matches(current, account)) {
@@ -176,7 +189,9 @@ public final class AdminAuthenticator {
             if (problem != null) {
                 return problem;
             }
-            account = hasher.createAccount(account.username(), replacement);
+            AdminAccount changed = hasher.createAccount(account.username(), replacement);
+            save.accept(changed);
+            account = changed;
             return null;
         } finally {
             wipe(current);

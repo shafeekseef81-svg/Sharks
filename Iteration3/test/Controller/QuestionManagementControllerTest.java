@@ -53,6 +53,27 @@ class QuestionManagementControllerTest {
     private QuestionManagementController controller;
     private JFrame frame;
     private final AtomicInteger left = new AtomicInteger();
+    private final SavedAccount accounts = new SavedAccount();
+
+    /** Test double of the account store: keeps the saved account; can fail once like a full disk. */
+    private static final class SavedAccount implements Model.AdminAccountStore {
+        AdminAccount stored;
+        boolean failNext;
+
+        @Override
+        public AdminAccount load() {
+            return stored;
+        }
+
+        @Override
+        public void save(AdminAccount account) {
+            if (failNext) {
+                failNext = false;
+                throw new Model.DataStoreException("simulated", new java.io.IOException("disk full"));
+            }
+            stored = account;
+        }
+    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -65,7 +86,7 @@ class QuestionManagementControllerTest {
             frame = new JFrame();
             frame.setContentPane(view);
             frame.getLayeredPane().setSize(1264, 681);
-            controller = new QuestionManagementController(view, repository, auth, left::incrementAndGet);
+            controller = new QuestionManagementController(view, repository, auth, accounts, left::incrementAndGet);
         });
     }
 
@@ -192,7 +213,7 @@ class QuestionManagementControllerTest {
     @DisplayName("FR-60: with 30 questions left, delete is refused with an explanation and nothing is deleted")
     void deleteKeepsTheMinimum() throws Exception {
         repository = new InMemoryQuestionRepository(CourseQuestions.all().subList(0, QuestionBank.MINIMUM_QUESTIONS));
-        onEdt(() -> controller = new QuestionManagementController(view, repository, auth, left::incrementAndGet));
+        onEdt(() -> controller = new QuestionManagementController(view, repository, auth, accounts, left::incrementAndGet));
         login();
         onEdt(() -> {
             controller.show();
@@ -217,7 +238,7 @@ class QuestionManagementControllerTest {
                     "a", "b", "c", "d"));
         }
         repository = new InMemoryQuestionRepository(start);
-        onEdt(() -> controller = new QuestionManagementController(view, repository, auth, left::incrementAndGet));
+        onEdt(() -> controller = new QuestionManagementController(view, repository, auth, accounts, left::incrementAndGet));
         login();
         onEdt(() -> {
             controller.show();
@@ -285,6 +306,74 @@ class QuestionManagementControllerTest {
         });
         assertEquals(0, ModalOverlay.openCount());
         assertEquals(CourseQuestions.all().size(), repository.loadAll().size());
+    }
+
+    @Test
+    @DisplayName("FR-55: Change Password saves the new account; after it, only the new password logs in")
+    void changesThePasswordAndSavesIt() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.changePassword");
+            View.ChangePasswordDialog dialog = passwordDialog();
+            dialog.type(PASSWORD, "Changed789", "Changed789");
+            dialog.saveButton().doClick();
+        });
+        assertEquals(0, ModalOverlay.openCount(), "the dialog is closed");
+        assertEquals(auth.account(), accounts.stored, "the account in force is the saved one");
+        assertTrue(view.messageText().startsWith("Password changed"), view.messageText());
+        auth.logout();
+        assertEquals(AdminAuthenticator.LoginResult.FAILED, auth.login("admin", PASSWORD.toCharArray()));
+        assertEquals(AdminAuthenticator.LoginResult.SUCCESS, auth.login("admin", "Changed789".toCharArray()));
+    }
+
+    @Test
+    @DisplayName("FR-55, NFR-16: a mismatch, a wrong current password or a weak password is explained and saves nothing")
+    void refusedPasswordChanges() throws Exception {
+        login();
+        AdminAccount before = auth.account();
+        String[][] cases = {
+            {PASSWORD, "Changed789", "Changed780", QuestionManagementController.PASSWORDS_DIFFER},
+            {"Wrong1234", "Changed789", "Changed789", AdminAuthenticator.WRONG_CURRENT_PASSWORD},
+            {PASSWORD, "short1", "short1", Model.PasswordPolicy.TOO_SHORT},
+        };
+        onEdt(() -> {
+            controller.show();
+            click("questions.changePassword");
+            View.ChangePasswordDialog dialog = passwordDialog();
+            for (String[] c : cases) {
+                dialog.type(c[0], c[1], c[2]);
+                dialog.saveButton().doClick();
+                assertEquals(c[3], dialog.problemText());
+                assertEquals(1, ModalOverlay.openCount(), "the dialog stays open");
+            }
+        });
+        assertNull(accounts.stored, "nothing was saved");
+        assertEquals(before, auth.account());
+    }
+
+    @Test
+    @DisplayName("FR-55, NFR-11: if the new password cannot be saved, the old one stays in force and this is said")
+    void aFailedSaveKeepsTheOldPassword() throws Exception {
+        login();
+        AdminAccount before = auth.account();
+        accounts.failNext = true;
+        onEdt(() -> {
+            controller.show();
+            controller.changePassword();
+            View.ChangePasswordDialog dialog = passwordDialog();
+            dialog.type(PASSWORD, "Changed789", "Changed789");
+            dialog.saveButton().doClick();
+            assertTrue(dialog.problemText().contains("old one is still in force"), dialog.problemText());
+        });
+        assertEquals(before, auth.account());
+        auth.logout();
+        assertEquals(AdminAuthenticator.LoginResult.SUCCESS, auth.login("admin", PASSWORD.toCharArray()));
+    }
+
+    private static View.ChangePasswordDialog passwordDialog() {
+        assertNotNull(ModalOverlay.top(), "a dialog is open");
+        return assertInstanceOf(View.ChangePasswordDialog.class, ModalOverlay.top().card());
     }
 
     // --- helpers -----------------------------------------------------------------------------------------

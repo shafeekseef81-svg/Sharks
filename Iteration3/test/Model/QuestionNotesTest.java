@@ -47,7 +47,7 @@ class QuestionNotesTest {
         assertNull(QuestionValidator.explanationError(null));
         assertNull(QuestionValidator.explanationError(""));
         assertNull(QuestionValidator.explanationError("x".repeat(QuestionValidator.MAX_EXPLANATION)));
-        assertEquals("The explanation is 301 characters long; at most 300 are allowed.",
+        assertEquals("Explanation too long: 301 characters, at most 300.",
                 QuestionValidator.explanationError("x".repeat(QuestionValidator.MAX_EXPLANATION + 1)));
         assertNull(QuestionValidator.explanationError("  " + "x".repeat(300) + "  "), "it is measured trimmed");
     }

@@ -190,11 +190,16 @@ public class QuestionFormDialog extends CustomPanel {
         body.add(left(notesRow()));
         add(body, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        // The buttons have a fixed place at the right; the hint takes the rest of the row. In a FlowLayout a long
+        // hint wrapped Save onto a hidden second line, so the form could not be saved (found at 1006x593).
+        JPanel footer = new JPanel(new BorderLayout(10, 0));
         footer.setOpaque(false);
         footer.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
         hint.setName("form.hint");
-        footer.add(hint);
+        hint.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        footer.add(hint, BorderLayout.CENTER);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        buttons.setOpaque(false);
         CustomButton cancel = new CustomButton("Cancel", CustomButton.Variant.SECONDARY);
         cancel.setName("form.cancel");
         cancel.addActionListener(e -> onCancel.run());
@@ -202,8 +207,9 @@ public class QuestionFormDialog extends CustomPanel {
                 Icons.get(Icons.Type.CHECK, 18, Color.WHITE), CustomButton.Variant.PRIMARY);
         save.setName("form.save");
         save.addActionListener(e -> onSave.accept(data()));
-        footer.add(cancel);
-        footer.add(save);
+        buttons.add(cancel);
+        buttons.add(save);
+        footer.add(buttons, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
 
         if (existing != null) {
@@ -303,6 +309,7 @@ public class QuestionFormDialog extends CustomPanel {
     /** Shows the explanation's problem, or hides it (bonus B3). */
     public void showExplanationError(String message) {
         hint.setText(message == null ? HINT : message + "   ");
+        hint.setToolTipText(message);                  // the whole message, if the row cuts it short
         hint.setForeground(message == null ? Theme.TEXT_MUTED : Theme.DANGER);
         explanation.setError(message != null);
         revalidate();

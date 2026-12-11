@@ -1,6 +1,9 @@
 package Controller;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -12,6 +15,7 @@ import Model.GameClock;
 import Model.GameEvent;
 import Model.GameModel;
 import Model.GameSettings;
+import Model.HistoryStore;
 import Model.Move;
 import Model.MoveResult;
 import Model.Piece;
@@ -24,6 +28,7 @@ import View.QuestionDialog;
 import View.SurpriseDialog;
 import View.components.Animations;
 import View.components.BoardComponent;
+import View.components.Icons;
 import View.components.ModalOverlay;
 import View.components.Theme;
 
@@ -54,6 +59,8 @@ public final class GameController {
     private String skipNews = "";
     /** Increases with every new game, so delayed actions of an old game do nothing. */
     private int generation;
+    /** Where completed games are saved (T3-02); tests replace it with a temporary file. */
+    private HistoryStore history = HistoryStore.getInstance();
 
     /** @param nav the navigation controller (screens and dialogs) */
     public GameController(NavigationController nav) {
@@ -339,9 +346,39 @@ public final class GameController {
         view.refresh();
     }
 
+    /**
+     * Game over: saves the game to the history (FR-48, FR-63), then shows the results (FR-47). It runs only after
+     * the last move of a finished game; leaving a game early never gets here, so unfinished games are not saved.
+     * If the save fails, the results still appear, followed by a warning (NFR-11).
+     */
     private void finishGame() {
         stop();
-        nav.showResults(model.ranking(), model.difficulty(), GameClock.format(model.clock().elapsedMillis()));
+        if (!model.isGameOver()) {
+            return;
+        }
+        String duration = GameClock.format(model.clock().elapsedMillis());
+        String failure = saveToHistory(duration);
+        nav.showResults(model.ranking(), model.difficulty(), duration);
+        if (failure != null) {
+            nav.info("Game History", "The game could not be saved to the game history (" + failure + ").",
+                    Icons.Type.WARNING);
+        }
+    }
+
+    /** @return {@code null} when the game was saved, otherwise the reason it was not */
+    private String saveToHistory(String duration) {
+        List<String> names = model.ranking().stream().map(Player::name).toList();
+        try {
+            history.save(model.difficulty(), LocalDateTime.now(), names, duration);
+            return null;
+        } catch (IOException | RuntimeException e) {
+            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        }
+    }
+
+    /** Tests only: saves completed games to another history file. */
+    void useHistory(HistoryStore store) {
+        history = store;
     }
 
     private void later(int delayMs, Runnable action) {

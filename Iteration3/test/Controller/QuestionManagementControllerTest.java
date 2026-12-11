@@ -142,13 +142,13 @@ class QuestionManagementControllerTest {
             form.saveButton().doClick();
         });
         Question saved = last();
-        assertEquals("Q-037", saved.id());
+        assertEquals("Q-040", saved.id());
         assertEquals(Difficulty.MEDIUM, saved.level());
         assertEquals("Adaptive", saved.correctAnswer());
         assertEquals(0, ModalOverlay.openCount(), "the form is closed");
         assertEquals(CourseQuestions.all().size() + 1, table().getRowCount());
-        assertEquals("Q-037", view.selectedQuestion().id(), "the new question is selected");
-        assertEquals("Question Q-037 added.", view.messageText());
+        assertEquals("Q-040", view.selectedQuestion().id(), "the new question is selected");
+        assertEquals("Question Q-040 added.", view.messageText());
     }
 
     @Test

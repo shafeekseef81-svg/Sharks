@@ -46,9 +46,22 @@ class H2QuestionRepositoryTest {
     }
 
     @Test
+    @DisplayName("T3-08: a database seeded by an older version keeps the administrator's deletions; new seed "
+            + "questions reach only new databases")
+    void anExistingDatabaseIsNotReseeded() {
+        List<Question> olderSeed = CourseQuestions.all().subList(0, 36);   // the bank before T3-08
+        new H2QuestionRepository(new SharksDatabase(folder), olderSeed).delete("Q-001");
+
+        List<Question> afterUpdate = repository().loadAll();                // started with the 39-question seed
+        assertEquals(35, afterUpdate.size(), "no question is added back or added");
+        assertTrue(afterUpdate.stream().noneMatch(q -> q.id().equals("Q-001")), "the deletion is kept");
+        assertTrue(afterUpdate.stream().noneMatch(q -> q.id().equals("Q-037")), "no migration of new questions");
+    }
+
+    @Test
     @DisplayName("FR-61: a saved question is still there after a restart, and the seed is not added a second time")
     void savedQuestionsSurviveARestart() {
-        Question added = new Question("Q-037", Difficulty.HARD, "Which maintenance type adapts software to a new "
+        Question added = new Question("Q-040", Difficulty.HARD, "Which maintenance type adapts software to a new "
                 + "environment?", 1, "Corrective", "Adaptive", "Perfective", "Preventive");
         repository().save(added);
 
@@ -114,7 +127,7 @@ class H2QuestionRepositoryTest {
     @DisplayName("T3-04: the next id follows the highest one, so a new question never takes an existing id")
     void nextIdFollowsTheHighest() {
         H2QuestionRepository repo = repository();
-        assertEquals("Q-037", repo.nextId());
+        assertEquals("Q-040", repo.nextId());
         repo.save(new Question("Q-050", Difficulty.EASY, "Text?", 0, "a", "b", "c", "d"));
         assertEquals("Q-051", repo.nextId());
     }
@@ -123,7 +136,7 @@ class H2QuestionRepositoryTest {
     @DisplayName("NFR-22, #138: Hebrew text and a folder with Hebrew letters and a space are kept exactly (UTF-8)")
     void hebrewTextAndFolder() throws IOException {
         Path hebrew = Files.createDirectories(folder.resolve("משחק שרקים"));
-        Question q = new Question("Q-037", Difficulty.EASY, "מהי בדיקת קופסה לבנה?", 0,
+        Question q = new Question("Q-040", Difficulty.EASY, "מהי בדיקת קופסה לבנה?", 0,
                 "בדיקה לפי הקוד", "בדיקה לפי הדרישות", "בדיקת ביצועים", "בדיקת קבלה");
         new H2QuestionRepository(new SharksDatabase(hebrew), CourseQuestions.all()).save(q);
 
@@ -145,7 +158,7 @@ class H2QuestionRepositoryTest {
     @Test
     @DisplayName("NFR-11, #138: a damaged file is moved aside (never deleted), a new one is seeded, and this is reported")
     void aDamagedFileIsMovedAsideAndReseeded() throws IOException {
-        repository().save(new Question("Q-037", Difficulty.EASY, "Lost?", 0, "a", "b", "c", "d"));
+        repository().save(new Question("Q-040", Difficulty.EASY, "Lost?", 0, "a", "b", "c", "d"));
         Path file = folder.resolve(SharksDatabase.FILE_NAME + ".mv.db");
         byte[] before = Files.readAllBytes(file);
         try (RandomAccessFile f = new RandomAccessFile(file.toFile(), "rw")) {
@@ -178,7 +191,7 @@ class H2QuestionRepositoryTest {
         H2QuestionRepository first = repository();
         first.loadAll();
         H2QuestionRepository second = repository();
-        second.save(new Question("Q-037", Difficulty.EASY, "Both?", 0, "a", "b", "c", "d"));
+        second.save(new Question("Q-040", Difficulty.EASY, "Both?", 0, "a", "b", "c", "d"));
         assertEquals(CourseQuestions.all().size() + 1, first.loadAll().size());
     }
 

@@ -58,6 +58,7 @@ public final class QuestionManagementController {
         this.onLeave = onLeave;
         view.setActions(this::add, this::edit, this::delete, this::logout);
         view.setChangePasswordAction(this::changePassword);
+        view.setCoverageAction(this::showCoverage);
     }
 
     /**
@@ -102,6 +103,23 @@ public final class QuestionManagementController {
         }
         overlay.close();
         view.showMessage("Password changed. Use the new password from now on.");
+    }
+
+    /** Bonus B3: shows the course coverage map of the questions as they are stored now. */
+    public void showCoverage() {
+        if (!sessionActive()) {
+            return;
+        }
+        Model.TopicCoverage coverage;
+        try {
+            coverage = Model.TopicCoverage.of(repository.loadAll());
+        } catch (DataStoreException e) {
+            view.showProblem("The questions could not be read, so the coverage cannot be shown.");
+            return;
+        }
+        ModalOverlay[] holder = new ModalOverlay[1];
+        holder[0] = ModalOverlay.show(host(), new View.CoverageDialog(coverage, () -> holder[0].close()));
+        holder[0].setOnEscape(holder[0]::close);
     }
 
     /** Shown when the new password and its repetition differ. */

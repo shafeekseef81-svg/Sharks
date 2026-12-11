@@ -239,6 +239,45 @@ class QuestionManagementControllerTest {
     }
 
     @Test
+    @DisplayName("B3: Coverage shows questions per topic and level, marks the gaps, and follows new questions")
+    void coverageShowsTheGaps() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.coverage");
+            View.CoverageDialog dialog = assertInstanceOf(View.CoverageDialog.class, ModalOverlay.top().card());
+            assertEquals("0", ((javax.swing.JLabel) find(dialog, "coverage.REVIEWS.EASY")).getText());
+            assertEquals("gap", find(dialog, "coverage.REVIEWS.EASY").getAccessibleContext()
+                    .getAccessibleDescription());
+            assertEquals("6", ((javax.swing.JLabel) find(dialog, "coverage.ARCHITECTURE.HARD")).getText());
+            assertEquals("4 gaps to fill with new questions.",
+                    ((javax.swing.JLabel) find(dialog, "coverage.summary")).getText());
+            dialog.closeButton().doClick();
+            assertEquals(0, ModalOverlay.openCount());
+
+            click("questions.add");                                   // a new Easy question on reviews
+            QuestionFormDialog form = form();
+            fill(form, "Who reads the code in a code review?", Difficulty.EASY, 1);
+            form.setTopic(Model.CourseTopic.REVIEWS);
+            form.saveButton().doClick();
+            click("questions.coverage");
+            View.CoverageDialog after = assertInstanceOf(View.CoverageDialog.class, ModalOverlay.top().card());
+            assertEquals("1", ((javax.swing.JLabel) find(after, "coverage.REVIEWS.EASY")).getText());
+            assertEquals("3 gaps to fill with new questions.",
+                    ((javax.swing.JLabel) find(after, "coverage.summary")).getText());
+        });
+    }
+
+    @Test
+    @DisplayName("B3: Coverage needs a session")
+    void coverageNeedsASession() throws Exception {
+        onEdt(() -> {
+            controller.showCoverage();
+            assertEquals(0, ModalOverlay.openCount());
+        });
+    }
+
+    @Test
     @DisplayName("FR-60: delete asks first; Cancel keeps the question and Delete removes it")
     void deleteAsksFirst() throws Exception {
         login();

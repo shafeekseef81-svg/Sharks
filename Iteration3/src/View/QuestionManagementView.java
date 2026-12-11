@@ -60,6 +60,8 @@ public class QuestionManagementView extends GradientBackground implements Screen
     private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OK);
     private Difficulty filter;
     private Runnable onChangePassword;
+    private Runnable onCoverage;
+    private final CustomButton coverage = new CustomButton("Coverage", CustomButton.Variant.LIGHT);
 
     public QuestionManagementView() {
         super(new BorderLayout(0, 14));
@@ -86,6 +88,15 @@ public class QuestionManagementView extends GradientBackground implements Screen
         actions.add(edit);
         actions.add(UiKit.hgap(10));
         actions.add(delete);
+        actions.add(UiKit.hgap(10));
+        coverage.setName("questions.coverage");
+        coverage.setToolTipText("Questions per course topic and level (Learning Loop)");
+        coverage.addActionListener(e -> {
+            if (onCoverage != null) {
+                onCoverage.run();
+            }
+        });
+        actions.add(coverage);
         actions.add(UiKit.hgap(16));
         message.setName("questions.message");
         actions.add(message);
@@ -160,6 +171,11 @@ public class QuestionManagementView extends GradientBackground implements Screen
                 }
             }
         });
+    }
+
+    /** Action of the Coverage button (bonus B3). */
+    public void setCoverageAction(Runnable action) {
+        onCoverage = action;
     }
 
     /** Action of the Change Password button (FR-55). */

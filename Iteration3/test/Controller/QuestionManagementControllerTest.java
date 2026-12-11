@@ -205,6 +205,32 @@ class QuestionManagementControllerTest {
     }
 
     @Test
+    @DisplayName("FR-34: the last question of a level cannot be deleted; the reason names the level")
+    void theLastOfALevelIsRefusedWithItsReason() throws Exception {
+        List<Question> start = new java.util.ArrayList<>(CourseQuestions.all().stream()
+                .filter(q -> q.level() != Difficulty.HARD).toList());
+        Question onlyHard = CourseQuestions.all().stream().filter(q -> q.level() == Difficulty.HARD).findFirst()
+                .orElseThrow();
+        start.add(onlyHard);
+        for (int i = 0; i < 10; i++) {
+            start.add(new Question(String.format("Q-%03d", 100 + i), Difficulty.EASY, "Extra " + i + "?", 0,
+                    "a", "b", "c", "d"));
+        }
+        repository = new InMemoryQuestionRepository(start);
+        onEdt(() -> controller = new QuestionManagementController(view, repository, auth, left::incrementAndGet));
+        login();
+        onEdt(() -> {
+            controller.show();
+            controller.delete(onlyHard);
+            ((ConfirmDialog) ModalOverlay.top().card()).confirmButton().doClick();
+            ConfirmDialog info = assertInstanceOf(ConfirmDialog.class, ModalOverlay.top().card());
+            assertNull(info.cancelButton());
+            assertTrue(visibleText(info, "last Hard question"));
+        });
+        assertTrue(repository.loadAll().contains(onlyHard), "still there");
+    }
+
+    @Test
     @DisplayName("NFR-11: if the question cannot be saved, the form stays open with the text and a message is shown")
     void aFailedSaveKeepsTheForm() throws Exception {
         login();

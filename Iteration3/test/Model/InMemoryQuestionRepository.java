@@ -39,6 +39,12 @@ public final class InMemoryQuestionRepository implements QuestionRepository {
         if (stored.size() <= QuestionBank.MINIMUM_QUESTIONS) {
             throw new IllegalStateException("at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain");
         }
+        Question target = stored.stream().filter(q -> q.id().equals(id)).findFirst().orElse(null);
+        if (target != null && stored.stream().filter(q -> q.level() == target.level()).count() <= 1) {
+            throw new IllegalStateException("Question " + id + " is the last " + target.level().label()
+                    + " question. Every level needs at least one; add another " + target.level().label()
+                    + " question first.");
+        }
         if (!stored.removeIf(q -> q.id().equals(id))) {
             throw new IllegalArgumentException("no question " + id);
         }

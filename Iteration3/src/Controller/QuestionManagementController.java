@@ -39,6 +39,9 @@ public final class QuestionManagementController {
     private final Runnable onLeave;
     private List<Question> questions = List.of();
 
+    private static final String MINIMUM_MESSAGE = "The game needs at least " + QuestionBank.MINIMUM_QUESTIONS
+            + " questions. Add a question first, then delete this one.";
+
     /**
      * @param onLeave goes back to the main menu, after a log out or once the session has ended
      */
@@ -79,7 +82,7 @@ public final class QuestionManagementController {
             return;
         }
         if (questions.size() <= QuestionBank.MINIMUM_QUESTIONS) {
-            refuseDelete();
+            refuseDelete(MINIMUM_MESSAGE);
             return;
         }
         ModalOverlay[] holder = new ModalOverlay[1];
@@ -143,7 +146,8 @@ public final class QuestionManagementController {
         try {
             repository.delete(question.id());
         } catch (IllegalStateException e) {
-            refuseDelete();
+            // The repository's own rules: the minimum of 30, or the last question of a level.
+            refuseDelete(e.getMessage());
             return;
         } catch (IllegalArgumentException e) {
             view.showProblem("Question " + question.id() + " was already deleted.");
@@ -157,11 +161,10 @@ public final class QuestionManagementController {
         view.showMessage("Question " + question.id() + " deleted.");
     }
 
-    private void refuseDelete() {
+    private void refuseDelete(String reason) {
         ModalOverlay[] holder = new ModalOverlay[1];
-        ConfirmDialog info = new ConfirmDialog("This question cannot be deleted",
-                "The game needs at least " + QuestionBank.MINIMUM_QUESTIONS + " questions. Add a question first, "
-                        + "then delete this one.", "OK", null, false, Icons.Type.INFO,
+        ConfirmDialog info = new ConfirmDialog("This question cannot be deleted", reason, "OK", null, false,
+                Icons.Type.INFO,
                 () -> holder[0].close(), () -> holder[0].close());
         holder[0] = ModalOverlay.show(host(), info);
         holder[0].setOnEscape(holder[0]::close);

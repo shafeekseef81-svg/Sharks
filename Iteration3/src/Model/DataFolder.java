@@ -27,13 +27,17 @@ public final class DataFolder {
 
     /**
      * @return the folder that holds the JAR; the class folder when the game runs from {@code build/classes};
-     *         the working directory only if the location cannot be read
+     *         the working directory only if the location cannot be read. During development the files are
+     *         therefore in {@code build/classes/data/}, which every {@code build.*} deletes; the JAR's
+     *         {@code data/} is kept.
      */
     public static Path programFolder() {
         try {
             Path location = Path.of(DataFolder.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             return (Files.isRegularFile(location) ? location.getParent() : location).toAbsolutePath();
-        } catch (URISyntaxException | SecurityException | NullPointerException e) {
+        } catch (URISyntaxException | IllegalArgumentException | java.nio.file.FileSystemNotFoundException
+                 | SecurityException | NullPointerException e) {
+            // A location that is not a file: URI (review of #156): fall back rather than stop the game.
             return Path.of("").toAbsolutePath();
         }
     }

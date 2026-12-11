@@ -101,7 +101,8 @@ class QuestionValidatorTest {
             QuestionValidator.Result r = check(q.text(), q.answers().toArray(String[]::new), q.correctIndex(),
                     q.level());
             assertTrue(r.isValid(), q.id() + ": " + r);
-            assertEquals(q, r.toQuestion(q.id()));
+            assertEquals(q.withNotes(null, ""), r.toQuestion(q.id()), "the form fields make the same question; "
+                    + "the notes (bonus B3) are checked on their own");
         }
     }
 }

@@ -72,6 +72,23 @@ public final class QuestionValidator {
                 level, trimmedText, trimmed, correct);
     }
 
+    /**
+     * The longest explanation (bonus B3). It is shown on the question card under the correct answer, so it
+     * stays short enough to read in a few seconds.
+     */
+    public static final int MAX_EXPLANATION = 300;
+
+    /**
+     * @param explanation the explanation as typed; null or blank means none, which is allowed
+     * @return null when it is acceptable, otherwise the message to show
+     */
+    public static String explanationError(String explanation) {
+        int length = explanation == null ? 0 : explanation.strip().length();
+        return length > MAX_EXPLANATION
+                ? "The explanation is " + length + " characters long; at most " + MAX_EXPLANATION + " are allowed."
+                : null;
+    }
+
     private static String textError(String text) {
         if (text.isEmpty()) {
             return "Enter the question.";

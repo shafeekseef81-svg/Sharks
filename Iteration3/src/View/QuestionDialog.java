@@ -283,6 +283,14 @@ public class QuestionDialog extends CustomPanel {
         correct.setName("question.correctAnswer");
         feedback.add(correct);
 
+        if (question.hasExplanation()) {                   // bonus B3: the Learning Loop explains the answer
+            feedback.add(UiKit.vgap(4));
+            JLabel why = UiKit.wrap("Why: " + question.explanation(), CARD_WIDTH - 60,
+                    Theme.font(Font.ITALIC, 13.5f), Theme.TEXT);
+            why.setName("question.explanation");
+            feedback.add(why);
+        }
+
         feedback.add(UiKit.vgap(4));
         int steps = judged.steps();
         JLabel movement = UiKit.wrap(movementText(steps), CARD_WIDTH - 60,

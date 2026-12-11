@@ -63,6 +63,7 @@ class QuestionManagementViewTest {
         onEdt(() -> {
             QuestionFormDialog form = new QuestionFormDialog(null, d -> { }, () -> { });
             form.showValidation(QuestionValidator.validate("", new String[4], -1, null));
+            form.showExplanationError(QuestionValidator.explanationError("x".repeat(301)));   // bonus B3
             int available = WINDOWS[0].height - 24;
             assertTrue(form.getPreferredSize().height <= available,
                     "form " + form.getPreferredSize().height + " px, window has " + available);

@@ -86,6 +86,37 @@ class QuestionDialogTest {
         }
     }
 
+    // ------------------------------------------------------------------ bonus B3: the "Why" explanation
+
+    private static QuestionDialog.Judge rule(Question q) {
+        return i -> new QuestionResult(q, i, q.isCorrect(i), q.isCorrect(i) ? q.steps() : -q.steps());
+    }
+
+    @Test
+    @DisplayName("B3: after any answer the card explains why the correct answer is correct; not before")
+    void theExplanationFollowsEveryAnswer() throws Exception {
+        Question q = new Question("Q-E", Difficulty.MEDIUM, "Why is regression testing performed?", 1,
+                "To test new hardware", "To check that changes did not break anything", "To measure users",
+                "To write requirements").withNotes(Model.CourseTopic.TESTING, "It re-runs old tests after a change.");
+        for (int chosen : new int[] {1, 0, QuestionResult.NO_ANSWER}) {
+            QuestionDialog dialog = build(q, rule(q), new ArrayList<>());
+            assertNull(find(dialog, "question.explanation"), "nothing is explained before the answer");
+            onEdt(() -> dialog.submit(chosen));
+            assertTrue(find(dialog, "question.explanation").isVisible(), "answer " + chosen);
+            assertTrue(text(dialog, "question.explanation").contains("Why: It re-runs old tests after a change."),
+                    text(dialog, "question.explanation"));
+        }
+    }
+
+    @Test
+    @DisplayName("B3: a question without an explanation shows the card exactly as before")
+    void noExplanationNoLine() throws Exception {
+        Question q = new Question("Q-N", Difficulty.EASY, "Plain?", 0, "a", "b", "c", "d");
+        QuestionDialog dialog = build(q, rule(q), new ArrayList<>());
+        onEdt(() -> dialog.submit(0));
+        assertNull(find(dialog, "question.explanation"));
+    }
+
     /** Builds a card on the event dispatch thread and lays it out, without a window. */
     private static QuestionDialog build(Question question, QuestionDialog.Judge judge,
                                         List<QuestionResult> continued) throws Exception {

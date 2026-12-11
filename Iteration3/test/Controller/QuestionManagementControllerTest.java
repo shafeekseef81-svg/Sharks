@@ -190,6 +190,55 @@ class QuestionManagementControllerTest {
     }
 
     @Test
+    @DisplayName("B3: a new question is saved with its topic and explanation")
+    void addsAQuestionWithNotes() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "Which maintenance keeps software working on a new system?", Difficulty.MEDIUM, 1);
+            form.setTopic(Model.CourseTopic.MAINTENANCE);
+            form.setExplanation("  Adaptive maintenance follows a change in the environment.  ");
+            form.saveButton().doClick();
+        });
+        Question saved = last();
+        assertEquals(Model.CourseTopic.MAINTENANCE, saved.topic());
+        assertEquals("Adaptive maintenance follows a change in the environment.", saved.explanation());
+    }
+
+    @Test
+    @DisplayName("B3: editing only the text keeps the question's topic and explanation")
+    void editingKeepsTheNotes() throws Exception {
+        login();
+        Question first = CourseQuestions.all().get(0);
+        onEdt(() -> {
+            controller.show();
+            controller.edit(first);
+            form().setQuestionText(first.text() + " (edited)");
+            form().saveButton().doClick();
+        });
+        Question edited = repository.loadAll().get(0);
+        assertEquals(first.topic(), edited.topic());
+        assertEquals(first.explanation(), edited.explanation());
+    }
+
+    @Test
+    @DisplayName("B3: the explanation field stops at 300 characters, so a saved explanation is never longer")
+    void theExplanationIsLimitedTo300Characters() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "A question with a long note?", Difficulty.EASY, 0);
+            form.setExplanation("x".repeat(Model.QuestionValidator.MAX_EXPLANATION + 50));
+            form.saveButton().doClick();
+        });
+        assertEquals(Model.QuestionValidator.MAX_EXPLANATION, last().explanation().length());
+    }
+
+    @Test
     @DisplayName("FR-60: delete asks first; Cancel keeps the question and Delete removes it")
     void deleteAsksFirst() throws Exception {
         login();

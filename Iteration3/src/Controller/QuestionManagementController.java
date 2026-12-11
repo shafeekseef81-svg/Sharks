@@ -175,12 +175,15 @@ public final class QuestionManagementController {
         QuestionValidator.Result check = QuestionValidator.validate(data.text(), data.answers(),
                 data.correctIndex(), data.level());
         form.showValidation(check);
-        if (!check.isValid()) {
+        String explanationProblem = QuestionValidator.explanationError(data.explanation());
+        form.showExplanationError(explanationProblem);
+        if (!check.isValid() || explanationProblem != null) {
             return;
         }
         Question saved;
         try {
-            saved = check.toQuestion(existing == null ? repository.nextId() : existing.id());
+            saved = check.toQuestion(existing == null ? repository.nextId() : existing.id())
+                    .withNotes(data.topic(), data.explanation());
             repository.save(saved);
         } catch (DataStoreException e) {
             view.showProblem("The question could not be saved. Your text is still in the form; try again.");

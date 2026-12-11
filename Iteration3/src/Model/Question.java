@@ -19,8 +19,12 @@ import java.util.Objects;
  * @param text        the question itself
  * @param answers     exactly four answers, all different and none blank
  * @param correctIndex the position of the correct answer in {@code answers}, 0 to 3
+ * @param topic       the course topic, or null when none is set (bonus B3)
+ * @param explanation why the correct answer is correct, shown after answering; empty when there is none
+ *                    (bonus B3)
  */
-public record Question(String id, Difficulty level, String text, List<String> answers, int correctIndex) {
+public record Question(String id, Difficulty level, String text, List<String> answers, int correctIndex,
+                       CourseTopic topic, String explanation) {
 
     /** A question always offers this many answers (FR-34). */
     public static final int ANSWER_COUNT = 4;
@@ -35,6 +39,7 @@ public record Question(String id, Difficulty level, String text, List<String> an
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(answers, "answers");
+        explanation = explanation == null ? "" : explanation.strip();
         if (id.isBlank()) {
             throw new IllegalArgumentException("A question needs an id");
         }
@@ -59,6 +64,11 @@ public record Question(String id, Difficulty level, String text, List<String> an
                     "Question " + id + ": the correct answer must be 0-" + (ANSWER_COUNT - 1)
                             + ", not " + correctIndex);
         }
+    }
+
+    /** A question without a topic or an explanation: the constructor every caller used before bonus B3. */
+    public Question(String id, Difficulty level, String text, List<String> answers, int correctIndex) {
+        this(id, level, text, answers, correctIndex, null, "");
     }
 
     /**
@@ -91,6 +101,20 @@ public record Question(String id, Difficulty level, String text, List<String> an
      */
     public boolean isCorrect(int index) {
         return index == correctIndex;
+    }
+
+    /**
+     * @param newTopic       the course topic, or null for none
+     * @param newExplanation the explanation, or null or blank for none
+     * @return this question with these notes instead of its own
+     */
+    public Question withNotes(CourseTopic newTopic, String newExplanation) {
+        return new Question(id, level, text, answers, correctIndex, newTopic, newExplanation);
+    }
+
+    /** @return whether there is an explanation to show after answering */
+    public boolean hasExplanation() {
+        return !explanation.isEmpty();
     }
 
     /** @return the number of steps a right or wrong answer moves a piece at this level: 1, 2 or 3 (FR-35) */

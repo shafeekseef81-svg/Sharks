@@ -78,6 +78,24 @@ class QuestionCardTextTest {
         assertTrue(cut.isEmpty(), "correct-answer line cut on the card: " + cut);
     }
 
+    @Test
+    @DisplayName("B3: after any answer, the explanation of every course question is shown in full")
+    void everyExplanationFits() throws Exception {
+        List<String> cut = new ArrayList<>();
+        onEdt(() -> {
+            for (Question q : bank.all()) {
+                QuestionDialog card = new QuestionDialog(q, "Rakan", i -> factories.get(q.level()).judge(q, i),
+                        r -> { });
+                card.submit(QuestionResult.NO_ANSWER);
+                layOutAsOverlay(card);
+                if (!fits(find(card, "question.explanation"))) {
+                    cut.add(q.id());
+                }
+            }
+        });
+        assertTrue(cut.isEmpty(), "explanation cut on the card: " + cut);
+    }
+
     /**
      * The answer buttons paint their label by hand. On {@code fb6d66b} the correct answer of Q-036 was 671 px wide
      * on a button with 462 px for text, so it ran past the right edge (found 29/11, assessed 01/12).

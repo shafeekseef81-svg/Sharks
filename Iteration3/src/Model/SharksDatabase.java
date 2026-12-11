@@ -1,5 +1,7 @@
 package Model;
 
+import java.util.List;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,6 +46,14 @@ public final class SharksDatabase {
             + "id VARCHAR PRIMARY KEY, level VARCHAR NOT NULL, text VARCHAR NOT NULL, "
             + "a VARCHAR NOT NULL, b VARCHAR NOT NULL, c VARCHAR NOT NULL, d VARCHAR NOT NULL, "
             + "correct INT NOT NULL)";
+    /**
+     * Bonus B3 (Learning Loop), added to databases made by earlier versions. Every step only adds, so the
+     * questions and the account an administrator saved are never changed or lost, and running it again does
+     * nothing.
+     */
+    private static final List<String> MIGRATION = List.of(
+            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS topic VARCHAR",
+            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation VARCHAR");
     /** FR-65: only the username, the salt and the hash; never the password. */
     private static final String SCHEMA_ADMIN = "CREATE TABLE IF NOT EXISTS admin("
             + "username VARCHAR PRIMARY KEY, salt VARBINARY NOT NULL, hash VARBINARY NOT NULL)";
@@ -106,6 +116,9 @@ public final class SharksDatabase {
         try (Statement s = c.createStatement()) {
             s.execute(SCHEMA_QUESTIONS);
             s.execute(SCHEMA_ADMIN);
+            for (String step : MIGRATION) {
+                s.execute(step);
+            }
         } catch (SQLException e) {
             c.close();
             throw e;

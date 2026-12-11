@@ -200,6 +200,109 @@ public final class CourseQuestions {
                 "During a formal software inspection, which participant is responsible for leading the "
                         + "inspection meeting and is trained in the inspection process?", 3,
                 "Author", "Reader", "Recorder", "Moderator"));
-        return list;
+        return withNotes(list);
+    }
+
+    /**
+     * Bonus B3 (Learning Loop): the course topic of every question and a short explanation of its correct
+     * answer, shown on the question card after answering. Drafted with AI assistance (Claude) and reviewed by
+     * Mohamed Zereny for course accuracy. The questions themselves are unchanged.
+     */
+    private static List<Question> withNotes(List<Question> questions) {
+        java.util.Map<String, Question> notes = new java.util.HashMap<>();
+        for (Question q : questions) {
+            notes.put(q.id(), q);
+        }
+        note(notes, "Q-001", CourseTopic.REQUIREMENTS,
+                "The SRS (Software Requirements Specification) states what the system must do (functional requirements) and how well it must do it (non-functional requirements).");
+        note(notes, "Q-002", CourseTopic.DEVELOPMENT_METHODS,
+                "The Product Owner maximizes the value of the product and orders the Product Backlog. The Scrum Master coaches the process; the Developers build the Increment.");
+        note(notes, "Q-003", CourseTopic.ARCHITECTURE,
+                "In MVC the Controller receives the user's input and asks the Model to change its state; the View only displays the Model.");
+        note(notes, "Q-004", CourseTopic.TESTING,
+                "A unit test automatically checks one small unit, such as a method or a class, in isolation. Tests by end users are acceptance tests; tests under heavy load are performance tests.");
+        note(notes, "Q-005", CourseTopic.ARCHITECTURE,
+                "A class diagram is a static view of the system: its classes, their attributes and operations, and relationships such as association, inheritance and composition.");
+        note(notes, "Q-006", CourseTopic.DEVELOPMENT_METHODS,
+                "The Scrum Guide limits a Sprint to one month or less; most teams choose one to four weeks to get regular feedback.");
+        note(notes, "Q-007", CourseTopic.REQUIREMENTS,
+                "A non-functional requirement says how well the system works: performance, usability, security. \"Within 5 seconds\" is a performance constraint; the other options are functions.");
+        note(notes, "Q-008", CourseTopic.TESTING,
+                "Quality Assurance is the planned set of activities, such as standards, reviews and testing, that gives confidence the product meets its requirements.");
+        note(notes, "Q-009", CourseTopic.TESTING,
+                "A defect, usually called a bug, is a flaw in the code or the design that can make the software fail. A patch is the fix, not the defect.");
+        note(notes, "Q-010", CourseTopic.REQUIREMENTS,
+                "A requirements document describes what the system should do and its constraints, not how the code is written.");
+        note(notes, "Q-011", CourseTopic.REQUIREMENTS,
+                "In a use case diagram, actors (stick figures) are the people or external systems that interact with the system; the use cases themselves are ovals.");
+        note(notes, "Q-012", CourseTopic.DEVELOPMENT_METHODS,
+                "Version control, for example Git, stores every change with its author and time, so a team can share code, review it and return to any earlier version.");
+        note(notes, "Q-013", CourseTopic.ARCHITECTURE,
+                "Singleton gives a class exactly one instance and one global point of access to it.");
+        note(notes, "Q-014", CourseTopic.TESTING,
+                "Black-box tests are derived from the specification - inputs and expected outputs - without looking at the code. White-box tests are derived from the structure of the code.");
+        note(notes, "Q-015", CourseTopic.DEVELOPMENT_METHODS,
+                "The Definition of Done is the shared checklist an item must meet, for example coded, reviewed and tested, before it counts as part of the Increment.");
+        note(notes, "Q-016", CourseTopic.ARCHITECTURE,
+                "A sequence diagram shows objects as lifelines and the messages between them in time order, from top to bottom.");
+        note(notes, "Q-017", CourseTopic.TESTING,
+                "Regression testing runs existing tests again after a change, to catch old functionality that the change broke.");
+        note(notes, "Q-018", CourseTopic.ARCHITECTURE,
+                "In Observer, a subject keeps a list of observers and notifies them automatically when its state changes, as Swing listeners are notified of events.");
+        note(notes, "Q-019", CourseTopic.TESTING,
+                "There are three classes: below the range (0 characters), inside it (1 to 12) and above it (13 or more) - one valid class and two invalid ones.");
+        note(notes, "Q-020", CourseTopic.DEVELOPMENT_METHODS,
+                "The Daily Scrum is a short daily event where the Developers inspect progress toward the Sprint Goal and adapt the plan for the next day. It is not a meeting to find who is to blame.");
+        note(notes, "Q-021", CourseTopic.REQUIREMENTS,
+                "IEEE 830 lists the qualities of a good requirement, among them unambiguous, complete, consistent and verifiable. Verifiable means a test or an inspection can check that the system meets it.");
+        note(notes, "Q-022", CourseTopic.TESTING,
+                "Code coverage is the percentage of the code - statements or branches - that the tests execute. Cyclomatic complexity counts paths; velocity measures the work a team completes.");
+        note(notes, "Q-023", CourseTopic.MAINTENANCE,
+                "Technical debt is the future rework caused by choosing a quick solution now instead of a better one. Like money owed, it grows until it is repaid, for example by refactoring.");
+        note(notes, "Q-024", CourseTopic.DEVELOPMENT_METHODS,
+                "In the Sprint Retrospective the team inspects how it worked - people, process and tools - and plans improvements. The Sprint Review inspects the product instead.");
+        note(notes, "Q-025", CourseTopic.TESTING,
+                "Boundary value analysis tests on and just outside each boundary: 0 and 13 are invalid, 1 and 12 are the valid edges. Off-by-one errors hide there.");
+        note(notes, "Q-026", CourseTopic.ARCHITECTURE,
+                "Strategy puts each algorithm in its own class behind one interface, so the client can switch algorithms at runtime. Template Method fixes the steps in a superclass instead.");
+        note(notes, "Q-027", CourseTopic.TESTING,
+                "Cyclomatic complexity is the number of decisions plus one. A single if-else is one decision, so there are 2 independent paths: the true branch and the false branch.");
+        note(notes, "Q-028", CourseTopic.ARCHITECTURE,
+                "The Single Responsibility Principle, the S of SOLID: a class should have one job, so only one kind of change in the requirements should make it change.");
+        note(notes, "Q-029", CourseTopic.TESTING,
+                "Mutation testing makes small changes (mutants) in the code and checks whether the tests fail. Mutants that survive reveal weak tests, so it measures the quality of the test suite.");
+        note(notes, "Q-030", CourseTopic.ARCHITECTURE,
+                "In the State pattern an object delegates its behaviour to a state object. When its internal state changes it switches to another state object, so its behaviour changes.");
+        note(notes, "Q-031", CourseTopic.ARCHITECTURE,
+                "Composition (filled diamond) is a strong whole-part relation: the parts live and die with the whole. In aggregation (empty diamond) the parts can exist on their own.");
+        note(notes, "Q-032", CourseTopic.DEVELOPMENT_METHODS,
+                "The Scrum Guide defines three artifacts: the Product Backlog, the Sprint Backlog and the Increment. A burndown chart is a common practice, not a Scrum artifact.");
+        note(notes, "Q-033", CourseTopic.TESTING,
+                "Acceptance testing checks the system against the customer's needs and acceptance criteria, usually together with the customer, before delivery.");
+        note(notes, "Q-034", CourseTopic.ARCHITECTURE,
+                "A salt is a random value added to each password before hashing, so equal passwords get different hashes and precomputed rainbow tables become useless.");
+        note(notes, "Q-035", CourseTopic.ARCHITECTURE,
+                "In Factory Method the superclass declares the creation method and its subclasses override it to decide which class to create - like this game's Easy, Medium and Hard question factories.");
+        note(notes, "Q-036", CourseTopic.TESTING,
+                "Verification checks that the product matches its specification (built right); validation checks that it meets the users' real needs (the right product).");
+        note(notes, "Q-037", CourseTopic.MAINTENANCE,
+                "Corrective maintenance fixes defects found after release. Adaptive maintenance adapts to a new environment, perfective maintenance improves or extends the system, and preventive maintenance reduces future problems.");
+        note(notes, "Q-038", CourseTopic.MAINTENANCE,
+                "Regression testing runs earlier tests again after a modification, to show that what worked before still works. Acceptance testing checks the customer's needs instead.");
+        note(notes, "Q-039", CourseTopic.REVIEWS,
+                "In a formal inspection the moderator, trained in the process, plans and leads the meeting. The reader presents the material, the recorder logs the defects and the author fixes them.");
+        List<Question> noted = new ArrayList<>();
+        for (Question q : questions) {
+            noted.add(notes.get(q.id()));
+        }
+        return noted;
+    }
+
+    private static void note(java.util.Map<String, Question> notes, String id, CourseTopic topic, String why) {
+        Question q = notes.get(id);
+        if (q == null) {
+            throw new IllegalStateException("No course question " + id);
+        }
+        notes.put(id, q.withNotes(topic, why));
     }
 }

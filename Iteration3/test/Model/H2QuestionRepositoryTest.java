@@ -92,6 +92,25 @@ class H2QuestionRepositoryTest {
     }
 
     @Test
+    @DisplayName("FR-34, FR-60: the last question of a level cannot be deleted, or a game of that level could not start")
+    void theLastQuestionOfALevelStays() {
+        List<Question> seed = new ArrayList<>(CourseQuestions.all());
+        for (int i = 0; i < 20; i++) {
+            seed.add(new Question(String.format("Q-%03d", 100 + i), Difficulty.EASY, "Extra " + i + "?", 0,
+                    "a", "b", "c", "d"));
+        }
+        H2QuestionRepository repo = new H2QuestionRepository(new SharksDatabase(folder), seed);
+        List<Question> hard = repo.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).toList();
+        for (int i = 0; i < hard.size() - 1; i++) {
+            repo.delete(hard.get(i).id());
+        }
+        String last = hard.get(hard.size() - 1).id();
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> repo.delete(last));
+        assertTrue(refused.getMessage().contains("last Hard question"), refused.getMessage());
+        assertTrue(repo.loadAll().stream().anyMatch(q -> q.id().equals(last)), "it is still there");
+    }
+
+    @Test
     @DisplayName("T3-04: the next id follows the highest one, so a new question never takes an existing id")
     void nextIdFollowsTheHighest() {
         H2QuestionRepository repo = repository();

@@ -73,6 +73,7 @@ public final class H2QuestionRepository implements QuestionRepository {
                     throw new IllegalStateException("A question cannot be deleted: the game needs at least "
                             + QuestionBank.MINIMUM_QUESTIONS + " questions.");
                 }
+                refuseTheLastOfItsLevel(c, id);
                 int deleted;
                 try (PreparedStatement p = c.prepareStatement("DELETE FROM questions WHERE id = ?")) {
                     p.setString(1, id);
@@ -88,6 +89,24 @@ public final class H2QuestionRepository implements QuestionRepository {
             }
         } catch (SQLException e) {
             throw new DataStoreException("Question " + id + " could not be deleted", e);
+        }
+    }
+
+    /**
+     * FR-34: every level keeps at least one question, or a game of that level could not ask one and would not
+     * start.
+     */
+    private static void refuseTheLastOfItsLevel(Connection c, String id) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT level, (SELECT COUNT(*) FROM questions q "
+                + "WHERE q.level = questions.level) FROM questions WHERE id = ?")) {
+            p.setString(1, id);
+            try (ResultSet r = p.executeQuery()) {
+                if (r.next() && r.getInt(2) <= 1) {
+                    String level = Difficulty.valueOf(r.getString(1)).label();
+                    throw new IllegalStateException("Question " + id + " is the last " + level + " question. Every "
+                            + "level needs at least one; add another " + level + " question first.");
+                }
+            }
         }
     }
 

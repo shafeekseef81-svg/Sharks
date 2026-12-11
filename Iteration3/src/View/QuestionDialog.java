@@ -1,5 +1,12 @@
 package View;
 
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Random;
+import javax.swing.AbstractAction;
+import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -92,7 +99,10 @@ public class QuestionDialog extends CustomPanel {
     private final Question question;
     private final Judge judge;
     private final Consumer<QuestionResult> onContinue;
+    /** Indexed by the stored answer index, not by where the answer is shown. */
     private final List<CustomButton> answers = new ArrayList<>();
+    /** Bonus B4: {@code order[p]} is the stored answer shown at position p. */
+    private final int[] order;
     private final JPanel feedback = new JPanel();
     private final CustomButton continueButton = new CustomButton("Continue", CustomButton.Variant.PRIMARY);
     private final CustomButton noAnswerButton = new CustomButton("No Answer", CustomButton.Variant.SECONDARY);
@@ -108,7 +118,21 @@ public class QuestionDialog extends CustomPanel {
      */
     public QuestionDialog(Question question, String playerName, Judge judge,
                           Consumer<QuestionResult> onContinue) {
+        this(question, playerName, judge, onContinue, randomOrder(new Random()));
+    }
+
+    /**
+     * Bonus B4: a card that shows the answers in {@code order}. Position {@code p} shows stored answer
+     * {@code order[p]} with the letter {@code 'A' + p}; choosing it submits the stored index {@code order[p]}, so
+     * the Model, the History and the statistics see exactly what they saw before. Tests pass a fixed order.
+     *
+     * @param order a permutation of 0..3
+     * @throws IllegalArgumentException if {@code order} is not a permutation of 0..3
+     */
+    QuestionDialog(Question question, String playerName, Judge judge, Consumer<QuestionResult> onContinue,
+                   int[] order) {
         super(new BorderLayout(0, 16), Style.CARD);
+        this.order = checkedOrder(order);
         this.question = Objects.requireNonNull(question, "question");
         this.judge = Objects.requireNonNull(judge, "judge");
         this.onContinue = Objects.requireNonNull(onContinue, "onContinue");
@@ -163,10 +187,16 @@ public class QuestionDialog extends CustomPanel {
 
         JPanel grid = new JPanel(new GridLayout(Question.ANSWER_COUNT, 1, 0, 8));
         grid.setOpaque(false);
+        grid.setName("question.answers");
+        CustomButton[] shown = new CustomButton[Question.ANSWER_COUNT];
         for (int i = 0; i < Question.ANSWER_COUNT; i++) {
             final int index = i;
-            CustomButton button = new CustomButton((char) ('A' + i) + ".  " + question.answer(i),
+            int position = positionOf(i);
+            // B4: the letter belongs to the position, the name and the submitted index to the stored answer.
+            CustomButton button = new CustomButton((char) ('A' + position) + ".  " + question.answer(i),
                     CustomButton.Variant.SECONDARY);
+            button.getAccessibleContext().setAccessibleName("Answer " + (char) ('A' + position) + ": "
+                    + question.answer(i));
             button.setName(ANSWER_NAME + i);
             button.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
             // An answer wider than the card breaks into lines, like the question text above it (FR-34). Without
@@ -175,8 +205,12 @@ public class QuestionDialog extends CustomPanel {
             button.setWrapWidth(CARD_WIDTH - 60 - padding.left - padding.right);
             button.addActionListener(e -> submit(index));
             answers.add(button);
+            shown[position] = button;
+        }
+        for (CustomButton button : shown) {
             grid.add(button);
         }
+        bindAnswerKeys();
         // Every row of the column is left-aligned like the question text: in a BoxLayout, a centred row next to a
         // left-aligned one shifts the text right and cuts its lines off (the card has a fixed width).
         grid.setAlignmentX(LEFT_ALIGNMENT);
@@ -302,6 +336,72 @@ public class QuestionDialog extends CustomPanel {
     }
 
     /** @return the result of the question, or null while it has not been answered */
+    /**
+     * Bonus B4: A-D and 1-4 (also on the number pad) choose the answer shown at that position. The keys are
+     * bound on this card for {@code WHEN_ANCESTOR_OF_FOCUSED_COMPONENT}, so they act only while the focus is
+     * inside the card - never in another dialog or window - and they go through {@link #submit}, which accepts
+     * only the first answer. Enter stays unbound (D3).
+     */
+    private void bindAnswerKeys() {
+        int[][] keys = {
+                {KeyEvent.VK_A, KeyEvent.VK_1, KeyEvent.VK_NUMPAD1},
+                {KeyEvent.VK_B, KeyEvent.VK_2, KeyEvent.VK_NUMPAD2},
+                {KeyEvent.VK_C, KeyEvent.VK_3, KeyEvent.VK_NUMPAD3},
+                {KeyEvent.VK_D, KeyEvent.VK_4, KeyEvent.VK_NUMPAD4}};
+        for (int position = 0; position < keys.length; position++) {
+            final int stored = order[position];
+            String name = "answer.position." + position;
+            for (int key : keys[position]) {
+                getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(key, 0), name);
+            }
+            getActionMap().put(name, new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (result == null && answers.get(stored).isEnabled()) {
+                        submit(stored);
+                    }
+                }
+            });
+        }
+    }
+
+    /** @return a uniformly random order of the four answers (bonus B4) */
+    static int[] randomOrder(Random random) {
+        List<Integer> list = new ArrayList<>(List.of(0, 1, 2, 3));
+        Collections.shuffle(list, random);
+        return list.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static int[] checkedOrder(int[] order) {
+        Objects.requireNonNull(order, "order");
+        int[] copy = order.clone();
+        boolean[] seen = new boolean[Question.ANSWER_COUNT];
+        if (copy.length != Question.ANSWER_COUNT) {
+            throw new IllegalArgumentException("An order needs " + Question.ANSWER_COUNT + " positions");
+        }
+        for (int stored : copy) {
+            if (stored < 0 || stored >= seen.length || seen[stored]) {
+                throw new IllegalArgumentException("Not a permutation of 0-3: " + Arrays.toString(copy));
+            }
+            seen[stored] = true;
+        }
+        return copy;
+    }
+
+    private int positionOf(int stored) {
+        for (int p = 0; p < order.length; p++) {
+            if (order[p] == stored) {
+                return p;
+            }
+        }
+        throw new IllegalStateException();
+    }
+
+    /** @return the stored answer shown at each position, A to D (bonus B4) */
+    int[] displayOrder() {
+        return order.clone();
+    }
+
     public QuestionResult result() {
         return result;
     }

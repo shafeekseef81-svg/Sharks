@@ -25,7 +25,7 @@ class QuestionManagementViewTest {
 
     private static final Dimension[] WINDOWS = {new Dimension(1264, 681), new Dimension(1006, 593)};
     private static final String[] CONTROLS = {"questions.add", "questions.edit", "questions.delete",
-        "questions.logout", "questions.changePassword", "questions.filter.all", "questions.filter.easy", "questions.filter.medium",
+        "questions.logout", "questions.changePassword", "questions.coverage", "questions.filter.all", "questions.filter.easy", "questions.filter.medium",
         "questions.filter.hard", "questions.table"};
 
     @Test
@@ -63,6 +63,7 @@ class QuestionManagementViewTest {
         onEdt(() -> {
             QuestionFormDialog form = new QuestionFormDialog(null, d -> { }, () -> { });
             form.showValidation(QuestionValidator.validate("", new String[4], -1, null));
+            form.showExplanationError(QuestionValidator.explanationError("x".repeat(301)));   // bonus B3
             int available = WINDOWS[0].height - 24;
             assertTrue(form.getPreferredSize().height <= available,
                     "form " + form.getPreferredSize().height + " px, window has " + available);

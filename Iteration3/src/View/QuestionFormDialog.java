@@ -28,6 +28,7 @@ import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JComboBox;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
@@ -39,6 +40,7 @@ import View.components.StyledTextField;
 import View.components.Theme;
 import View.components.ToggleChip;
 import View.components.UiKit;
+import Model.CourseTopic;
 import Model.Difficulty;
 import Model.Question;
 import Model.QuestionValidator;
@@ -51,9 +53,23 @@ import Model.QuestionValidator;
  */
 public class QuestionFormDialog extends CustomPanel {
 
-    /** Values entered in the form. */
-    public record FormData(String text, String[] answers, int correctIndex, Difficulty level) {
+    /**
+     * Values entered in the form.
+     *
+     * @param topic       the chosen course topic, or null (bonus B3)
+     * @param explanation the "why" text as typed (bonus B3)
+     */
+    public record FormData(String text, String[] answers, int correctIndex, Difficulty level, CourseTopic topic,
+                           String explanation) {
+
+        /** Values without notes, as the form gave them before bonus B3. */
+        public FormData(String text, String[] answers, int correctIndex, Difficulty level) {
+            this(text, answers, correctIndex, level, null, "");
+        }
     }
+
+    /** The first entry of the topic menu: no topic. */
+    static final String NO_TOPIC = "No topic";
 
     private static final int CARD_WIDTH = 680;
     /** Height of the question box: three lines of text and its padding. */
@@ -68,13 +84,18 @@ public class QuestionFormDialog extends CustomPanel {
     private final JLabel levelError = error();
     private final JLabel textError = error();
     private final JLabel correctError = error();
+    private final JComboBox<Object> topic = new JComboBox<>();
+    private final StyledTextField explanation = new StyledTextField("Why is this answer correct? (optional)", null);
+    /** The footer hint; it shows the explanation's problem in red instead, so the form never grows (NFR-23). */
+    private final JLabel hint = UiKit.label(HINT, Theme.font(Font.PLAIN, 13f), Theme.TEXT_MUTED);
+    private static final String HINT = "Topic and explanation are optional.   ";
     private final CustomButton save;
     private Difficulty level;
     private int correct = -1;
 
     public QuestionFormDialog(Question existing, Consumer<FormData> onSave, Runnable onCancel) {
         super(new BorderLayout(), Style.CARD);
-        setPadding(22, 26, 20, 26);
+        setPadding(18, 26, 16, 26);
         setName("dialog.questionForm");
 
         JPanel head = new JPanel(new BorderLayout(12, 0));
@@ -109,7 +130,7 @@ public class QuestionFormDialog extends CustomPanel {
         levelError.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         levelError.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         body.add(left(levelError));
-        body.add(UiKit.vgap(10));
+        body.add(UiKit.vgap(8));
 
         body.add(left(label("Question")));
         body.add(UiKit.vgap(5));
@@ -122,7 +143,7 @@ public class QuestionFormDialog extends CustomPanel {
         textBox = new RoundedArea(text);
         body.add(left(textBox));
         body.add(left(textError));
-        body.add(UiKit.vgap(10));
+        body.add(UiKit.vgap(8));
 
         JPanel answersHead = new JPanel(new BorderLayout(12, 0));
         answersHead.setOpaque(false);
@@ -162,15 +183,23 @@ public class QuestionFormDialog extends CustomPanel {
             err.setBorder(BorderFactory.createEmptyBorder(2, 74, 0, 0));
             answerErrors.add(err);
             body.add(left(err));
-            body.add(UiKit.vgap(6));
+            body.add(UiKit.vgap(4));
         }
         body.add(left(correctError));
+        body.add(UiKit.vgap(6));
+        body.add(left(notesRow()));
         add(body, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        // The buttons have a fixed place at the right; the hint takes the rest of the row. In a FlowLayout a long
+        // hint wrapped Save onto a hidden second line, so the form could not be saved (found at 1006x593).
+        JPanel footer = new JPanel(new BorderLayout(10, 0));
         footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-        footer.add(UiKit.label("All fields are required.   ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_MUTED));
+        footer.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        hint.setName("form.hint");
+        hint.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        footer.add(hint, BorderLayout.CENTER);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        buttons.setOpaque(false);
         CustomButton cancel = new CustomButton("Cancel", CustomButton.Variant.SECONDARY);
         cancel.setName("form.cancel");
         cancel.addActionListener(e -> onCancel.run());
@@ -178,8 +207,9 @@ public class QuestionFormDialog extends CustomPanel {
                 Icons.get(Icons.Type.CHECK, 18, Color.WHITE), CustomButton.Variant.PRIMARY);
         save.setName("form.save");
         save.addActionListener(e -> onSave.accept(data()));
-        footer.add(cancel);
-        footer.add(save);
+        buttons.add(cancel);
+        buttons.add(save);
+        footer.add(buttons, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
 
         if (existing != null) {
@@ -189,7 +219,39 @@ public class QuestionFormDialog extends CustomPanel {
                 answers.get(i).setText(existing.answer(i));
             }
             setCorrect(existing.correctIndex());
+            setTopic(existing.topic());
+            explanation.setText(existing.explanation());
+            explanation.setCaretPosition(0);                  // show the start of a long explanation
         }
+    }
+
+    /** Bonus B3: the course topic and the explanation shown after answering, in one row. */
+    private JPanel notesRow() {
+        topic.setName("form.topic");
+        topic.addItem(NO_TOPIC);
+        for (CourseTopic t : CourseTopic.values()) {
+            topic.addItem(t);
+        }
+        topic.setFont(Theme.font(Font.PLAIN, 14f));
+        topic.setBackground(Color.WHITE);
+        topic.setToolTipText("Course topic of the question (for the coverage map)");
+        topic.getAccessibleContext().setAccessibleName("Topic");
+        explanation.setName("form.explanation");
+        explanation.setMaxLength(QuestionValidator.MAX_EXPLANATION);
+        explanation.setToolTipText("Shown to the player under the correct answer");
+        JPanel row = new JPanel(new GridBagLayout());
+        row.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(0, 0, 0, 10);
+        JLabel notes = label("Learning notes");
+        notes.setLabelFor(explanation);
+        row.add(notes, c);
+        row.add(topic, c);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(0, 0, 0, 0);
+        row.add(explanation, c);
+        return row;
     }
 
     private static JLabel label(String s) {
@@ -224,7 +286,9 @@ public class QuestionFormDialog extends CustomPanel {
         for (int i = 0; i < 4; i++) {
             values[i] = answers.get(i).getText();
         }
-        return new FormData(text.getText(), values, correct, level);
+        Object chosen = topic.getSelectedItem();
+        return new FormData(text.getText(), values, correct, level,
+                chosen instanceof CourseTopic t ? t : null, explanation.getText());
     }
 
     /** Shows the validation result next to the fields. */
@@ -238,6 +302,16 @@ public class QuestionFormDialog extends CustomPanel {
             answers.get(i).setError(e != null);
         }
         showError(correctError, v.correctError());
+        revalidate();
+        repaint();
+    }
+
+    /** Shows the explanation's problem, or hides it (bonus B3). */
+    public void showExplanationError(String message) {
+        hint.setText(message == null ? HINT : message + "   ");
+        hint.setToolTipText(message);                  // the whole message, if the row cuts it short
+        hint.setForeground(message == null ? Theme.TEXT_MUTED : Theme.DANGER);
+        explanation.setError(message != null);
         revalidate();
         repaint();
     }
@@ -259,6 +333,14 @@ public class QuestionFormDialog extends CustomPanel {
     public void setCorrect(int i) {
         correct = i;
         dots.get(i).setSelected(true);
+    }
+
+    public void setTopic(CourseTopic t) {
+        topic.setSelectedItem(t == null ? NO_TOPIC : t);
+    }
+
+    public void setExplanation(String s) {
+        explanation.setText(s);
     }
 
     public CustomButton saveButton() {

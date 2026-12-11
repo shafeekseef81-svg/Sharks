@@ -190,6 +190,126 @@ class QuestionManagementControllerTest {
     }
 
     @Test
+    @DisplayName("B3: a new question is saved with its topic and explanation")
+    void addsAQuestionWithNotes() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "Which maintenance keeps software working on a new system?", Difficulty.MEDIUM, 1);
+            form.setTopic(Model.CourseTopic.MAINTENANCE);
+            form.setExplanation("  Adaptive maintenance follows a change in the environment.  ");
+            form.saveButton().doClick();
+        });
+        Question saved = last();
+        assertEquals(Model.CourseTopic.MAINTENANCE, saved.topic());
+        assertEquals("Adaptive maintenance follows a change in the environment.", saved.explanation());
+    }
+
+    @Test
+    @DisplayName("B3: editing only the text keeps the question's topic and explanation")
+    void editingKeepsTheNotes() throws Exception {
+        login();
+        Question first = CourseQuestions.all().get(0);
+        onEdt(() -> {
+            controller.show();
+            controller.edit(first);
+            form().setQuestionText(first.text() + " (edited)");
+            form().saveButton().doClick();
+        });
+        Question edited = repository.loadAll().get(0);
+        assertEquals(first.topic(), edited.topic());
+        assertEquals(first.explanation(), edited.explanation());
+    }
+
+    @Test
+    @DisplayName("B3: the explanation field stops at 300 characters, so a saved explanation is never longer")
+    void theExplanationIsLimitedTo300Characters() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "A question with a long note?", Difficulty.EASY, 0);
+            form.setExplanation("x".repeat(Model.QuestionValidator.MAX_EXPLANATION + 50));
+            form.saveButton().doClick();
+        });
+        assertEquals(Model.QuestionValidator.MAX_EXPLANATION, last().explanation().length());
+    }
+
+    @Test
+    @DisplayName("B3: Coverage shows questions per topic and level, marks the gaps, and follows new questions")
+    void coverageShowsTheGaps() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.coverage");
+            View.CoverageDialog dialog = assertInstanceOf(View.CoverageDialog.class, ModalOverlay.top().card());
+            assertEquals("0", ((javax.swing.JLabel) find(dialog, "coverage.REVIEWS.EASY")).getText());
+            assertEquals("gap", find(dialog, "coverage.REVIEWS.EASY").getAccessibleContext()
+                    .getAccessibleDescription());
+            assertEquals("6", ((javax.swing.JLabel) find(dialog, "coverage.ARCHITECTURE.HARD")).getText());
+            assertEquals("4 gaps to fill with new questions.",
+                    ((javax.swing.JLabel) find(dialog, "coverage.summary")).getText());
+            dialog.closeButton().doClick();
+            assertEquals(0, ModalOverlay.openCount());
+
+            click("questions.add");                                   // a new Easy question on reviews
+            QuestionFormDialog form = form();
+            fill(form, "Who reads the code in a code review?", Difficulty.EASY, 1);
+            form.setTopic(Model.CourseTopic.REVIEWS);
+            form.saveButton().doClick();
+            click("questions.coverage");
+            View.CoverageDialog after = assertInstanceOf(View.CoverageDialog.class, ModalOverlay.top().card());
+            assertEquals("1", ((javax.swing.JLabel) find(after, "coverage.REVIEWS.EASY")).getText());
+            assertEquals("3 gaps to fill with new questions.",
+                    ((javax.swing.JLabel) find(after, "coverage.summary")).getText());
+        });
+    }
+
+    @Test
+    @DisplayName("B3: Coverage needs a session")
+    void coverageNeedsASession() throws Exception {
+        onEdt(() -> {
+            controller.showCoverage();
+            assertEquals(0, ModalOverlay.openCount());
+        });
+    }
+
+    @Test
+    @DisplayName("B3: the table shows how often each question was answered correctly and marks review suggestions")
+    void statisticsAndSuggestionsAreShown() throws Exception {
+        login();
+        controller.useStatistics(qs -> java.util.Map.of("Q-001", new Model.AnswerStat(12, 2),
+                "Q-002", new Model.AnswerStat(4, 3)));
+        onEdt(() -> {
+            controller.show();
+            assertEquals("17% of 12  - review", table().getValueAt(0, 4), "Easy, 17% correct: a suggestion");
+            assertEquals("75% of 4", table().getValueAt(1, 4), "too few answers for a suggestion");
+            assertEquals("-", table().getValueAt(2, 4), "never answered");
+        });
+    }
+
+    @Test
+    @DisplayName("B3: without statistics, or when they cannot be read, the list works as before")
+    void statisticsAreOptional() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            assertEquals("-", table().getValueAt(0, 4));
+        });
+        controller.useStatistics(qs -> {
+            throw new Model.DataStoreException("simulated", new java.io.IOException("locked"));
+        });
+        onEdt(() -> {
+            controller.show();
+            assertEquals(CourseQuestions.all().size(), table().getRowCount());
+            assertEquals("-", table().getValueAt(0, 4));
+        });
+    }
+
+    @Test
     @DisplayName("FR-60: delete asks first; Cancel keeps the question and Delete removes it")
     void deleteAsksFirst() throws Exception {
         login();

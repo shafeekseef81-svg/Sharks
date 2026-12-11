@@ -40,6 +40,7 @@ public final class QuestionManagementController {
     private final AdminAuthenticator auth;
     private final AdminAccountStore accounts;
     private final Runnable onLeave;
+    private Model.AnswerStatistics statistics;
     private List<Question> questions = List.of();
 
     private static final String MINIMUM_MESSAGE = "The game needs at least " + QuestionBank.MINIMUM_QUESTIONS
@@ -58,6 +59,7 @@ public final class QuestionManagementController {
         this.onLeave = onLeave;
         view.setActions(this::add, this::edit, this::delete, this::logout);
         view.setChangePasswordAction(this::changePassword);
+        view.setCoverageAction(this::showCoverage);
     }
 
     /**
@@ -102,6 +104,23 @@ public final class QuestionManagementController {
         }
         overlay.close();
         view.showMessage("Password changed. Use the new password from now on.");
+    }
+
+    /** Bonus B3: shows the course coverage map of the questions as they are stored now. */
+    public void showCoverage() {
+        if (!sessionActive()) {
+            return;
+        }
+        Model.TopicCoverage coverage;
+        try {
+            coverage = Model.TopicCoverage.of(repository.loadAll());
+        } catch (DataStoreException e) {
+            view.showProblem("The questions could not be read, so the coverage cannot be shown.");
+            return;
+        }
+        ModalOverlay[] holder = new ModalOverlay[1];
+        holder[0] = ModalOverlay.show(host(), new View.CoverageDialog(coverage, () -> holder[0].close()));
+        holder[0].setOnEscape(holder[0]::close);
     }
 
     /** Shown when the new password and its repetition differ. */
@@ -175,12 +194,15 @@ public final class QuestionManagementController {
         QuestionValidator.Result check = QuestionValidator.validate(data.text(), data.answers(),
                 data.correctIndex(), data.level());
         form.showValidation(check);
-        if (!check.isValid()) {
+        String explanationProblem = QuestionValidator.explanationError(data.explanation());
+        form.showExplanationError(explanationProblem);
+        if (!check.isValid() || explanationProblem != null) {
             return;
         }
         Question saved;
         try {
-            saved = check.toQuestion(existing == null ? repository.nextId() : existing.id());
+            saved = check.toQuestion(existing == null ? repository.nextId() : existing.id())
+                    .withNotes(data.topic(), data.explanation());
             repository.save(saved);
         } catch (DataStoreException e) {
             view.showProblem("The question could not be saved. Your text is still in the form; try again.");
@@ -231,6 +253,22 @@ public final class QuestionManagementController {
             view.showProblem("The questions could not be read. The game uses its built-in questions meanwhile.");
         }
         view.showQuestions(questions);
+        if (statistics != null) {
+            try {
+                view.showStatistics(statistics.forQuestions(questions));
+            } catch (DataStoreException e) {
+                view.showStatistics(java.util.Map.of());           // the list still works without them
+            }
+        }
+    }
+
+    /**
+     * Bonus B3: shows how often each question was answered correctly, with review suggestions.
+     *
+     * @param source for example the answer statistics in the database; null shows none
+     */
+    public void useStatistics(Model.AnswerStatistics source) {
+        statistics = source;
     }
 
     /** @return whether the session is still on; if not, the screen is left */

@@ -16,7 +16,8 @@ import java.util.Objects;
  */
 public final class H2QuestionRepository implements QuestionRepository {
 
-    private static final String COLUMNS = "id, level, text, a, b, c, d, correct";
+    private static final String COLUMNS = "id, level, text, a, b, c, d, correct, topic, explanation";
+    private static final String VALUES = "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private final SharksDatabase db;
     private final List<Question> seed;
@@ -38,7 +39,8 @@ public final class H2QuestionRepository implements QuestionRepository {
             List<Question> all = new ArrayList<>();
             while (r.next()) {
                 all.add(new Question(r.getString("id"), Difficulty.valueOf(r.getString("level")), r.getString("text"),
-                        r.getInt("correct"), r.getString("a"), r.getString("b"), r.getString("c"), r.getString("d")));
+                        List.of(r.getString("a"), r.getString("b"), r.getString("c"), r.getString("d")),
+                        r.getInt("correct"), CourseTopic.fromName(r.getString("topic")), r.getString("explanation")));
             }
             return all;
         } catch (SQLException e) {
@@ -50,8 +52,7 @@ public final class H2QuestionRepository implements QuestionRepository {
     public void save(Question question) {
         Objects.requireNonNull(question, "question");
         try (Connection c = connect();
-             PreparedStatement p = c.prepareStatement("MERGE INTO questions (" + COLUMNS + ") KEY(id) "
-                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+             PreparedStatement p = c.prepareStatement("MERGE INTO questions (" + COLUMNS + ") KEY(id) " + VALUES)) {
             bind(p, question);
             p.executeUpdate();
         } catch (SQLException e) {
@@ -141,12 +142,12 @@ public final class H2QuestionRepository implements QuestionRepository {
         try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT COUNT(*) FROM questions")) {
             r.next();
             if (r.getInt(1) > 0) {
+                addSeedNotes(c);
                 return;
             }
         }
         c.setAutoCommit(false);
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO questions (" + COLUMNS + ") "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO questions (" + COLUMNS + ") " + VALUES)) {
             for (Question q : seed) {
                 bind(p, q);
                 p.addBatch();
@@ -169,5 +170,38 @@ public final class H2QuestionRepository implements QuestionRepository {
             p.setString(4 + i, q.answer(i));
         }
         p.setInt(8, q.correctIndex());
+        // Never NULL from this version: NULL marks a row written before bonus B3 (see addSeedNotes), so notes an
+        // administrator cleared on purpose are not filled in again.
+        p.setString(9, q.topic() == null ? "" : q.topic().name());
+        p.setString(10, q.explanation());
+    }
+
+    /**
+     * Bonus B3: a database seeded by an earlier version has questions without notes. A seed question that the
+     * administrator never changed, and that was written before this version (its notes are NULL), gets the
+     * seed's topic and explanation. A question that was edited, or saved by this version - even with its notes
+     * cleared - is left exactly as it is, and a deleted one is not added back.
+     */
+    private void addSeedNotes(Connection c) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("UPDATE questions SET topic = ?, explanation = ? "
+                + "WHERE id = ? AND level = ? AND text = ? AND a = ? AND b = ? AND c = ? AND d = ? AND correct = ? "
+                + "AND topic IS NULL AND explanation IS NULL")) {
+            for (Question q : seed) {
+                if (q.topic() == null && !q.hasExplanation()) {
+                    continue;
+                }
+                p.setString(1, q.topic() == null ? null : q.topic().name());
+                p.setString(2, q.hasExplanation() ? q.explanation() : null);
+                p.setString(3, q.id());
+                p.setString(4, q.level().name());
+                p.setString(5, q.text());
+                for (int i = 0; i < Question.ANSWER_COUNT; i++) {
+                    p.setString(6 + i, q.answer(i));
+                }
+                p.setInt(10, q.correctIndex());
+                p.addBatch();
+            }
+            p.executeBatch();
+        }
     }
 }

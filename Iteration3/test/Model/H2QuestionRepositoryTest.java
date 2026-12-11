@@ -11,6 +11,9 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -210,5 +213,69 @@ class H2QuestionRepositoryTest {
         assertArrayEquals(changed.salt(), reloaded.salt());
         AdminAuthenticator auth = new AdminAuthenticator(reloaded, new PasswordHasher(), () -> 0L);
         assertEquals(AdminAuthenticator.LoginResult.SUCCESS, auth.login("admin", "Changed123".toCharArray()));
+    }
+
+    // ------------------------------------------------------------------ bonus B3: notes and migration
+
+    @Test
+    @DisplayName("B3: a topic and an explanation are saved and read back; a new database has the seed's notes")
+    void notesSurviveARestart() {
+        assertEquals(CourseQuestions.all(), repository().loadAll(), "seeded with topics and explanations");
+        Question q = repository().loadAll().get(2).withNotes(CourseTopic.REVIEWS, "מוסבר בעברית, with English.");
+        repository().save(q);
+        assertEquals(q, byId(repository().loadAll(), q.id()));
+    }
+
+    @Test
+    @DisplayName("B3: notes the administrator cleared stay cleared after a restart")
+    void clearedNotesAreNotFilledInAgain() {
+        Question cleared = byId(repository().loadAll(), "Q-003").withNotes(null, "");
+        repository().save(cleared);
+        Question after = byId(repository().loadAll(), "Q-003");
+        assertEquals(null, after.topic());
+        assertFalse(after.hasExplanation());
+    }
+
+    @Test
+    @DisplayName("B3: a database made before the notes keeps every edit and deletion; only unchanged seed rows "
+            + "get the notes")
+    void anOlderDatabaseIsMigratedWithoutLosingAdminData() throws Exception {
+        SharksDatabase old = new SharksDatabase(folder);
+        try (Connection c = old.connect(); Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE questions DROP COLUMN topic");          // the T3-01 schema
+            s.execute("ALTER TABLE questions DROP COLUMN explanation");
+            try (PreparedStatement p = c.prepareStatement(
+                    "INSERT INTO questions (id, level, text, a, b, c, d, correct) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                for (Question q : CourseQuestions.all().subList(0, 36)) {  // the bank before T3-08
+                    if (q.id().equals("Q-001")) {
+                        continue;                                           // deleted by the administrator
+                    }
+                    String text = q.id().equals("Q-002") ? "Edited by the administrator?" : q.text();
+                    p.setString(1, q.id());
+                    p.setString(2, q.level().name());
+                    p.setString(3, text);
+                    for (int i = 0; i < 4; i++) {
+                        p.setString(4 + i, q.answer(i));
+                    }
+                    p.setInt(8, q.correctIndex());
+                    p.addBatch();
+                }
+                p.executeBatch();
+            }
+        }
+
+        List<Question> migrated = repository().loadAll();                 // a new start of this version
+        assertEquals(35, migrated.size(), "nothing added back, nothing added");
+        assertTrue(migrated.stream().noneMatch(q -> q.id().equals("Q-001")), "the deletion is kept");
+        Question edited = byId(migrated, "Q-002");
+        assertEquals("Edited by the administrator?", edited.text(), "the edit is kept");
+        assertEquals(null, edited.topic(), "an edited question gets no seed notes");
+        assertFalse(edited.hasExplanation());
+        assertEquals(byId(CourseQuestions.all(), "Q-003"), byId(migrated, "Q-003"), "an unchanged one gets them");
+        assertEquals(migrated, repository().loadAll(), "running the migration again changes nothing");
+    }
+
+    private static Question byId(List<Question> questions, String id) {
+        return questions.stream().filter(q -> q.id().equals(id)).findFirst().orElseThrow();
     }
 }

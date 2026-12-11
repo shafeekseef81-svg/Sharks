@@ -208,6 +208,65 @@ class QuestionManagementControllerTest {
     }
 
     @Test
+    @DisplayName("B5: a much longer correct answer shows a review suggestion, and the question still saves unchanged")
+    void aLengthTellIsOnlyASuggestion() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "Which maintenance keeps software working on a new system?", Difficulty.MEDIUM, 1);
+            javax.swing.JLabel hint = (javax.swing.JLabel) find(form, "form.hint");
+            assertTrue(hint.getText().startsWith("Topic and explanation"), "similar lengths: no suggestion");
+            form.setAnswer(1, "Adaptive maintenance, which changes the software for a new environment");
+            assertTrue(hint.getText().startsWith("Suggestion:"), hint.getText());
+            form.setCorrect(0);
+            assertTrue(hint.getText().startsWith("Topic and explanation"), "the long answer is no longer correct");
+            form.setCorrect(1);
+            assertTrue(hint.getText().startsWith("Suggestion:"));
+            form.saveButton().doClick();
+        });
+        Question saved = last();
+        assertEquals("Adaptive maintenance, which changes the software for a new environment", saved.answer(1));
+        assertEquals(1, saved.correctIndex(), "saved as entered: the audit never changes a question");
+    }
+
+    @Test
+    @DisplayName("B5: an explanation error takes priority over the length suggestion in the hint")
+    void explanationErrorsComeFirst() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.add");
+            QuestionFormDialog form = form();
+            fill(form, "Which maintenance keeps software working on a new system?", Difficulty.MEDIUM, 1);
+            form.setAnswer(1, "Adaptive maintenance, which changes the software for a new environment");
+            form.showExplanationError("The explanation is 301 characters long; at most 300 are allowed.");
+            javax.swing.JLabel hint = (javax.swing.JLabel) find(form, "form.hint");
+            assertTrue(hint.getText().startsWith("The explanation is 301"), hint.getText());
+            form.showExplanationError(null);
+            assertTrue(hint.getText().startsWith("Suggestion:"), "the suggestion returns once the error is gone");
+        });
+    }
+
+    @Test
+    @DisplayName("B5: Coverage also shows where correct answers are stored and which ones are much longer")
+    void coverageShowsTheAnswerKey() throws Exception {
+        login();
+        onEdt(() -> {
+            controller.show();
+            click("questions.coverage");
+            View.CoverageDialog dialog = assertInstanceOf(View.CoverageDialog.class, ModalOverlay.top().card());
+            String positions = ((javax.swing.JLabel) find(dialog, "coverage.answerKey")).getText();
+            assertTrue(positions.contains("A 14 · B 15 · C 8 · D 2"), positions);
+            String length = ((javax.swing.JLabel) find(dialog, "coverage.lengthTell")).getText();
+            int flagged = Model.AnswerKeyAudit.of(CourseQuestions.all()).flagged().size();
+            assertTrue(length.contains(String.valueOf(flagged)), length);
+            dialog.closeButton().doClick();
+        });
+    }
+
+    @Test
     @DisplayName("B3: editing only the text keeps the question's topic and explanation")
     void editingKeepsTheNotes() throws Exception {
         login();

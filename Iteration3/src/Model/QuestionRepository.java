@@ -26,7 +26,8 @@ public interface QuestionRepository {
     /**
      * Deletes the question with this id (FR-60).
      *
-     * @throws IllegalStateException if only {@link QuestionBank#MINIMUM_QUESTIONS} questions are left
+     * @throws IllegalStateException if only {@link QuestionBank#MINIMUM_QUESTIONS} questions are left, or if it is
+     *         the last question of its level (a game of that level could not start)
      * @throws IllegalArgumentException if there is no question with this id
      * @throws DataStoreException if the data file cannot be written
      */

@@ -253,7 +253,7 @@ Produced by `Iteration3/tools/rtm_coverage.py` on this branch, 11/12/2026. It co
 
 | Test | What it shows for FR-56 |
 |---|---|
-| `CourseQuestionsTest.thirtyNineBalancedQuestionsWithUniqueIds` | 39 questions, ≥ 30, with 13 at each of Easy, Medium and Hard.. |
+| `CourseQuestionsTest.balancedQuestionsWithUniqueIds` | 42 questions, ≥ 30, with 14 at each of Easy, Medium and Hard (renamed by T3-08 when Q-040..Q-042 were added) |
 | `CourseQuestionsTest.everyQuestionIsWellFormed` | each question is well formed (four distinct answers, one correct) |
 | `H2QuestionRepositoryTest.firstStartSeeds` | a new database holds the whole bank |
 | `H2QuestionRepositoryTest` "FR-60: … never below the 30 the game needs" and `QuestionManagementControllerTest` "FR-60: with 30 questions left, delete is refused …" | the administrator cannot take the bank below the SRS minimum of 30 |

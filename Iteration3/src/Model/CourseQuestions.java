@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The course questions the game asks: 39 multiple-choice questions, 13 of each level (SRS FR-34).
- * Task T2-08 (Q-001..Q-036) and T3-08 (Q-037..Q-039), owner: Mohamed Zereny.
+ * The course questions the game asks: 42 multiple-choice questions, 14 of each level (SRS FR-34).
+ * Task T2-08 (Q-001..Q-036) and T3-08 (Q-037..Q-039 by Mohamed Zereny, Q-040..Q-042 by Shafeek Saif);
+ * owner of the class: Mohamed Zereny.
  *
  * <p>These are the questions the team wrote and submitted with the Assignment 3 prototype, in its
  * {@code data} package, carried over unchanged through the reuse gate (SDP 6.1): same texts, same answers,
@@ -13,9 +14,9 @@ import java.util.List;
  * that also held demo players and a demo history, which this iteration does not use and does not copy, so
  * only the questions themselves came across.
  *
- * <p>The SRS asks for at least 30 questions over the three levels (section 2.5, dependency 2); there are
- * 39 here. In Iteration 3 this list is the <b>seed</b> of the question database (T3-01): an empty database
- * starts with it, and from then on the administrator adds, edits and deletes questions there (FR-56..FR-61).
+ * <p>The SRS asks for at least 30 questions over the three levels (section 2.5, dependency 2), and
+ * Assignment 6 at least 40; there are 42 here. In Iteration 3 this list is the <b>seed</b> of the question
+ * database (T3-01): an empty database starts with it, and from then on the administrator adds, edits and deletes questions there (FR-56..FR-61).
  * A database that already has questions is never re-seeded, so questions added here later reach only new
  * databases; an existing one keeps the administrator's edits and deletions.
  */
@@ -200,6 +201,23 @@ public final class CourseQuestions {
                 "During a formal software inspection, which participant is responsible for leading the "
                         + "inspection meeting and is trained in the inspection process?", 3,
                 "Author", "Reader", "Recorder", "Moderator"));
+
+        // T3-08 (Iteration 3): one question per level by Shafeek Saif, on course topics that had no question
+        // (#145): the purpose of an inspection, requirements elicitation with a survey, and the V-model. Drafted
+        // with AI assistance (Claude) for him. The correct answer is never the longest one. Every level now has 14.
+        list.add(new Question("Q-040", Difficulty.EASY,
+                "What is the main purpose of a software inspection?", 1,
+                "To measure how fast the program runs", "To find defects early, before testing",
+                "To grade the work of the programmer", "To fix every defect during the meeting"));
+        list.add(new Question("Q-041", Difficulty.MEDIUM,
+                "A team must collect requirements from 2,000 users across the country, in two weeks and at a "
+                        + "low cost. Which elicitation technique fits best?", 3,
+                "A one-to-one interview with each user", "Observing each user at work",
+                "One brainstorming meeting with all 2,000 users", "A questionnaire (survey) sent to all users"));
+        list.add(new Question("Q-042", Difficulty.HARD,
+                "In the V-model, which test plan is prepared during the requirements specification phase?", 2,
+                "The unit test plan", "The sub-system integration test plan", "The acceptance test plan",
+                "The regression test plan"));
         return list;
     }
 }

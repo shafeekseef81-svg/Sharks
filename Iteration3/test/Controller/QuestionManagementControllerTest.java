@@ -142,13 +142,15 @@ class QuestionManagementControllerTest {
             form.saveButton().doClick();
         });
         Question saved = last();
-        assertEquals("Q-040", saved.id());
+        // The first id after the seed (Q-040 while the bank had 39; it follows the bank as T3-08 grows it).
+        String next = String.format("Q-%03d", CourseQuestions.all().size() + 1);
+        assertEquals(next, saved.id());
         assertEquals(Difficulty.MEDIUM, saved.level());
         assertEquals("Adaptive", saved.correctAnswer());
         assertEquals(0, ModalOverlay.openCount(), "the form is closed");
         assertEquals(CourseQuestions.all().size() + 1, table().getRowCount());
-        assertEquals("Q-040", view.selectedQuestion().id(), "the new question is selected");
-        assertEquals("Question Q-040 added.", view.messageText());
+        assertEquals(next, view.selectedQuestion().id(), "the new question is selected");
+        assertEquals("Question " + next + " added.", view.messageText());
     }
 
     @Test

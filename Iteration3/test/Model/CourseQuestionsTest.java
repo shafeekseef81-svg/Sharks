@@ -17,17 +17,17 @@ class CourseQuestionsTest {
     private final List<Question> all = CourseQuestions.all();
 
     @Test
-    @DisplayName("FR-56, T3-08: 39 questions (SRS minimum 30), 13 of each level, ids Q-001..Q-039 each used once")
-    void thirtyNineBalancedQuestionsWithUniqueIds() {
-        assertEquals(39, all.size());
+    @DisplayName("FR-56, T3-08: 42 questions (SRS minimum 30, Assignment 6 minimum 40), 14 of each level, ids Q-001..Q-042 each used once")
+    void balancedQuestionsWithUniqueIds() {
+        assertEquals(42, all.size());
         for (Difficulty level : Difficulty.values()) {
-            assertEquals(13, all.stream().filter(q -> q.level() == level).count(), level.label());
+            assertEquals(14, all.stream().filter(q -> q.level() == level).count(), level.label());
         }
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < all.size(); i++) {
             assertTrue(ids.add(all.get(i).id()), "repeated id " + all.get(i).id());
         }
-        for (int n = 1; n <= 39; n++) {
+        for (int n = 1; n <= 42; n++) {
             assertTrue(ids.contains(String.format("Q-%03d", n)), "missing Q-" + n);
         }
     }
@@ -57,6 +57,22 @@ class CourseQuestionsTest {
         assertEquals(Difficulty.MEDIUM, byId("Q-038").level());
         assertEquals("Moderator", byId("Q-039").correctAnswer());
         assertEquals(Difficulty.HARD, byId("Q-039").level());
+    }
+
+    @Test
+    @DisplayName("T3-08: Shafeek's three questions have the correct answers he specified, never the longest answer")
+    void shafeeksT308QuestionsHaveTheirCorrectAnswers() {
+        assertEquals("To find defects early, before testing", byId("Q-040").correctAnswer());
+        assertEquals(Difficulty.EASY, byId("Q-040").level());
+        assertEquals("A questionnaire (survey) sent to all users", byId("Q-041").correctAnswer());
+        assertEquals(Difficulty.MEDIUM, byId("Q-041").level());
+        assertEquals("The acceptance test plan", byId("Q-042").correctAnswer());
+        assertEquals(Difficulty.HARD, byId("Q-042").level());
+        for (String id : new String[] {"Q-040", "Q-041", "Q-042"}) {
+            Question q = byId(id);
+            int longest = q.answers().stream().mapToInt(String::length).max().orElseThrow();
+            assertTrue(q.correctAnswer().length() < longest, id + ": the correct answer must not be the longest");
+        }
     }
 
     private Question byId(String id) {

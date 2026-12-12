@@ -314,17 +314,27 @@ class GameControllerTest {
 
     // ------------------------------------------------------------------ game history (T3-02)
 
-    /** Plays the current game with the first legal move each time until the results screen opens. */
-    private void playToTheEnd() {
-        GameModel m = model();
+    /**
+     * Plays the current game with the first legal move each time until the results screen opens.
+     *
+     * @return the number of rolls and moves it took
+     */
+    private int playToTheEnd() {
         int steps = 0;
         while (!NavigationController.RESULTS.equals(nav.currentScreen())) {
             assertTrue(++steps < 20_000, "the game must end");
-            if (m.legalMoves().isEmpty()) {
-                game().roll();
-            } else {
-                game().pieceSelected(m.legalMoves().keySet().iterator().next());
-            }
+            step();
+        }
+        return steps;
+    }
+
+    /** One roll, or a click on the first legal piece. */
+    private void step() {
+        GameModel m = model();
+        if (m.legalMoves().isEmpty()) {
+            game().roll();
+        } else {
+            game().pieceSelected(m.legalMoves().keySet().iterator().next());
         }
     }
 
@@ -344,6 +354,42 @@ class GameControllerTest {
             assertEquals(GameClock.format(m.clock().elapsedMillis()), saved.duration());
             assertEquals(null, ModalOverlay.top(), "no warning after a successful save");
         });
+    }
+
+    @Test
+    @DisplayName("T3-02, FR-48 (review of #158): leaving during the pause after \"Game over!\" still keeps the "
+            + "completed game, exactly once")
+    void leavingDuringTheGameOverPauseKeepsTheGame() throws Exception {
+        // The same seed and the same choices give the same game: count its rolls and moves first.
+        int[] steps = new int[1];
+        onEdt(() -> {
+            nav.startGame(twoPlayers(), new Random(11));
+            steps[0] = playToTheEnd();
+        });
+        HistoryStore replay = new HistoryStore(temp.resolve("replay").resolve("Game.csv"));
+        onEdt(() -> {
+            game().useHistory(replay);
+            nav.startGame(twoPlayers(), new Random(11));
+            for (int i = 1; i < steps[0]; i++) {
+                step();
+            }
+            assertFalse(model().isGameOver(), "one move is left");
+            Animations.instant = false;     // the last move and the pause run on real timers
+            step();
+        });
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (replay.games().isEmpty()) {
+            assertTrue(System.currentTimeMillis() < deadline, "the completed game is saved at game over");
+            Thread.sleep(20);
+        }
+        onEdt(() -> {
+            assertEquals(NavigationController.GAME, nav.currentScreen(), "still in the pause before the results");
+            nav.confirmLeaveGame(nav::showMainMenu);    // Leave the Game, confirmed
+            ((ConfirmDialog) ModalOverlay.top().card()).confirmButton().doClick();
+        });
+        Thread.sleep(GameController.GAME_OVER_DELAY_MS + 500);
+        onEdt(() -> assertEquals(NavigationController.MENU, nav.currentScreen(), "the results do not open later"));
+        assertEquals(1, replay.games().size(), "saved once");
     }
 
     @Test

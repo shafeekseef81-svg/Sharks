@@ -1,6 +1,6 @@
 # N3-04 Tests report: Rakan's part (White Box, Black Box, JUnit)
 
-Developer: **Rakan Ziyan**. Code: T3-02 (`HistoryStore`, `GameController.finishGame`), PR #158, commit `4229a55`.
+Developer: **Rakan Ziyan**. Code: T3-02 (`HistoryStore`, `GameController.gameOver` / `finishGame`), PR #158, after the fixes for Mohamed's review.
 Plan split (ITERATION3_PLAN.md, section 6): Rakan designs **3 White Box** and **3 Black Box** tests, and **10+ JUnit**
 tests for one class (`HistoryStore`).
 
@@ -13,11 +13,12 @@ Every test case below is also run by a JUnit test, named in its row, so its actu
 
 ### WB-R1: appending a row to the history file (`HistoryStore.append`)
 
-**Description:** decides what is written before the new row: the header for a new or empty file, a line break for a
-file whose last line has none (edited by hand, like the staff template), or nothing.
+**Description:** decides what is written before the new row and how: a blank file (missing, empty, or only a BOM and
+blank lines) gets the header and is replaced; a file whose last line has no line break (edited by hand, like the
+staff template) gets one first; otherwise the row is only appended.
 
-**Code fragment** (`Iteration3/src/Model/HistoryStore.java`, lines 172–185); logical operations: `!= null`, `!`, `||`,
-`== 0`, `!` (5):
+**Code fragment** (`Iteration3/src/Model/HistoryStore.java`, lines 199–215); logical operations: `!= null`, `blank`,
+`!`, `blank ? :` (4):
 
 ```java
 private void append(GameRecord record) throws IOException {
@@ -26,18 +27,20 @@ private void append(GameRecord record) throws IOException {
         Files.createDirectories(folder);                              // N3
     }
     StringBuilder out = new StringBuilder();                          // N4
-    if (!Files.exists(file)                                           // N5
-            || Files.size(file) == 0) {                               // N6
-        out.append(HEADER).append(NEWLINE);                           // N7
-    } else if (!endsWithLineBreak()) {                                // N8
-        out.append(NEWLINE);                                          // N9
+    boolean blank = isBlank();                                        // N4
+    if (blank) {                                                      // N5
+        out.append(HEADER).append(NEWLINE);                           // N6
+    } else if (!endsWithLineBreak()) {                                // N7
+        out.append(NEWLINE);                                          // N8
     }
-    out.append(format(record)).append(NEWLINE);                       // N10
-    Files.writeString(file, out, UTF_8, CREATE, APPEND);              // N11 (arguments shortened)
-}
+    out.append(format(record)).append(NEWLINE);                       // N9
+    Files.writeString(file, out, UTF_8, CREATE,
+            blank ? TRUNCATE_EXISTING                                 // N10 -> N11
+                  : APPEND);                                          //     -> N12
+}                                                                     // N13 (exit)
 ```
 
-**Control-flow graph** (the `||` is split into its two conditions, N5 and N6):
+**Control-flow graph:**
 
 ```mermaid
 flowchart TD
@@ -46,38 +49,41 @@ flowchart TD
     N2 -->|E3 F| N4
     N3 -->|E4| N4
     N4 -->|E5| N5
-    N5 -->|E6 T| N7
-    N5 -->|E7 F| N6
-    N6 -->|E8 T| N7
-    N6 -->|E9 F| N8
-    N7 -->|E10| N10
-    N8 -->|E11 T| N9
-    N8 -->|E12 F| N10
-    N9 -->|E13| N10
-    N10 -->|E14| N11
+    N5 -->|E6 T| N6
+    N5 -->|E7 F| N7
+    N6 -->|E8| N9
+    N7 -->|E9 T| N8
+    N7 -->|E10 F| N9
+    N8 -->|E11| N9
+    N9 -->|E12| N10
+    N10 -->|E13 T| N11
+    N10 -->|E14 F| N12
+    N11 -->|E15| N13
+    N12 -->|E16| N13
 ```
 
 | Edge | From → To | Condition |
 |---|---|---|
 | E1 | N1 → N2 | |
-| E2 / E3 | N2 → N3 / N4 | folder exists in the path: T / F |
+| E2 / E3 | N2 → N3 / N4 | the path has a folder: T / F |
 | E4, E5 | N3 → N4, N4 → N5 | |
-| E6 / E7 | N5 → N7 / N6 | file missing: T / F |
-| E8 / E9 | N6 → N7 / N8 | file empty: T / F |
-| E10 | N7 → N10 | |
-| E11 / E12 | N8 → N9 / N10 | last line has no line break: T / F |
-| E13, E14 | N9 → N10, N10 → N11 | |
+| E6 / E7 | N5 → N6 / N7 | the file is blank: T / F |
+| E8 | N6 → N9 | |
+| E9 / E10 | N7 → N8 / N9 | the last line has no line break: T / F |
+| E11, E12 | N8 → N9, N9 → N10 | |
+| E13 / E14 | N10 → N11 / N12 | blank: replace the file / append |
+| E15, E16 | N11 → N13, N12 → N13 | |
 
-**Coverage type:** branch coverage. This test case covers the branch that only a hand-edited file reaches
-(E9 then E11), which the other tests do not.
+**Coverage type:** branch coverage. This test case covers the branch that only a hand-edited file reaches (E7 then
+E9), which the other tests do not.
 
-**Edges covered by the test case:** E1, E2, E4, E5, E7, E9, E11, E13, E14.
+**Edges covered by the test case:** E1, E2, E4, E5, E7, E9, E11, E12, E14, E16.
 
 **Test case:**
 
 | Input | Expected output | Path in the graph |
 |---|---|---|
-| `data/Game.csv` holds the staff template exactly: the header, CRLF, then `1,hard,19/10/2026;12:01:00 ,Mor,Noy,Safa,Muhammed,01:05:04` **without** a last line break. Save: Hard, 11/12/2026 09:05:07, `Mor, Noy, Safa, Muhammed`, `01:05:04`. | A CRLF is added after `01:05:04`, then the row `2,hard,11/12/2026;09:05:07,Mor,Noy,Safa,Muhammed,01:05:04` and CRLF. The header is not written again; game ID 2. | N1 → N2 → N3 → N4 → N5 → N6 → N8 → N9 → N10 → N11 |
+| `data/Game.csv` holds the staff template exactly: the header, CRLF, then `1,hard,19/10/2026;12:01:00 ,Mor,Noy,Safa,Muhammed,01:05:04` **without** a last line break. Save: Hard, 11/12/2026 09:05:07, `Mor, Noy, Safa, Muhammed`, `01:05:04`. | A CRLF is added after `01:05:04`, then the row `2,hard,11/12/2026;09:05:07,Mor,Noy,Safa,Muhammed,01:05:04` and CRLF. The header is not written again; game ID 2. | N1 → N2 → N3 → N4 → N5 → N7 → N8 → N9 → N10 → N12 → N13 |
 
 **Actual:** as expected (JUnit `HistoryStoreTest.readsTheStaffTemplate`, passed).
 
@@ -88,7 +94,7 @@ flowchart TD
 **Description:** a field is written as it is, unless it has a comma or a double quote; then it is quoted and its quotes
 are doubled (RFC 4180), so a player's name cannot break the row.
 
-**Code fragment** (`Iteration3/src/Model/HistoryStore.java`, lines 214–220); logical operations: `< 0`, `&&`, `< 0` (3):
+**Code fragment** (`Iteration3/src/Model/HistoryStore.java`, lines 253–259); logical operations: `< 0`, `&&`, `< 0` (3):
 
 ```java
 private static String escape(String field) {
@@ -128,27 +134,33 @@ name without a comma but with a quote. Only such a name reaches E5.
 
 ---
 
-### WB-R3: game over: save, then results (`GameController.finishGame`)
+### WB-R3: game over: save at once, results after the pause (`GameController.gameOver`, `finishGame`)
 
-**Description:** at game over, the game is saved to the history and the results are shown. A game that is not over is
-never saved. If the save fails, the results still appear, followed by a warning (NFR-11).
+**Description:** at game over the clock stops and the game is saved to the history at once, at most once. The results
+open after a 1-second pause, unless the players left the board during it; the saved game is kept either way
+(review of #158). If the save failed, a warning follows the results (NFR-11).
 
-**Code fragment** (`Iteration3/src/Controller/GameController.java`, lines 354–366); logical operations: `!`, `!= null` (2):
+**Code fragment** (`Iteration3/src/Controller/GameController.java`, lines 363–369, 376–383, and the check in `later`,
+lines 401–408); logical operations: `saved ? :`, `==`, `!= null` (3):
 
 ```java
-private void finishGame() {
-    stop();                                                           // N1
-    if (!model.isGameOver()) {                                        // N2
-        return;                                                       // N3
-    }
-    String duration = GameClock.format(model.clock().elapsedMillis()); // N4
-    String failure = saveToHistory(duration);                         // N5
-    nav.showResults(model.ranking(), model.difficulty(), duration);   // N6
-    if (failure != null) {                                            // N7
-        nav.info("Game History", "The game could not be saved ...",   // N8
+private void gameOver() {
+    stopClock();                                                      // N1
+    String duration = GameClock.format(model.clock().elapsedMillis()); // N1
+    String failure = saved ? null                                     // N2 -> N3
+                           : saveToHistory(duration);                 //    -> N4
+    saved = true;                                                     // N5
+    later(GAME_OVER_DELAY_MS, () -> finishGame(duration, failure));   // N5
+}
+// in later(...), after the pause:  if (game == generation)          // N6: the board was not left
+private void finishGame(String duration, String failure) {
+    stop();                                                           // N7
+    nav.showResults(model.ranking(), model.difficulty(), duration);   // N7
+    if (failure != null) {                                            // N8
+        nav.info("Game History", "The game could not be saved ...",   // N9
                 Icons.Type.WARNING);
     }
-}                                                                     // N9 (exit)
+}                                                                     // N10 (exit)
 ```
 
 **Control-flow graph:**
@@ -156,26 +168,30 @@ private void finishGame() {
 ```mermaid
 flowchart TD
     N1 -->|E1| N2
-    N2 -->|E2 T: not over| N3
-    N2 -->|E3 F: over| N4
-    N3 -->|E4| N9
+    N2 -->|E2 T: already saved| N3
+    N2 -->|E3 F: not saved yet| N4
+    N3 -->|E4| N5
     N4 -->|E5| N5
-    N5 -->|E6| N6
-    N6 -->|E7| N7
-    N7 -->|E8 T: save failed| N8
-    N7 -->|E9 F: saved| N9
-    N8 -->|E10| N9
+    N5 -->|E6 pause| N6
+    N6 -->|E7 T: still on the board| N7
+    N6 -->|E8 F: board left| N10
+    N7 -->|E9| N8
+    N8 -->|E10 T: save failed| N9
+    N8 -->|E11 F: saved| N10
+    N9 -->|E12| N10
 ```
 
-**Coverage type:** branch coverage. This case covers the "game over" branch of N2 and the "save failed" branch of N7.
+**Coverage type:** branch coverage. This case covers the "not saved yet" branch of N2, the "still on the board"
+branch of N6 and the "save failed" branch of N8. The "board left" branch E8 is covered by
+`GameControllerTest.leavingDuringTheGameOverPauseKeepsTheGame`.
 
-**Edges covered by the test case:** E1, E3, E5, E6, E7, E8, E10.
+**Edges covered by the test case:** E1, E3, E5, E6, E7, E9, E10, E12.
 
 **Test case:**
 
 | Input | Expected output | Path in the graph |
 |---|---|---|
-| An Easy game, 2 players (Rakan, Mohamed), seed 11, played to the end. The history file is set to a path inside a regular file (`not-a-folder/Game.csv`), so it cannot be written. | The results screen opens, then a warning dialog whose text contains "could not be saved". | N1 → N2 → N4 → N5 → N6 → N7 → N8 → N9 |
+| An Easy game, 2 players (Rakan, Mohamed), seed 11, played to the end and not left. The history file is set to a path inside a regular file (`not-a-folder/Game.csv`), so it cannot be written. | The results screen opens, then a warning dialog whose text contains "could not be saved". | N1 → N2 → N4 → N5 → N6 → N7 → N8 → N9 → N10 |
 
 **Actual:** as expected (JUnit `GameControllerTest.failedSaveStillShowsTheResults`, passed).
 
@@ -247,7 +263,7 @@ unfinished games shall not be saved (R-4, Q86)."
 
 | Input | Valid classes | Invalid classes |
 |---|---|---|
-| How the game ends | EC1: played to the end (saved once); EC2: left before the end, confirmed with Leave Game (not saved); EC3: a new game started instead (not saved) | |
+| How the game ends | EC1: played to the end (saved once); EC2: left before the end, confirmed with Leave Game (not saved); EC3: a new game started instead (not saved); EC6: played to the end, then left during the 1-second pause before the results (saved once, results not shown) | |
 | The history file | EC4: can be written | EC5: cannot be written (results shown, then a warning, NFR-11) |
 
 **Test case:**
@@ -260,9 +276,9 @@ unfinished games shall not be saved (R-4, Q86)."
 
 ---
 
-## JUnit: `HistoryStore` (15 tests, `Iteration3/test/Model/HistoryStoreTest.java`)
+## JUnit: `HistoryStore` (17 tests, `Iteration3/test/Model/HistoryStoreTest.java`)
 
-Run with `./test.sh` on 11/12/2026 at commit `4229a55`: **15/15 passed** (all tests in the project: 737/737).
+Run with `./test.sh` on 13/12/2026: **17/17 passed** (all tests in the project: 740/740).
 
 | Test ID | Description | Expected | Actual | Result | Developer |
 |---|---|---|---|---|---|
@@ -277,10 +293,13 @@ Run with `./test.sh` on 11/12/2026 at commit `4229a55`: **15/15 passed** (all te
 | HS-09 | The staff template file itself | Its example row is read as game 1 (with the space after the time); the next save adds the missing line break and gets ID 2 | As expected | Pass | Rakan |
 | HS-10 | Missing file | Empty history; the next save recreates the header and starts at ID 1 | As expected | Pass | Rakan |
 | HS-11 | Damaged rows | Valid games 1 and 11 read; damaged lines 3, 4, 5, 6, 7, 8, 9, 11 reported; next ID 12 | As expected | Pass | Rakan |
+| HS-16 | A damaged row's ID (review of #158) | Rows 1 (valid) and 2 (bad duration): line 3 reported; the next game gets ID 3, not 2 | Line 3 reported; ID 3 | Pass | Rakan |
+| HS-17 | A file with only a BOM and blank lines (review of #158) | Replaced by the header and the new row; no damaged lines | As expected | Pass | Rakan |
 | HS-12 | Wrong header | Line 1 reported; the old content kept; the save appends after it | As expected | Pass | Rakan |
 | HS-13 | Invalid games refused | 1 player or 5 players: `IllegalArgumentException`; no level: `NullPointerException`; no file created | As expected | Pass | Rakan |
 | HS-14 | Singleton | `getInstance()` returns the same object, for `data/Game.csv` next to the program | As expected | Pass | Rakan |
 | HS-15 | 1,000 games (NFR-06) | Save under 1 s, read under 2 s; ID 1001; 1,001 games read | Both under the limits; ID 1001; 1,001 games | Pass | Rakan |
 
-The three `GameControllerTest` tests used in WB-R3 and BB-R3 (`finishedGameIsSavedToTheHistory`,
-`unfinishedGameIsNotSaved`, `failedSaveStillShowsTheResults`) also passed in the same run.
+The four `GameControllerTest` history tests (`finishedGameIsSavedToTheHistory`,
+`leavingDuringTheGameOverPauseKeepsTheGame`, `unfinishedGameIsNotSaved`, `failedSaveStillShowsTheResults`) also
+passed in the same run.

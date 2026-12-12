@@ -30,7 +30,9 @@ import java.util.Objects;
  *   <li>one row per game: {@code gameID,difficulty,DD/MM/YYYY;HH:MM:SS,1st,2nd,3rd,4th,HH:MM:SS}, the level in
  *       lowercase as in the template's example row, empty places blank;</li>
  *   <li>CRLF line endings, UTF-8 for reading and writing (Hebrew names stay readable on any Windows code page);
- *       a name with a comma or a quote is quoted the standard CSV way (RFC 4180).</li>
+ *       a name with a comma or a quote is quoted the standard CSV way (RFC 4180). Unlike RFC 4180, a line break
+ *       inside a field is written as a space, so every record stays on one line (names cannot hold one anyway,
+ *       FR-06).</li>
  * </ul>
  *
  * <p>Reliability (NFR-12, NFR-11): a missing file or folder is created with the header row on the next save; a
@@ -65,21 +67,33 @@ public final class HistoryStore {
      *
      * @param games        the valid records, in file order (oldest first)
      * @param damagedLines the 1-based line numbers of the rows that were skipped as damaged (NFR-12)
+     * @param largestId    the largest game ID in the file, also from damaged rows that start with one; 0 if none
      */
-    public record Contents(List<GameRecord> games, List<Integer> damagedLines) {
+    public record Contents(List<GameRecord> games, List<Integer> damagedLines, int largestId) {
 
         public Contents {
             games = List.copyOf(games);
             damagedLines = List.copyOf(damagedLines);
+            for (GameRecord g : games) {
+                largestId = Math.max(largestId, g.gameId());
+            }
         }
 
-        /** @return the ID for the next game: one more than the largest valid ID, 1 for an empty history */
+        /** Contents whose largest ID comes from the valid records only. */
+        public Contents(List<GameRecord> games, List<Integer> damagedLines) {
+            this(games, damagedLines, 0);
+        }
+
+        /**
+         * @return the ID for the next game: one more than the largest ID in the file, so a damaged row's ID is never
+         *         given again (review of #158); 1 for an empty history
+         * @throws IllegalStateException if the largest ID is already {@link Integer#MAX_VALUE}
+         */
         public int nextId() {
-            int max = 0;
-            for (GameRecord g : games) {
-                max = Math.max(max, g.gameId());
+            if (largestId == Integer.MAX_VALUE) {
+                throw new IllegalStateException("the history file has no free game ID");
             }
-            return max + 1;
+            return largestId + 1;
         }
     }
 
@@ -153,6 +167,7 @@ public final class HistoryStore {
         String[] lines = text.split("\r\n|\r|\n", -1);
         List<GameRecord> games = new ArrayList<>();
         List<Integer> damaged = new ArrayList<>();
+        int largestId = 0;
         for (int i = 0; i < lines.length; i++) {
             String line = i == 0 && !lines[0].isEmpty() && lines[0].charAt(0) == BOM ? lines[0].substring(1) : lines[i];
             if (line.isBlank() || (i == 0 && line.equals(HEADER))) {
@@ -162,9 +177,21 @@ public final class HistoryStore {
                 games.add(parse(line));
             } catch (RuntimeException e) {
                 damaged.add(i + 1);
+                largestId = Math.max(largestId, leadingId(line));
             }
         }
-        return new Contents(games, damaged);
+        return new Contents(games, damaged, largestId);
+    }
+
+    /** @return the positive number before the first comma of a damaged row, or 0 if there is none */
+    private static int leadingId(String line) {
+        int comma = line.indexOf(',');
+        try {
+            int id = Integer.parseInt((comma < 0 ? line : line.substring(0, comma)).trim());
+            return Math.max(id, 0);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     // ------------------------------------------------------------------ writing
@@ -175,13 +202,25 @@ public final class HistoryStore {
             Files.createDirectories(folder);
         }
         StringBuilder out = new StringBuilder();
-        if (!Files.exists(file) || Files.size(file) == 0) {
+        boolean blank = isBlank();
+        if (blank) {
             out.append(HEADER).append(NEWLINE);
         } else if (!endsWithLineBreak()) {
             out.append(NEWLINE);    // a file edited by hand may lack the last line break
         }
         out.append(format(record)).append(NEWLINE);
-        Files.writeString(file, out, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        // A file with only a BOM or blank lines holds no history: it is replaced, so the header is line 1.
+        Files.writeString(file, out, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+                blank ? StandardOpenOption.TRUNCATE_EXISTING : StandardOpenOption.APPEND);
+    }
+
+    /** @return whether the file is missing or holds nothing but a BOM and white space */
+    private boolean isBlank() throws IOException {
+        if (!Files.exists(file)) {
+            return true;
+        }
+        String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        return text.replace(String.valueOf(BOM), "").isBlank();
     }
 
     private boolean endsWithLineBreak() throws IOException {

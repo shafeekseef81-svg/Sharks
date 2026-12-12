@@ -1,7 +1,9 @@
 package Model;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -11,8 +13,9 @@ import java.util.regex.Pattern;
  * <p>A record is always complete and consistent. The constructor rejects a damaged one, so a damaged history row
  * cannot become a record: {@link HistoryStore} skips that row and reports it (NFR-12).
  *
- * <p>Temporary T3-02 version. Shafeek's T3-05 {@code GameRecord} has the same fields and replaces this file when
- * T3-05 is merged (#139).
+ * <p>One shared class for T3-02 and T3-05 (#158): {@link HistoryStore} writes and reads it, and the Game History
+ * screen shows it ({@link GameHistoryQuery}). The fields and their checks are Rakan's T3-02 version; T3-05 adds
+ * the display helpers {@link #place(int)} and {@link #timestampText()}.
  *
  * @param gameId     the game number in the history file, from 1
  * @param difficulty the game level
@@ -25,6 +28,10 @@ public record GameRecord(int gameId, Difficulty difficulty, LocalDateTime finish
 
     /** Number of place columns in the staff template. */
     public static final int PLACES = 4;
+
+    /** The timestamp as the template's header writes it (SRS 3.6). Locale.ROOT keeps the digits 0-9 (NFR-24). */
+    public static final DateTimeFormatter TIMESTAMP_TEXT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy; HH:mm:ss", Locale.ROOT);
 
     private static final Pattern DURATION = Pattern.compile("\\d{2,}:[0-5]\\d:[0-5]\\d");
 
@@ -61,5 +68,19 @@ public record GameRecord(int gameId, Difficulty difficulty, LocalDateTime finish
     /** @return the number of players in the game: the non-empty places */
     public int playerCount() {
         return (int) places.stream().filter(p -> !p.isBlank()).count();
+    }
+
+    /**
+     * @param index 0 for the winner, up to 3
+     * @return the name at that place, or {@code ""} if the game had fewer players (FR-63)
+     * @throws IndexOutOfBoundsException if {@code index} is not 0 to 3
+     */
+    public String place(int index) {
+        return places.get(index);
+    }
+
+    /** @return when the game ended, as DD/MM/YYYY; HH:MM:SS (SRS 3.6) */
+    public String timestampText() {
+        return TIMESTAMP_TEXT.format(finishedAt);
     }
 }

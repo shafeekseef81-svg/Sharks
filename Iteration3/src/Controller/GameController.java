@@ -381,6 +381,11 @@ public final class GameController {
         history = store;
     }
 
+    /** @return where completed games are saved; the Game History screen reads the same store (T3-05) */
+    HistoryStore history() {
+        return history;
+    }
+
     private void later(int delayMs, Runnable action) {
         int game = generation;
         Animations.later(delayMs, () -> {

@@ -4,3 +4,6 @@ build/
 # The JAR is built by build.bat and packed into the submission ZIP; it is not versioned,
 # so the binary never causes merge conflicts.
 EducationalLudo.jar
+
+# The game history is created next to the JAR on the first completed game (T3-02); it is not versioned.
+data/Game.csv

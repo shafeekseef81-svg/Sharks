@@ -12,6 +12,8 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -24,16 +26,21 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import Model.GameClock;
 import Model.GameEvent;
+import Model.GameRecord;
 import Model.GameModel;
 import Model.Difficulty;
 import Model.GameSettings;
+import Model.HistoryStore;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
 import Model.Question;
 import Model.TurnPhase;
+import View.ConfirmDialog;
 import View.QuestionDialog;
 import View.SurpriseDialog;
 import View.components.Animations;
@@ -53,6 +60,11 @@ class GameControllerTest {
 
     private NavigationController nav;
 
+    /** Completed games of these tests go to a temporary history file, never to the real data/Game.csv. */
+    @TempDir
+    Path temp;
+    private HistoryStore history;
+
     @BeforeEach
     void setUp() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: NavigationController owns a JFrame");
@@ -60,6 +72,8 @@ class GameControllerTest {
         onEdt(() -> {
             nav = new NavigationController();
             nav.setExitHandler(() -> { });
+            history = new HistoryStore(temp.resolve("data").resolve("Game.csv"));
+            nav.game().useHistory(history);
         });
     }
 
@@ -295,6 +309,76 @@ class GameControllerTest {
             assertNotSame(first, model());
             assertTrue(model().clock().running());
             assertFalse(first.clock().running());
+        });
+    }
+
+    // ------------------------------------------------------------------ game history (T3-02)
+
+    /** Plays the current game with the first legal move each time until the results screen opens. */
+    private void playToTheEnd() {
+        GameModel m = model();
+        int steps = 0;
+        while (!NavigationController.RESULTS.equals(nav.currentScreen())) {
+            assertTrue(++steps < 20_000, "the game must end");
+            if (m.legalMoves().isEmpty()) {
+                game().roll();
+            } else {
+                game().pieceSelected(m.legalMoves().keySet().iterator().next());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("T3-02, FR-48, FR-63: a finished game is saved once, with its level, ranking and duration")
+    void finishedGameIsSavedToTheHistory() throws Exception {
+        onEdt(() -> {
+            nav.startGame(twoPlayers(), new Random(11));
+            playToTheEnd();
+            GameModel m = model();
+            List<GameRecord> games = history.games();
+            assertEquals(1, games.size(), "one row per completed game");
+            GameRecord saved = games.get(0);
+            assertEquals(1, saved.gameId());
+            assertEquals(Difficulty.EASY, saved.difficulty());
+            assertEquals(List.of(m.ranking().get(0).name(), m.ranking().get(1).name(), "", ""), saved.places());
+            assertEquals(GameClock.format(m.clock().elapsedMillis()), saved.duration());
+            assertEquals(null, ModalOverlay.top(), "no warning after a successful save");
+        });
+    }
+
+    @Test
+    @DisplayName("T3-02, FR-48: a game left before the end is not saved")
+    void unfinishedGameIsNotSaved() throws Exception {
+        onEdt(() -> {
+            nav.startGame(twoPlayers(), new Random(11));
+            for (int i = 0; i < 30; i++) {
+                if (model().legalMoves().isEmpty()) {
+                    game().roll();
+                } else {
+                    game().pieceSelected(model().legalMoves().keySet().iterator().next());
+                }
+            }
+            assertFalse(model().isGameOver());
+            nav.confirmLeaveGame(nav::showMainMenu);
+            ((ConfirmDialog) ModalOverlay.top().card()).confirmButton().doClick();
+            assertEquals(NavigationController.MENU, nav.currentScreen());
+            nav.startGame(twoPlayers(), new Random(12));   // starting another game does not save the left one
+            assertFalse(Files.exists(history.file()), "nothing was written");
+        });
+    }
+
+    @Test
+    @DisplayName("T3-02, NFR-11: if the history cannot be written, the results still appear, then a warning")
+    void failedSaveStillShowsTheResults() throws Exception {
+        Path blocker = Files.writeString(temp.resolve("not-a-folder"), "x");
+        onEdt(() -> {
+            nav.game().useHistory(new HistoryStore(blocker.resolve("Game.csv")));
+            nav.startGame(twoPlayers(), new Random(11));
+            playToTheEnd();
+            assertEquals(NavigationController.RESULTS, nav.currentScreen());
+            ModalOverlay warning = ModalOverlay.top();
+            assertTrue(warning != null && warning.card() instanceof ConfirmDialog, "a warning is shown");
+            assertTrue(texts(warning.card()).contains("could not be saved"), texts(warning.card()));
         });
     }
 

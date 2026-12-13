@@ -10,6 +10,9 @@ public final class Animations {
     /** When true, animations jump to their end and delays run immediately. */
     public static volatile boolean instant = false;
 
+    /** Delay between two frames of the Swing timer that drives an animation. */
+    public static final int FRAME_MILLIS = 15;
+
     private Animations() {
     }
 
@@ -25,20 +28,72 @@ public final class Animations {
             }
             return null;
         }
-        long start = System.nanoTime();
-        Timer timer = new Timer(15, null);
+        Animation animation = new Animation(durationMs, System.nanoTime(), onFrame, onDone);
+        Timer timer = new Timer(FRAME_MILLIS, null);
         timer.addActionListener(e -> {
-            double p = Math.min(1.0, (System.nanoTime() - start) / 1e6 / durationMs);
-            onFrame.accept(p);
-            if (p >= 1.0) {
+            if (animation.tick(System.nanoTime())) {
                 timer.stop();
-                if (onDone != null) {
-                    onDone.run();
-                }
             }
         });
         timer.start();
         return timer;
+    }
+
+    /**
+     * The state of one running animation: which progress a frame shows at a given moment, and when the
+     * animation ends. It reads no clock itself, so a test can play it with exact times; {@link #animate}
+     * drives it from a Swing timer with {@link System#nanoTime()}.
+     *
+     * <p>Progress depends only on the time since the start, not on how many frames were drawn. A slow
+     * machine therefore draws fewer frames but still ends on time, and the last frame is always exactly 1.
+     */
+    public static final class Animation {
+        private final long startNanos;
+        private final double durationNanos;
+        private final DoubleConsumer onFrame;
+        private final Runnable onDone;
+        private boolean done;
+
+        /**
+         * @param durationMs the length of the animation, more than 0
+         * @param startNanos the moment it starts, on the same clock as later {@link #tick} calls
+         * @param onFrame receives the progress of each frame, from 0 to 1
+         * @param onDone runs once after the last frame; may be null
+         */
+        public Animation(int durationMs, long startNanos, DoubleConsumer onFrame, Runnable onDone) {
+            if (durationMs <= 0) {
+                throw new IllegalArgumentException("duration must be positive: " + durationMs);
+            }
+            this.startNanos = startNanos;
+            this.durationNanos = durationMs * 1e6;
+            this.onFrame = onFrame;
+            this.onDone = onDone;
+        }
+
+        /**
+         * Draws the frame for the moment {@code nowNanos}. After the end, further ticks do nothing.
+         *
+         * @return true when the animation has ended, so the caller can stop its timer
+         */
+        public boolean tick(long nowNanos) {
+            if (done) {
+                return true;
+            }
+            double p = Math.max(0.0, Math.min(1.0, (nowNanos - startNanos) / durationNanos));
+            onFrame.accept(p);
+            if (p >= 1.0) {
+                done = true;
+                if (onDone != null) {
+                    onDone.run();
+                }
+            }
+            return done;
+        }
+
+        /** @return whether the last frame has been drawn */
+        public boolean isDone() {
+            return done;
+        }
     }
 
     /** Runs {@code action} once after a delay (immediately in instant mode). */

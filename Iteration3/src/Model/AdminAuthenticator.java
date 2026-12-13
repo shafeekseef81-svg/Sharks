@@ -41,7 +41,7 @@ public final class AdminAuthenticator {
 
     /** The message while the login is locked (NFR-17). */
     public static final String LOCKED_MESSAGE =
-            "Too many failed attempts. Login is disabled for 30 seconds.";
+            "Too many failed attempts. Login is disabled for " + lockoutSeconds() + " seconds.";
 
     /** The message when a password change gives a wrong current password (FR-55). */
     public static final String WRONG_CURRENT_PASSWORD = "The current password is incorrect.";
@@ -66,7 +66,7 @@ public final class AdminAuthenticator {
     /**
      * @param account the stored administrator account
      * @param hasher the hasher that created it
-     * @param clock the time in milliseconds, for example {@code System::currentTimeMillis}
+     * @param clock the time in milliseconds; only differences are used, so a monotonic clock fits
      */
     public AdminAuthenticator(AdminAccount account, PasswordHasher hasher, LongSupplier clock) {
         this.account = account;
@@ -74,9 +74,22 @@ public final class AdminAuthenticator {
         this.clock = clock;
     }
 
-    /** An authenticator for the predefined account (FR-52) on the wall clock. */
+    /**
+     * An authenticator for the predefined account (FR-52). It uses a monotonic clock, so changing the computer's
+     * clock neither ends nor extends a lock (NFR-17). The failure count and the lock are kept in memory only, so a
+     * restart of the program clears them (a known limitation, recorded in the system report).
+     */
     public static AdminAuthenticator forPredefinedAccount() {
-        return new AdminAuthenticator(AdminAccount.PREDEFINED, new PasswordHasher(), System::currentTimeMillis);
+        return new AdminAuthenticator(AdminAccount.PREDEFINED, new PasswordHasher(), AdminAuthenticator::monotonicMillis);
+    }
+
+    /** @return the lock length in whole seconds, derived from {@link #LOCKOUT_MILLIS} so the texts stay in step */
+    public static long lockoutSeconds() {
+        return LOCKOUT_MILLIS / 1000;
+    }
+
+    private static long monotonicMillis() {
+        return System.nanoTime() / 1_000_000;
     }
 
     /**

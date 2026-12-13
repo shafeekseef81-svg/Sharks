@@ -2,7 +2,7 @@
 
 This continues the Iteration 1 and 2 report (`Iteration3/docs/N2-04_SystemReport.md`). It follows the same structure, 3(a) to 3(e), and covers only what Iteration 3 adds.
 
-Each owner writes their own section. This version holds Mohamed's sections: the question database, the administrator login and question management. **Every status below is factual as of 11/12/2026:**
+Each owner writes their own section. This version holds Mohamed's sections: the question database, the administrator login and question management. **Every status below is factual as of 13/12/2026, evening:**
 - **Implemented:** the code and tests exist on the PR branch named.
 - **In review:** the PR waits for its required approval.
 - **Merged:** the code is in `iteration-3`.
@@ -10,14 +10,18 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | waiting | no |
-| Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | waiting | no |
-| Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | waiting | no |
+| Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | changes requested by Rakan 13/12 (an edit could empty a level), fixed in `bf793c6`; re-review waiting | no |
+| Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | Rakan reviewed; the predefined password was checked privately (`584accb`); approval waiting | no |
+| Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | changes requested by Shafeek and Rakan 12/12, fixed in `ed39178`; re-reviews waiting | no |
 | `data/` next to the program (Mohamed, I3-11) | yes, PR #156 | Rakan approved | **yes**, 11/12 |
-| Wiring into the running game: menu → login → questions; games use the database | **locally integrated** (805/805) | needs Rakan's D-E approval (his files) | no |
-| Fat JAR with H2 (Rakan, T3-07) | yes, PR #159 | Mohamed approved | no |
-| Game history CSV (Rakan, T3-02) | yes, PR #158 | changes requested | no |
-| Game History screen (Shafeek, T3-05) | not yet | – | no |
+| Wiring into the running game: menu → login → questions; games use the database (D-E) | yes, PR #169 (draft) | D-E approved in principle by Rakan 13/12; PR review waiting | no |
+| Fat JAR with H2 (Rakan, T3-07) | yes, PR #159 | Mohamed approved | **yes**, 13/12 |
+| Game history CSV (Rakan, T3-02) | yes, PR #158 | fixes pushed; Mohamed's re-review in progress | no |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | Mohamed's review in progress | no |
+| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | in review | no |
+| UI port, CI on 3 systems, deterministic animation test (Mohamed) | yes, PRs #151, #152, #153 | Shafeek approved | **yes**, 13/12 |
+
+**Locally integrated, 13/12:** every open Iteration 3 PR above, combined in one worktree (`79f3a9f`, not pushed): `test.sh` **887 passed, 1 skipped, 0 failed**. The skipped test is an opt-in check of the predefined password, which runs only when a team member provides it privately.
 
 ---
 
@@ -27,6 +31,8 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 - **New library:** H2 Database Engine **2.5.252**, which is embedded and pure Java. Rakan's build (#159) unpacks it into `EducationalLudo.jar`, so the JAR still runs on its own: `java -jar EducationalLudo.jar`, or by double-clicking it.
 - **Data files:** on the first start, the program creates `data/sharks.mv.db` **next to the JAR** (NFR-22). The file is encrypted with AES (NFR-18); the key is inside the program. It holds the questions and the administrator account (username, salt, PBKDF2 hash; never the password).
   - Checked on 11/12: the JAR was copied alone into a folder named `משחק שרקים`, which has Hebrew letters and a space. The database was created there, seeded with the questions, and survived a restart.
+  - Checked again on 13/12 with the locally integrated JAR: `data/sharks.mv.db` is created next to it in the same kind of folder, and the menu, a Medium game, Game History, the login and Question Management open in the real window.
+  - **Known limit (Shafeek and Rakan, #161):** on a computer whose Windows code page has no Hebrew letters (for example 1252, en-US), a double-click or `java -jar` with the full path cannot start the JAR from a Hebrew-named folder; `run.bat` works, because it starts the JAR by its relative name. Our checks so far ran on code page 1255. The second computer is T3-09 (Shafeek).
 - **Administrator account:** the predefined credentials are given to the course staff separately (FR-52). They are not printed in this report.
 
 ## 3(b) Inputs (Iteration 3 additions)
@@ -49,11 +55,12 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 | Invalid form | a message next to each wrong field; nothing saved; the form stays open with the text (FR-58) |
 | Delete | asks for confirmation first (FR-60) |
 | Delete when 30 questions remain, or the last question of a level | refused, with the reason (FR-60; a game needs every level) |
+| Edit that moves the last question of a level to another level | refused in the form, with the reason; nothing changes (FR-34). Fixed 13/12 after Rakan's review |
 | Change Password | after Save, only the new password logs in, also after a restart (FR-55). If the save fails, the old password stays and the dialog says so (NFR-11) |
 | Log Out | back to the main menu; the session ends, and the screen cannot be reached without logging in again (FR-54) |
-| Damaged database file | moved aside as `sharks.damaged-<time>.mv.db`, and a new one is seeded; the game still starts (NFR-11) |
+| Damaged database file | moved aside as `sharks.damaged-<time>.mv.db`, and a new one is seeded; the game still starts, and a warning names the kept file once (NFR-11, PR #169) |
 | Database locked by a second copy of the program | not treated as damaged; the action reports an error and nothing is lost |
-| Database unreadable at game start | the game uses the built-in questions and shows a warning (NFR-11). Part of the locally integrated wiring |
+| Database unreadable at game start, or a level without questions | the game uses the built-in questions and shows a warning (NFR-11, PR #169) |
 
 ## 3(d) What the administrator can do
 
@@ -76,7 +83,14 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
   - restart: the questions and the new password are kept, and the old password fails;
   - a new game asks only the questions stored in the database.
 - **On screen:** the login screen, Question Management and the Change Password dialog were captured from the real window with `java.awt.Robot` and checked by eye (11/12).
+- **Real-window captures, 13/12:** 13 screens of the locally integrated JAR, taken with `java.awt.Robot` from a Hebrew-named folder and checked by eye.
 - **Not yet done:** the JAR on a second computer and on macOS (T3-09, Shafeek). Until then, NFR-21 is reported as not verified.
+
+## Known limitations (Mohamed's features)
+- **The login lock** (3 failures → 30 s) is kept in memory: a restart of the program clears it. It uses a monotonic clock, so changing the computer's clock does not end it.
+- **Wrong current passwords** in Change Password are not rate-limited; the dialog needs an open administrator session first.
+- **An existing database is never re-seeded:** questions added to the program later (for example Q-040..Q-045) reach only a new `data/sharks.mv.db`. The administrator can add them through Question Management.
+- **One copy of the program at a time:** a second copy finds the database locked; the action reports an error and nothing is lost.
 
 ---
 

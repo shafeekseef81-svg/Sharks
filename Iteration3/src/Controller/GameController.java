@@ -61,6 +61,8 @@ public final class GameController {
     private int generation;
     /** Where completed games are saved (T3-02); tests replace it with a temporary file. */
     private HistoryStore history = HistoryStore.getInstance();
+    /** True once the current game is in the history, so a game is saved at most once (FR-63). */
+    private boolean saved;
 
     /** @param nav the navigation controller (screens and dialogs) */
     public GameController(NavigationController nav) {
@@ -81,6 +83,7 @@ public final class GameController {
         busy = false;
         passMessage = null;
         skipNews = "";
+        saved = false;
         model = new GameModel(settings, random);
         view = new GameBoardView();
         view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
@@ -98,6 +101,11 @@ public final class GameController {
     /** Stops the running game: the clock and any pending delayed action. */
     public void stop() {
         generation++;
+        stopClock();
+    }
+
+    /** Stops the game time and its display, without cancelling pending actions. */
+    private void stopClock() {
         if (clockTimer != null) {
             clockTimer.stop();
             clockTimer = null;
@@ -240,7 +248,7 @@ public final class GameController {
         String news = r == null ? "" : announce(model.playerOf(r.piece().color()), r);
         if ((r != null && r.gameOver()) || model.isGameOver()) {
             view.setStatus(news + "Game over!", StatusKind.SUCCESS);
-            later(GAME_OVER_DELAY_MS, this::finishGame);
+            gameOver();
             return;
         }
         if (model.phase() == TurnPhase.RESOLVING) {
@@ -347,17 +355,26 @@ public final class GameController {
     }
 
     /**
-     * Game over: saves the game to the history (FR-48, FR-63), then shows the results (FR-47). It runs only after
-     * the last move of a finished game; leaving a game early never gets here, so unfinished games are not saved.
-     * If the save fails, the results still appear, followed by a warning (NFR-11).
+     * Game over (FR-44): the clock stops and the game is saved to the history at once (FR-48, FR-63); the results
+     * follow after {@link #GAME_OVER_DELAY_MS} (FR-47). Saving first means a completed game is kept even if the
+     * players leave the board or close the window during that pause (review of #158). A game is saved at most
+     * once. Leaving a game early never gets here, so unfinished games are not saved.
      */
-    private void finishGame() {
-        stop();
-        if (!model.isGameOver()) {
-            return;
-        }
+    private void gameOver() {
+        stopClock();
         String duration = GameClock.format(model.clock().elapsedMillis());
-        String failure = saveToHistory(duration);
+        String failure = saved ? null : saveToHistory(duration);
+        saved = true;
+        later(GAME_OVER_DELAY_MS, () -> finishGame(duration, failure));
+    }
+
+    /**
+     * Shows the results (FR-47). If the save failed, a warning follows them (NFR-11).
+     *
+     * @param failure {@code null} if the game was saved, otherwise the reason it was not
+     */
+    private void finishGame(String duration, String failure) {
+        stop();
         nav.showResults(model.ranking(), model.difficulty(), duration);
         if (failure != null) {
             nav.info("Game History", "The game could not be saved to the game history (" + failure + ").",

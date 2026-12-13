@@ -90,4 +90,70 @@ class DiceComponentTest {
             assertEquals(0.0, die[0].lift());
         });
     }
+
+    @Test
+    @DisplayName("B6: every frame of every roll stays inside the die's box (nothing is clipped)")
+    void everyFrameStaysInsideItsBox() throws Exception {
+        java.util.Random random = new java.util.Random(11);
+        SwingUtilities.invokeAndWait(() -> {
+            for (DieType type : DieType.values()) {
+                DiceComponent die = new DiceComponent(type, 74);
+                die.setSize(74, 74);
+                int sides = Math.max(1, type.faces());
+                for (int value = 1; value <= Math.min(6, sides); value++) {
+                    DiceComponent.Quat end = DiceComponent.restingFor(Math.min(6, value));
+                    for (int roll = 0; roll < 8; roll++) {
+                        double[] axis = DiceComponent.tumbleAxis(Math.min(6, value), random);
+                        for (int f = 0; f <= 50; f++) {
+                            double t = f / 50.0;
+                            die.showFrame(DiceComponent.tumble(end, axis, Math.PI * 2 * 1.6, t), DiceComponent.hop(t));
+                            int outside = paintedOutside(die);
+                            assertEquals(0, outside, type + " value " + value + " at t=" + t
+                                    + ": pixels painted outside the 74 x 74 box");
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("B6: on a 3-sided die each value is on two opposite faces, like a real d3")
+    void aThreeSidedDieHasEachValueOnOppositeFaces() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (DieType type : DieType.values()) {
+                if (type.faces() != 3) {
+                    continue;
+                }
+                DiceComponent die = new DiceComponent(type, 74);
+                for (int face = 1; face <= 6; face++) {
+                    die.showFrame(DiceComponent.restingFor(face), 0);
+                    int value = die.frontValue();
+                    die.showFrame(DiceComponent.restingFor(7 - face), 0);
+                    assertEquals(value, die.frontValue(), type + ": faces " + face + " and " + (7 - face));
+                }
+            }
+        });
+    }
+
+    /** Paints {@code die} unclipped on a larger canvas and counts the pixels outside its own box. */
+    private static int paintedOutside(DiceComponent die) {
+        int pad = 30;
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(die.getWidth() + 2 * pad,
+                die.getHeight() + 2 * pad, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = image.createGraphics();
+        g.translate(pad, pad);
+        die.paintComponent(g);
+        g.dispose();
+        int count = 0;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                boolean inside = x >= pad && x < pad + die.getWidth() && y >= pad && y < pad + die.getHeight();
+                if (!inside && (image.getRGB(x, y) >>> 24) > 8) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
 }

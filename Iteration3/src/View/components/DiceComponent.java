@@ -165,15 +165,24 @@ public class DiceComponent extends JComponent {
 
     // ------------------------------------------------------------------ geometry
 
-    /** The face (1-6) that shows {@code value}; on a 3-sided die each value is on two opposite faces. */
+    /** The face (1-6) that shows {@code value} (on a 3-sided die, the first of its two opposite faces). */
     private static int faceShowing(int value) {
         return value <= 0 ? 1 : Math.min(6, value);
     }
 
-    /** The value printed on {@code face}: 1-6, or 1-3 twice for the Boost and UltraBoost dice. */
+    /**
+     * The value printed on {@code face}: 1-6, or for the 3-sided Boost and UltraBoost dice 1-3 twice, each
+     * value on two opposite faces (1 and 6, 2 and 5, 3 and 4), as on a real d3.
+     */
     private int labelOf(int face) {
         int faces = Math.max(1, type.faces());
-        return faces >= 6 ? face : (face - 1) % faces + 1;
+        return faces >= 6 ? face : Math.min(face, 7 - face);
+    }
+
+    /** For tests: shows one frame of a roll. */
+    void showFrame(Quat pose, double height) {
+        orientation = pose;
+        lift = height;
     }
 
     /** The orientation at rest with {@code face} in front. */
@@ -228,6 +237,23 @@ public class DiceComponent extends JComponent {
         }
         double half = s * 0.30;
         double up = lift * s;
+        // Keep the whole flight inside the component, which Swing clips: a turned cube reaches further
+        // than a resting one, so shrink it a little if needed and never lift it past the top edge.
+        double margin = s * 0.05 + 1.5;
+        double minY = 0;
+        double maxY = 0;
+        double maxX = 0;
+        for (int i = 0; i < 8; i++) {
+            double[] v = orientation.rotate(new double[] {(i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1,
+                    (i & 4) == 0 ? -1 : 1});
+            minY = Math.min(minY, v[1]);
+            maxY = Math.max(maxY, v[1]);
+            maxX = Math.max(maxX, Math.abs(v[0]));
+        }
+        double fit = Math.min(1, Math.min((cy - margin) / (-minY * half),
+                Math.min((getHeight() - margin - cy) / (maxY * half), (getWidth() / 2.0 - margin) / (maxX * half))));
+        half *= Math.max(0.5, fit);
+        up = Math.max(0, Math.min(up, cy - margin + minY * half));
 
         // Ground shadow: smaller and fainter while the die is in the air.
         double sw = s * 0.78 * (1 - lift * 0.9);

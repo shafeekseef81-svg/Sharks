@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The course questions the game asks: 42 multiple-choice questions, 14 of each level (SRS FR-34).
- * Task T2-08 (Q-001..Q-036) and T3-08 (Q-037..Q-039 by Mohamed Zereny, Q-040..Q-042 by Shafeek Saif);
+ * The course questions the game asks: 45 multiple-choice questions, 15 of each level (SRS FR-34).
+ * Task T2-08 (Q-001..Q-036) and T3-08 (Q-037..Q-039 by Mohamed Zereny, Q-040..Q-042 by Shafeek Saif,
+ * Q-043..Q-045 by Rakan Ziyan);
  * owner of the class: Mohamed Zereny.
  *
  * <p>These are the questions the team wrote and submitted with the Assignment 3 prototype, in its
@@ -15,7 +16,7 @@ import java.util.List;
  * only the questions themselves came across.
  *
  * <p>The SRS asks for at least 30 questions over the three levels (section 2.5, dependency 2), and
- * Assignment 6 at least 40; there are 42 here. In Iteration 3 this list is the <b>seed</b> of the question
+ * Assignment 6 at least 40; there are 45 here. In Iteration 3 this list is the <b>seed</b> of the question
  * database (T3-01): an empty database starts with it, and from then on the administrator adds, edits and deletes questions there (FR-56..FR-61).
  * A database that already has questions is never re-seeded, so questions added here later reach only new
  * databases; an existing one keeps the administrator's edits and deletions.
@@ -218,6 +219,25 @@ public final class CourseQuestions {
                 "In the V-model, which test plan is prepared during the requirements specification phase?", 2,
                 "The unit test plan", "The sub-system integration test plan", "The acceptance test plan",
                 "The regression test plan"));
+        // T3-08 (Iteration 3): one question per level by Rakan Ziyan, on cells of the coverage map (#162) that were
+        // still empty (#145): an architecture style besides MVC (layered, Lecture04 slide 62), reviews at Medium
+        // (the presenter in a walkthrough vs an inspection, Lecture03 slide 65) and maintenance at Hard (reasons
+        // to rewrite instead of maintain, Lecture03 slide 29). Drafted with AI assistance (Claude) for him and
+        // checked against the slides. The correct answer is never the longest one. Every level now has 15.
+        list.add(new Question("Q-043", Difficulty.EASY,
+                "In a layered architecture, which layer does each layer provide its services to?", 2,
+                "To the layer directly below it", "Only to the user interface layer",
+                "To the layer directly above it", "To all layers at the same time"));
+        list.add(new Question("Q-044", Difficulty.MEDIUM,
+                "Inspections and walkthroughs both have a presenter. In a walkthrough, who usually presents "
+                        + "the reviewed material?", 0,
+                "The author", "The moderator", "A team member who is not the author", "The recorder (scribe)"));
+        list.add(new Question("Q-045", Difficulty.HARD,
+                "According to the course, which of these is NOT a reason for software to become unmaintainable "
+                        + "and be rewritten from scratch?", 1,
+                "A drastic change in its design has occurred", "Users report a defect in one function",
+                "It must run on a totally new hardware or operating system",
+                "Its documentation is missing or inaccurate"));
         return list;
     }
 }

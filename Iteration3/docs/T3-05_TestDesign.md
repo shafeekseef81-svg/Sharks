@@ -12,8 +12,9 @@ The code under test is on branch `feature/shafeek/T3-05-game-history`, stacked o
 **Runs (all actual):**
 - 09/12/2026: all passed, `Iteration3/test.sh` 744/744 (before the shared `GameRecord`).
 - 12/12/2026: all passed again on the branch rebased on T3-02, `Iteration3/test.sh` **766/766**, 0 skipped, 0 aborted.
+- 13/12/2026: all passed again after merging #158's review fixes (`37f051d`), `Iteration3/test.sh` **769/769**, 0 skipped, 0 aborted.
 
-The "Actual result" lines below come from the 12/12 run.
+The "Actual result" lines below come from the 12/12 run; the 13/12 run gave the same results.
 
 ---
 
@@ -53,6 +54,10 @@ flowchart TD
     N3 --> D2
     D2 -- F --> N4["N4: return the kept games"]
 ```
+
+![Control-flow graph of WB-S-01](images/WB-S-01_games.png)
+
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Drawn by `images/draw_wb_graphs_t305.py`, sized to fit a page (at 15 cm wide, 13.2 cm tall)._
 
 - **Coverage type:** branch coverage. This test covers **D1-F, D2-T (5 times), D2-F, D3a-F, D3b-T and D3b-F**.
   - D1-T is covered by JU-S-04 (`games(null)`).
@@ -94,6 +99,10 @@ flowchart TD
     D2b -- T --> N2
     D2b -- F --> N3["N3: 'No completed (level) games yet.'"]
 ```
+
+![Control-flow graph of WB-S-02](images/WB-S-02_emptyMessage.png)
+
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Drawn by `images/draw_wb_graphs_t305.py`, sized to fit a page (at 15 cm wide, 11.4 cm tall)._
 
 - **Coverage type:** branch coverage, with each condition of the `||` taken both ways. This test covers **D1-F, D2a-F and D2b-F**.
   - D1-T is covered by `GameHistoryViewTest.anUnreadableHistory`.

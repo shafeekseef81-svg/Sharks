@@ -117,13 +117,13 @@ class MovementAnimationTest {
     @DisplayName("NFR-04: the longest movement of a Regular die is promised well inside two seconds")
     void theLongestMoveStaysInsideTheLimit() {
         // The Regular die of Easy moves at most 6 squares, so the longest Easy movement is
-        // 6 * 120 = 720ms, well inside the 2 seconds of NFR-04.
+        // 6 * 100 = 600ms (720ms before the Iteration 3 speed-up), well inside the 2 seconds of NFR-04.
         for (int steps = 1; steps <= 6; steps++) {
             int promised = BoardComponent.moveMillis(steps);
             assertTrue(promised < LIMIT_MILLIS,
                     "a move of " + steps + " squares would take " + promised + "ms");
         }
-        assertEquals(720, BoardComponent.moveMillis(6), "a full 6 takes 720ms");
+        assertEquals(600, BoardComponent.moveMillis(6), "a full 6 takes 600ms");
     }
 
     @Test
@@ -197,7 +197,7 @@ class MovementAnimationTest {
         }
         assertEquals(1, finished.get(), "the animation must report that it finished");
 
-        // The board was photographed every 25ms over a 1200ms animation, so a square-by-square
+        // The board was photographed every 25ms over a 1000ms animation, so a square-by-square
         // movement shows the piece in many different places; a single jump would show one or two.
         assertTrue(frames.size() >= 10, "the board was photographed while moving: " + frames.size());
         long different = frames.stream().map(MovementAnimationTest::fingerprint).distinct().count();

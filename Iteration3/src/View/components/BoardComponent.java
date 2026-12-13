@@ -63,6 +63,8 @@ public class BoardComponent extends JComponent {
     private Map<Piece, Integer> targets = Map.of();
     private Piece hovered;
     private final Map<Piece, Point2D.Double> overrides = new HashMap<>();
+    /** Height (in cells) a moving piece is lifted above its ground position, for the soft 3D hop. */
+    private final Map<Piece, Double> lifts = new HashMap<>();
     private BufferedImage cache;
     private int cacheW;
     private int cacheH;
@@ -81,8 +83,8 @@ public class BoardComponent extends JComponent {
     public BoardComponent() {
         setOpaque(false);
         setPreferredSize(new Dimension(640, 640));
-        pulse = new Timer(40, e -> {
-            pulsePhase += 0.16;
+        pulse = new Timer(30, e -> {
+            pulsePhase += 0.12;
             repaint();
         });
         MouseAdapter mouse = new MouseAdapter() {
@@ -121,6 +123,7 @@ public class BoardComponent extends JComponent {
         this.targets = Map.of();
         this.hovered = null;
         this.overrides.clear();
+        this.lifts.clear();
         refreshStatic();
     }
 
@@ -251,7 +254,7 @@ public class BoardComponent extends JComponent {
     }
 
     /** Shortest movement animation, so a single square is still visible (ms). */
-    public static final int MIN_MOVE_MILLIS = 260;
+    public static final int MIN_MOVE_MILLIS = 220;
 
     /**
      * Longest movement animation (ms). NFR-04 gives every movement two seconds, and the measured time
@@ -259,13 +262,17 @@ public class BoardComponent extends JComponent {
      * made the longest movement much longer than Iteration 1's six squares: on Hard a Regular 6 with an
      * UltraBoost 6 moves 30 squares (FR-17). At the Iteration 1 budget of 1600 ms a 30-square move was
      * measured at 1702 ms off-screen and at 2140 ms under load (task T2-14, PR #93) - over the limit.
-     * 1200 ms keeps the budget itself well clear of 2000 ms, and still gives 40 ms per square at 30
-     * squares, so the movement stays square by square.
+     * 1200 ms kept the budget itself well clear of 2000 ms. The Iteration 3 redesign makes play faster:
+     * 1000 ms still gives 33 ms (two frames) per square at 30 squares, so the movement stays square by
+     * square, and leaves 1000 ms of the two seconds for timer latency.
      */
-    public static final int MAX_MOVE_MILLIS = 1200;
+    public static final int MAX_MOVE_MILLIS = 1000;
 
     /** Milliseconds spent on one square before the budget caps the whole movement. */
-    public static final int MILLIS_PER_SQUARE = 120;
+    public static final int MILLIS_PER_SQUARE = 100;
+
+    /** Highest hop of a piece between two squares, in cells (soft 3D lift). */
+    private static final double STEP_HOP = 0.34;
 
     /**
      * The animation budget of a movement of {@code steps} squares (NFR-04). Public so the timing tests of
@@ -287,29 +294,39 @@ public class BoardComponent extends JComponent {
             double pos = t * steps;
             int i = Math.min((int) pos, steps - 1);
             double f = pos - i;
+            // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
+            double e = f * f * (3 - 2 * f);
             Point2D.Double a = cellCenter(cells.get(i));
             Point2D.Double b = cellCenter(cells.get(i + 1));
-            double hop = Math.sin(f * Math.PI) * 0.3;
-            overrides.put(piece, new Point2D.Double(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f - hop));
+            overrides.put(piece, new Point2D.Double(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e));
+            lifts.put(piece, Math.sin(f * Math.PI) * STEP_HOP);
             repaint();
         }, () -> {
             overrides.remove(piece);
+            lifts.remove(piece);
             repaint();
             done.run();
         });
     }
 
+    /** Duration of a jump of {@code dist} cells: out of or back to the castle, or to the finish (ms). */
+    static int jumpMillis(double dist) {
+        return (int) Math.max(320, Math.min(750, 260 + dist * 34));
+    }
+
     /** Moves a piece in one arc, e.g. out of the castle or back to it. */
     public void animateJump(Piece piece, Point2D.Double from, Point2D.Double to, Runnable done) {
         double dist = from.distance(to);
-        int duration = (int) Math.max(380, Math.min(900, 300 + dist * 40));
+        int duration = jumpMillis(dist);
+        double height = Math.min(2.2, 0.6 + dist * 0.12);
         Animations.animate(duration, t -> {
             double e = Animations.easeInOut(t);
-            double hop = Math.sin(t * Math.PI) * Math.min(2.2, 0.6 + dist * 0.12);
-            overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - hop));
+            overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e));
+            lifts.put(piece, Math.sin(t * Math.PI) * height);
             repaint();
         }, () -> {
             overrides.remove(piece);
+            lifts.remove(piece);
             repaint();
             done.run();
         });
@@ -317,13 +334,16 @@ public class BoardComponent extends JComponent {
 
     // ------------------------------------------------------------------ painting
 
+    /** Thickness of the board's 3D edge, in cells (seen below and to the right of the top surface). */
+    private static final double EDGE = 0.24;
+
     private void layoutBoard() {
         n = state.board().size();
         double avail = Math.min(getWidth(), getHeight());
-        cell = (avail - 10) / (n + 0.35);
-        double side = cell * n;
-        ox = (getWidth() - side) / 2.0;
-        oy = (getHeight() - side) / 2.0;
+        cell = (avail - 10) / (n + 0.35 + EDGE);
+        double footprint = cell * (n + EDGE);
+        ox = (getWidth() - footprint) / 2.0;
+        oy = (getHeight() - footprint) / 2.0;
     }
 
     private double px(double col) {
@@ -365,10 +385,22 @@ public class BoardComponent extends JComponent {
         Board b = state.board();
         double side = n * cell;
         double arc = cell * 0.9;
+        // Soft 3D, lit from the top left: a blurred shadow on the table, then the board's edge (its thickness),
+        // seen below and to the right of the top surface. Both are symmetric in x and y, so the board stays square.
+        double depth = cell * EDGE;
+        double footprint = side + depth;
         for (int i = 6; i >= 1; i--) {
-            g.setColor(new Color(0, 0, 0, 14));
-            g.fill(new RoundRectangle2D.Double(ox - i * 0.6, oy - i * 0.3 + i * 1.1, side + i * 1.2, side + i * 0.8,
-                    arc + i * 2, arc + i * 2));
+            double grow = i * 1.1;
+            g.setColor(new Color(0, 0, 0, 13));
+            g.fill(new RoundRectangle2D.Double(ox + depth * 0.3 - grow, oy + depth * 0.3 - grow, footprint + grow * 2,
+                    footprint + grow * 2, arc + i * 2, arc + i * 2));
+        }
+        RoundRectangle2D edge = new RoundRectangle2D.Double(ox + depth, oy + depth, side, side, arc, arc);
+        g.setPaint(new GradientPaint((float) ox, (float) oy, new Color(0xA7AFC6),
+                (float) (ox + footprint), (float) (oy + footprint), new Color(0x646E8A)));
+        g.fill(edge);
+        for (double d = depth * 0.25; d < depth; d += depth * 0.25) {
+            g.fill(new RoundRectangle2D.Double(ox + d, oy + d, side, side, arc, arc));
         }
         RoundRectangle2D outline = new RoundRectangle2D.Double(ox, oy, side, side, arc, arc);
         g.setColor(Color.WHITE);
@@ -402,8 +434,10 @@ public class BoardComponent extends JComponent {
                 }
             }
         }
-        g.setColor(fill);
+        g.setPaint(new GradientPaint((float) r.getX(), (float) r.getY(), Theme.mix(fill, Color.WHITE, 0.18),
+                (float) r.getX(), (float) r.getMaxY(), Theme.mix(fill, Color.BLACK, 0.06)));
         g.fill(r);
+        bevel(g, r);
         g.setColor(Theme.BOARD_LINE);
         g.setStroke(grid);
         g.draw(r);
@@ -437,6 +471,18 @@ public class BoardComponent extends JComponent {
                 // plain square
             }
         }
+    }
+
+    /** Raised-tile look: a light top and left edge, a shaded bottom and right edge. */
+    private void bevel(Graphics2D g, Rectangle2D r) {
+        double b = Math.max(1.0, cell * 0.07);
+        g.setStroke(new BasicStroke((float) b, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+        g.setColor(new Color(255, 255, 255, 120));
+        g.draw(new Line2D.Double(r.getX() + b, r.getY() + b / 2, r.getMaxX() - b, r.getY() + b / 2));
+        g.draw(new Line2D.Double(r.getX() + b / 2, r.getY() + b, r.getX() + b / 2, r.getMaxY() - b));
+        g.setColor(new Color(0, 0, 0, 30));
+        g.draw(new Line2D.Double(r.getX() + b, r.getMaxY() - b / 2, r.getMaxX() - b, r.getMaxY() - b / 2));
+        g.draw(new Line2D.Double(r.getMaxX() - b / 2, r.getY() + b, r.getMaxX() - b / 2, r.getMaxY() - b));
     }
 
     private void drawArrow(Graphics2D g, double cx, double cy, Direction dir, Color color) {
@@ -489,7 +535,12 @@ public class BoardComponent extends JComponent {
         g.draw(outer);
         RoundRectangle2D inner = new RoundRectangle2D.Double(r.getX() + cell, r.getY() + cell, cell * 4, cell * 4,
                 cell * 0.45, cell * 0.45);
-        g.setColor(Color.WHITE);
+        // The yard is a raised white platform: a shadow under it, then its top.
+        g.setColor(Theme.alpha(dark, 70));
+        g.fill(new RoundRectangle2D.Double(inner.getX() + cell * 0.04, inner.getY() + cell * 0.12, inner.getWidth(),
+                inner.getHeight(), cell * 0.45, cell * 0.45));
+        g.setPaint(new GradientPaint((float) inner.getX(), (float) inner.getY(), Color.WHITE,
+                (float) inner.getX(), (float) inner.getMaxY(), new Color(0xEDF0F6)));
         g.fill(inner);
         g.setColor(dark);
         g.setStroke(new BasicStroke((float) Math.max(1.2, cell * 0.08)));
@@ -499,7 +550,9 @@ public class BoardComponent extends JComponent {
             double sx = r.getX() + spot[0] * cell;
             double sy = r.getY() + spot[1] * cell;
             double sr = cell * 0.62;
-            g.setColor(spotFill);
+            // Recessed well: darker at the top where the rim casts its shadow.
+            g.setPaint(new GradientPaint((float) sx, (float) (sy - sr), Theme.mix(spotFill, Color.BLACK, 0.12),
+                    (float) sx, (float) (sy + sr), Theme.mix(spotFill, Color.WHITE, 0.35)));
             g.fill(new Ellipse2D.Double(sx - sr, sy - sr, sr * 2, sr * 2));
             g.setColor(Theme.alpha(dark, 90));
             g.setStroke(new BasicStroke((float) Math.max(1.0, cell * 0.04)));
@@ -549,7 +602,11 @@ public class BoardComponent extends JComponent {
         t.lineTo(bx, by);
         t.lineTo(cx, cy);
         t.closePath();
-        g.setColor(Theme.player(color));
+        // Lighter at the outer edge, deeper towards the centre: the finish looks like a shallow pyramid.
+        double mx = (ax + bx) / 2;
+        double my = (ay + by) / 2;
+        g.setPaint(new GradientPaint((float) mx, (float) my, Theme.mix(Theme.player(color), Color.WHITE, 0.2),
+                (float) cx, (float) cy, Theme.mix(Theme.player(color), Theme.playerDark(color), 0.45)));
         g.fill(t);
         g.setColor(Theme.BOARD_LINE);
         g.setStroke(new BasicStroke((float) Math.max(1.0, cell * 0.045)));
@@ -654,7 +711,12 @@ public class BoardComponent extends JComponent {
             double bob = legal ? Math.sin(pulsePhase * 1.3) * 0.05 : 0;
             double x = px(pos.x);
             double y = py(pos.y - bob);
-            double r = cell * 0.4 * scale * (piece == hovered ? 1.12 : 1.0);
+            double lift = lifts.getOrDefault(piece, 0.0);
+            double r = cell * 0.4 * scale * (piece == hovered ? 1.12 : 1.0) * (1 + lift * 0.16);
+            if (lift > 0) {
+                paintPawn(g, x, y, r, piece.color(), lift * cell);
+                continue;
+            }
             if (legal) {
                 double gr = r * 1.32 + Math.sin(pulsePhase) * cell * 0.04;
                 g.setColor(Theme.alpha(Color.WHITE, 230));
@@ -715,20 +777,38 @@ public class BoardComponent extends JComponent {
 
     /** Pawn in the style of the official diagrams: coloured base, white stem, glossy head. */
     public static void paintPawn(Graphics2D g, double cx, double cy, double r, PlayerColor color) {
+        paintPawn(g, cx, cy, r, color, 0);
+    }
+
+    /**
+     * Soft 3D pawn. Its shadow stays on the board at {@code cy}; the pawn itself is drawn {@code lift} pixels
+     * higher, and the shadow grows softer and smaller the higher it is lifted.
+     */
+    private static void paintPawn(Graphics2D g, double cx, double cy, double r, PlayerColor color, double lift) {
         Color base = Theme.player(color);
         Color dark = Theme.playerDark(color);
         Color light = Theme.mix(base, Color.WHITE, 0.5);
-        double y = cy + r * 0.12;
-        g.setColor(new Color(0, 0, 0, 70));
-        g.fill(new Ellipse2D.Double(cx - r * 0.86, y + r * 0.42, r * 1.72, r * 0.5));
+        double ground = cy + r * 0.12;
+        double away = Math.min(1.0, lift / (r * 3));
+        double sw = r * (1.8 - away * 0.5);
+        double sh = r * (0.56 - away * 0.16);
+        g.setPaint(new RadialGradientPaint((float) cx, (float) (ground + r * 0.66), (float) (sw / 2),
+                new float[] {0f, 1f}, new Color[] {new Color(0, 0, 0, (int) (95 - away * 45)), new Color(0, 0, 0, 0)}));
+        g.fill(new Ellipse2D.Double(cx - sw / 2, ground + r * 0.66 - sh / 2, sw, sh));
+        double y = ground - lift;
         Ellipse2D disk = new Ellipse2D.Double(cx - r * 0.82, y - r * 0.02, r * 1.64, r * 0.86);
+        // The base's rim, a little lower and darker: it gives the disk its thickness.
+        g.setColor(dark);
+        g.fill(new Ellipse2D.Double(cx - r * 0.82, y + r * 0.1, r * 1.64, r * 0.86));
         g.setPaint(new GradientPaint((float) cx, (float) (y - r * 0.02), light, (float) cx, (float) (y + r * 0.84), dark));
         g.fill(disk);
         g.setColor(dark);
         g.setStroke(new BasicStroke((float) Math.max(1.0, r * 0.1)));
         g.draw(disk);
         RoundRectangle2D stem = new RoundRectangle2D.Double(cx - r * 0.27, y - r * 0.5, r * 0.54, r * 0.86, r * 0.3, r * 0.3);
-        g.setColor(new Color(0xF5F7FB));
+        // A round stem: light on the left, shaded on the right.
+        g.setPaint(new GradientPaint((float) (cx - r * 0.27), (float) y, Color.WHITE,
+                (float) (cx + r * 0.27), (float) y, new Color(0xCDD3E0)));
         g.fill(stem);
         g.setColor(Theme.alpha(dark, 170));
         g.setStroke(new BasicStroke((float) Math.max(0.8, r * 0.07)));
@@ -740,8 +820,14 @@ public class BoardComponent extends JComponent {
         g.setColor(dark);
         g.setStroke(new BasicStroke((float) Math.max(1.0, r * 0.09)));
         g.draw(head);
-        g.setColor(new Color(255, 255, 255, 170));
-        g.fill(new Ellipse2D.Double(cx - r * 0.32, y - r * 1.02, r * 0.32, r * 0.22));
+        // Specular highlight with a soft edge, and a faint rim light on the shaded side.
+        g.setPaint(new RadialGradientPaint((float) (cx - r * 0.17), (float) (y - r * 0.9), (float) (r * 0.24),
+                new float[] {0f, 1f}, new Color[] {new Color(255, 255, 255, 230), new Color(255, 255, 255, 0)}));
+        g.fill(new Ellipse2D.Double(cx - r * 0.41, y - r * 1.14, r * 0.48, r * 0.48));
+        g.setColor(new Color(255, 255, 255, 60));
+        g.setStroke(new BasicStroke((float) Math.max(0.8, r * 0.06)));
+        g.draw(new java.awt.geom.Arc2D.Double(cx - r * 0.47, y - r * 1.08, r * 0.94, r * 0.94, 280, 70,
+                java.awt.geom.Arc2D.OPEN));
     }
 
     private void drawBanner(Graphics2D g) {

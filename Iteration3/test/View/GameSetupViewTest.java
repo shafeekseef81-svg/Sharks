@@ -72,6 +72,29 @@ class GameSetupViewTest {
         }
     }
 
+    // ------------------------------------------------------------------ B9: reduced motion
+
+    @Test
+    @DisplayName("B9: the Motion chips switch reduced motion on and off, and show the current choice")
+    void theMotionChipsSwitchReducedMotion() {
+        boolean before = View.components.Animations.reducedMotion;
+        try {
+            onEdt(() -> {
+                View.components.Animations.reducedMotion = false;
+                GameSetupView view = new GameSetupView();
+                assertTrue(toggle(view, "setup.motion.full").isSelected(), "full motion is the default");
+                toggle(view, "setup.motion.reduced").doClick();
+                assertTrue(View.components.Animations.reducedMotion);
+                assertTrue(toggle(new GameSetupView(), "setup.motion.reduced").isSelected(),
+                        "a new setup screen shows the choice already made");
+                toggle(view, "setup.motion.full").doClick();
+                assertFalse(View.components.Animations.reducedMotion);
+            });
+        } finally {
+            View.components.Animations.reducedMotion = before;
+        }
+    }
+
     // ------------------------------------------------------------------ FR-04: 2 to 4 players
 
     @Test

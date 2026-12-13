@@ -157,6 +157,63 @@ public final class Theme {
         return new Font(monoFamily, style, 12).deriveFont(style, size);
     }
 
+    // ------------------------------------------------------------------ accessibility (bonus B9)
+
+    /** The focus ring's colour: amber, which stands out on the dark background, white cards and blue buttons. */
+    public static final Color FOCUS = new Color(0xFFC83D);
+    /** The dark halo around the focus ring, so it also stands out on light and yellow surfaces. */
+    public static final Color FOCUS_HALO = new Color(0x0B1033);
+
+    /**
+     * Draws the keyboard focus ring around {@code shape}: a bright ring inside a dark halo, so it has strong
+     * contrast on every surface of the game (WCAG 2.2, 2.4.7 and 2.4.13).
+     */
+    public static void paintFocusRing(Graphics2D g, java.awt.Shape shape) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        antialias(g2);
+        g2.setColor(alpha(FOCUS_HALO, 210));
+        g2.setStroke(new java.awt.BasicStroke(4.2f));
+        g2.draw(shape);
+        g2.setColor(FOCUS);
+        g2.setStroke(new java.awt.BasicStroke(2.2f));
+        g2.draw(shape);
+        g2.dispose();
+    }
+
+    /**
+     * The shape that marks {@code color} (red a circle, green a triangle, yellow a square, blue a diamond),
+     * centred on ({@code cx}, {@code cy}) and {@code size} across. Colour is never the only cue (WCAG 1.4.1).
+     */
+    public static java.awt.Shape markShape(PlayerColor color, double cx, double cy, double size) {
+        double h = size / 2;
+        return switch (color) {
+            case RED -> new java.awt.geom.Ellipse2D.Double(cx - h * 0.86, cy - h * 0.86, h * 1.72, h * 1.72);
+            case GREEN -> polygon(new double[] {cx, cx + h, cx - h}, new double[] {cy - h, cy + h * 0.8, cy + h * 0.8});
+            case YELLOW -> new java.awt.geom.Rectangle2D.Double(cx - h * 0.78, cy - h * 0.78, h * 1.56, h * 1.56);
+            case BLUE -> polygon(new double[] {cx, cx + h, cx, cx - h}, new double[] {cy - h, cy, cy + h, cy});
+        };
+    }
+
+    /** Paints the mark of {@code color} in white with a thin dark edge. */
+    public static void paintMark(Graphics2D g, PlayerColor color, double cx, double cy, double size) {
+        java.awt.Shape mark = markShape(color, cx, cy, size);
+        g.setColor(new Color(255, 255, 255, 235));
+        g.fill(mark);
+        g.setColor(alpha(playerDark(color), 200));
+        g.setStroke(new java.awt.BasicStroke((float) Math.max(0.7, size * 0.09)));
+        g.draw(mark);
+    }
+
+    private static java.awt.geom.Path2D polygon(double[] xs, double[] ys) {
+        java.awt.geom.Path2D.Double p = new java.awt.geom.Path2D.Double();
+        p.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < xs.length; i++) {
+            p.lineTo(xs[i], ys[i]);
+        }
+        p.closePath();
+        return p;
+    }
+
     // ------------------------------------------------------------------ rendering
 
     public static void antialias(Graphics2D g) {

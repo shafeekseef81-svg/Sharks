@@ -88,9 +88,7 @@ public class ToggleChip extends JToggleButton {
             text = Theme.alpha(text, 110);
         }
         if (isFocusOwner()) {
-            g2.setColor(onDark || isSelected() ? new Color(255, 255, 255, 190) : Theme.ACCENT);
-            g2.setStroke(new BasicStroke(1.8f));
-            g2.draw(new RoundRectangle2D.Double(3, 3, w - 6, h - 6, h - 6, h - 6));
+            Theme.paintFocusRing(g2, new RoundRectangle2D.Double(3, 3, w - 6, h - 6, h - 6, h - 6));
         }
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();

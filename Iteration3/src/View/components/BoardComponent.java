@@ -84,7 +84,9 @@ public class BoardComponent extends JComponent {
         setOpaque(false);
         setPreferredSize(new Dimension(640, 640));
         pulse = new Timer(30, e -> {
-            pulsePhase += 0.12;
+            if (!Animations.reducedMotion) {
+                pulsePhase += 0.12;                           // B9: the legal-move glow stays still
+            }
             repaint();
         });
         MouseAdapter mouse = new MouseAdapter() {
@@ -828,6 +830,8 @@ public class BoardComponent extends JComponent {
         g.setStroke(new BasicStroke((float) Math.max(0.8, r * 0.06)));
         g.draw(new java.awt.geom.Arc2D.Double(cx - r * 0.47, y - r * 1.08, r * 0.94, r * 0.94, 280, 70,
                 java.awt.geom.Arc2D.OPEN));
+        // B9: each colour also has its own shape, so players who confuse colours can still tell pieces apart.
+        Theme.paintMark(g, color, cx, y - r * 0.61, r * 0.6);
     }
 
     private void drawBanner(Graphics2D g) {

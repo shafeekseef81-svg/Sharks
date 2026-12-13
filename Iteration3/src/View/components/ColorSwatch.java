@@ -63,15 +63,15 @@ public class ColorSwatch extends JToggleButton {
             double cy = y + d / 2;
             g2.draw(new Line2D.Double(cx - d * 0.22, cy, cx - d * 0.05, cy + d * 0.17));
             g2.draw(new Line2D.Double(cx - d * 0.05, cy + d * 0.17, cx + d * 0.24, cy - d * 0.16));
-        } else if (!isEnabled()) {
+        } else if (isEnabled()) {
+            Theme.paintMark(g2, color, x + d / 2, y + d / 2, d * 0.36);   // B9: the colour's shape
+        } else {
             g2.setColor(new Color(0x7A8199));
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g2.draw(new Line2D.Double(x + d * 0.28, y + d * 0.28, x + d * 0.72, y + d * 0.72));
         }
         if (isFocusOwner()) {
-            g2.setColor(Theme.ACCENT);
-            g2.setStroke(new BasicStroke(1.6f));
-            g2.draw(new Ellipse2D.Double(x - 3.5, y - 3.5, d + 7, d + 7));
+            Theme.paintFocusRing(g2, new Ellipse2D.Double(x - 4, y - 4, d + 8, d + 8));
         }
         g2.dispose();
     }

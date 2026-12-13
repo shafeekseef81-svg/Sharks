@@ -34,6 +34,7 @@ import javax.swing.JToggleButton;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import View.components.Animations;
 import View.components.ColorSwatch;
 import View.components.CustomButton;
 import View.components.CustomPanel;
@@ -140,6 +141,31 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             body.add(dc);
             body.add(UiKit.vgap(8));
         }
+        body.add(UiKit.vgap(12));
+        body.add(section("Motion"));
+        body.add(UiKit.vgap(10));
+        // B9 (accessibility): a calmer game for players who are bothered by movement on screen.
+        JPanel motion = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        motion.setOpaque(false);
+        ButtonGroup motionGroup = new ButtonGroup();
+        ToggleChip full = new ToggleChip("Full", false);
+        ToggleChip reduced = new ToggleChip("Reduced", false);
+        full.setName("setup.motion.full");
+        reduced.setName("setup.motion.reduced");
+        full.setToolTipText("Dice tumble and pieces hop");
+        reduced.setToolTipText("Reduced motion: no bouncing, spinning or confetti; every result still shows");
+        full.getAccessibleContext().setAccessibleName("Full motion");
+        reduced.getAccessibleContext().setAccessibleName("Reduced motion");
+        full.addActionListener(e -> Animations.reducedMotion = false);
+        reduced.addActionListener(e -> Animations.reducedMotion = true);
+        motionGroup.add(full);
+        motionGroup.add(reduced);
+        (Animations.reducedMotion ? reduced : full).setSelected(true);
+        motion.add(full);
+        motion.add(UiKit.hgap(8));
+        motion.add(reduced);
+        motion.setAlignmentX(Component.LEFT_ALIGNMENT);
+        body.add(motion);
         card.add(body, BorderLayout.NORTH);
         return card;
     }
@@ -539,9 +565,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             g2.setStroke(new BasicStroke(isSelected() && available ? 2.4f : 1.2f));
             g2.draw(shape);
             if (isFocusOwner()) {
-                g2.setColor(Theme.ACCENT);
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 11, 11));
+                Theme.paintFocusRing(g2, new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 11, 11));
             }
             // ring icon: one square per track ring
             double ix = 16;

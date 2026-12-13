@@ -48,6 +48,23 @@ class AccessibilityTest {
     }
 
     @Test
+    @DisplayName("B9: in reduced motion a move leaves no dust rings (B7)")
+    void reducedMotionLeavesNoDust() throws Exception {
+        Animations.reducedMotion = true;
+        SwingUtilities.invokeAndWait(() -> {
+            Model.GameModel game = new Model.GameModel(new Model.GameSettings(Model.Difficulty.EASY, List.of(
+                    new Model.GameSettings.PlayerSetup("Red", PlayerColor.RED),
+                    new Model.GameSettings.PlayerSetup("Green", PlayerColor.GREEN))), new java.util.Random(2026));
+            BoardComponent board = new BoardComponent();
+            board.setGame(game);
+            board.setSize(600, 600);
+            board.animateAlong(game.players().get(0).pieces().get(0),
+                    game.board().path(PlayerColor.RED).subList(0, 4), () -> { });
+            assertEquals(0, board.rippleCount(), "no rings, the piece just arrives");
+        });
+    }
+
+    @Test
     @DisplayName("B9: every player colour has its own shape (colour is never the only cue, WCAG 1.4.1)")
     void everyColourHasItsOwnShape() {
         PlayerColor[] colors = PlayerColor.values();

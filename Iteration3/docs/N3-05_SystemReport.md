@@ -10,18 +10,20 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | changes requested by Rakan 13/12 (an edit could empty a level), fixed in `bf793c6`; re-review waiting | no |
+| Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | changes requested by Rakan 13/12 (an edit could empty a level), fixed in `bf793c6`; **approved by Rakan 13/12**; merges after #154, which it contains | no |
 | Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | Rakan reviewed; the predefined password was checked privately (`584accb`); approval waiting | no |
-| Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | changes requested by Shafeek and Rakan 12/12, fixed in `ed39178`; re-reviews waiting | no |
+| Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | changes requested by Shafeek and Rakan 12/12, fixed in `ed39178`; **approved by both 13/12**; merges after #160 | no |
 | `data/` next to the program (Mohamed, I3-11) | yes, PR #156 | Rakan approved | **yes**, 11/12 |
 | Wiring into the running game: menu → login → questions; games use the database (D-E) | yes, PR #169 (draft) | D-E approved in principle by Rakan 13/12; PR review waiting | no |
 | Fat JAR with H2 (Rakan, T3-07) | yes, PR #159 | Mohamed approved | **yes**, 13/12 |
-| Game history CSV (Rakan, T3-02) | yes, PR #158 | fixes pushed; Mohamed's re-review in progress | no |
-| Game History screen (Shafeek, T3-05) | yes, PR #165 | Mohamed's review in progress | no |
-| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | in review | no |
+| Game history CSV (Rakan, T3-02) | yes, PR #158 | fixes pushed; **approved by Mohamed 13/12** on `37f051d`; branch update requested so GitHub records the approval | no |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | **approved by Mohamed 13/12**, after it was updated onto #158 | no |
+| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | #157 and #167 approved; #166: changes requested 13/12 (exact course references; Q-042's source to be clarified against Lecture 01) | no |
 | UI port, CI on 3 systems, deterministic animation test (Mohamed) | yes, PRs #151, #152, #153 | Shafeek approved | **yes**, 13/12 |
+| Cards taller than the window scroll (Mohamed, T3-06) | yes, PR #155 | Shafeek approved | **yes**, 13/12 |
+| Bonus "Tabletop Reef": 3D dice, piece motion, sound, accessibility, victory sequence (Mohamed, B6-B10) | yes, PRs #171, #172, #173, #176, #177 | #172 and #173 approved by Shafeek; #171 fixed after review; #176 and #177 waiting | no |
 
-**Locally integrated, 13/12:** every open Iteration 3 PR above, combined in one worktree (`79f3a9f`, not pushed): `test.sh` **887 passed, 1 skipped, 0 failed**. The skipped test is an opt-in check of the predefined password, which runs only when a team member provides it privately.
+**Locally integrated, 13/12:** every open Iteration 3 PR above, combined in one worktree (`79f3a9f`, not pushed): `test.sh` **887 passed, 1 skipped, 0 failed**. With the Tabletop Reef bonus PRs added (`local/studio-demo-reef`, not pushed): **907 passed, 1 skipped, 0 failed**. The skipped test is an opt-in check of the predefined password, which runs only when a team member provides it privately.
 
 ---
 

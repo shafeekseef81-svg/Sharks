@@ -23,6 +23,7 @@ import javax.swing.JPanel;
 import javax.swing.OverlayLayout;
 import javax.swing.SwingConstants;
 
+import View.components.Animations;
 import View.components.BoardComponent;
 import View.components.Confetti;
 import View.components.CustomButton;
@@ -39,6 +40,8 @@ public class GameResultsView extends JPanel implements ScreenView {
 
     private final Confetti confetti = new Confetti();
     private final Podium podium = new Podium();
+    /** Counts the times the screen was shown, so a late confetti start from an earlier visit is ignored. */
+    private int shows;
     private final JPanel chips = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
     private final JPanel extraPlaces = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
     private final JLabel saved = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Theme.TEXT_ON_DARK_MUTED);
@@ -144,7 +147,19 @@ public class GameResultsView extends JPanel implements ScreenView {
 
     @Override
     public void onShow() {
-        confetti.start();
+        // B10: the victory sequence - the podium rises from third place to first, each pawn lands on its
+        // column, a spotlight finds the winner and the crown comes down; the confetti waits for the winner.
+        int show = ++shows;
+        podium.play();
+        if (Animations.instant) {
+            confetti.start();               // returns at once in instant mode: nothing falls
+        } else {
+            Animations.later((int) (Podium.SEQUENCE_MILLIS * Podium.WINNER_LANDS), () -> {
+                if (show == shows && isShowing()) {
+                    confetti.start();
+                }
+            });
+        }
     }
 
     @Override
@@ -152,9 +167,23 @@ public class GameResultsView extends JPanel implements ScreenView {
         return playAgain;
     }
 
-    /** Podium for the first three places (2nd, 1st, 3rd from left to right). */
-    private static final class Podium extends JComponent {
+    /** For tests: how far the victory sequence has played, from 0 to 1. */
+    double sequenceProgress() {
+        return podium.progress;
+    }
+
+    /** Podium for the first three places (2nd, 1st, 3rd from left to right), with the victory sequence (B10). */
+    static final class Podium extends JComponent {
+        /** Length of the whole sequence (ms); the buttons work from the first moment. */
+        static final int SEQUENCE_MILLIS = 1900;
+        /** When (as a share of the sequence) the winner's pawn has landed. */
+        static final double WINNER_LANDS = 0.66;
+        /** When each place's column starts and finishes rising: third place first, the winner last. */
+        private static final double[][] RISE = {{0.26, 0.56}, {0.13, 0.43}, {0.0, 0.30}};
+
         private List<Player> ranking = new ArrayList<>();
+        private double progress = 1.0;
+        private javax.swing.Timer running;
 
         Podium() {
             setPreferredSize(new Dimension(660, 312));
@@ -164,6 +193,43 @@ public class GameResultsView extends JPanel implements ScreenView {
         void setRanking(List<Player> ranking) {
             this.ranking = new ArrayList<>(ranking);
             repaint();
+        }
+
+        void play() {
+            if (running != null) {
+                running.stop();
+            }
+            progress = 0;
+            running = Animations.animate(SEQUENCE_MILLIS, t -> {
+                progress = t;
+                repaint();
+            }, () -> running = null);
+        }
+
+        /** How far the column of {@code rank} (0 = winner) has risen at {@code t}: 0 to 1, with a small overshoot. */
+        static double rise(int rank, double t) {
+            double p = window(t, RISE[rank][0], RISE[rank][1]);
+            double c = 1.4;                                   // easeOutBack: it settles like a lift stopping
+            return p <= 0 ? 0 : 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2);
+        }
+
+        /** How far the pawn of {@code rank} has dropped onto its column at {@code t}: 0 (not shown) to 1 (landed). */
+        static double landing(int rank, double t) {
+            return window(t, RISE[rank][1] - 0.02, RISE[rank][1] + 0.12);
+        }
+
+        /** The spotlight on the winner, 0 to 1. */
+        static double spotlight(double t) {
+            return Animations.easeInOut(window(t, 0.55, 0.9));
+        }
+
+        /** The crown coming down onto the winner, 0 to 1. */
+        static double crown(double t) {
+            return window(t, 0.72, 0.92);
+        }
+
+        private static double window(double t, double from, double to) {
+            return Math.max(0, Math.min(1, (t - from) / (to - from)));
         }
 
         @Override
@@ -177,6 +243,10 @@ public class GameResultsView extends JPanel implements ScreenView {
             double gap = 20;
             double startX = (getWidth() - (colW * 3 + gap * 2)) / 2;
             double base = getHeight() - 4;
+            double t = progress;
+            if (!ranking.isEmpty() && spotlight(t) > 0) {
+                paintSpotlight(g2, startX + colW + gap + colW / 2, base - heights[0], spotlight(t));
+            }
             for (int slot = 0; slot < 3; slot++) {
                 int rank = order[slot];
                 if (rank >= ranking.size()) {
@@ -184,7 +254,11 @@ public class GameResultsView extends JPanel implements ScreenView {
                 }
                 Player p = ranking.get(rank);
                 double x = startX + slot * (colW + gap);
-                double h = heights[rank];
+                double risen = rise(rank, t);
+                if (risen <= 0) {
+                    continue;
+                }
+                double h = heights[rank] * risen;
                 double top = base - h;
                 Color c = colors[rank];
                 g2.setPaint(new GradientPaint(0, (float) top, Theme.mix(c, Color.WHITE, 0.25), 0, (float) base,
@@ -197,11 +271,25 @@ public class GameResultsView extends JPanel implements ScreenView {
                 g2.drawString(num, (float) (x + colW / 2 - fm.stringWidth(num) / 2.0),
                         (float) (top + (h - 22) / 2 + fm.getAscent() * 0.36));
 
-                double pawnY = top - 64;
-                BoardComponent.paintPawn(g2, x + colW / 2, pawnY, 25, p.color());
-                if (rank == 0) {
-                    Icons.paint(g2, Icons.Type.CROWN, x + colW / 2 - 20, pawnY - 74, 40, Theme.GOLD);
+                double landed = landing(rank, t);
+                if (landed <= 0) {
+                    continue;
                 }
+                // The pawn falls onto its column (accelerating, like a dropped piece) and its name fades in.
+                double fall = (1 - landed * landed) * 90;
+                double pawnY = top - 64 - fall;
+                java.awt.Composite before = g2.getComposite();
+                g2.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) Math.min(1, landed * 2.5)));
+                BoardComponent.paintPawn(g2, x + colW / 2, pawnY, 25, p.color());
+                g2.setComposite(before);
+                if (rank == 0 && crown(t) > 0) {
+                    double k = crown(t);
+                    double drop = (1 - k) * (1 - k) * 60;
+                    g2.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) Math.min(1, k * 3)));
+                    Icons.paint(g2, Icons.Type.CROWN, x + colW / 2 - 20, top - 64 - 74 - drop, 40, Theme.GOLD);
+                    g2.setComposite(before);
+                }
+                g2.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) landed));
                 g2.setFont(Theme.font(Font.BOLD, 18f));
                 fm = g2.getFontMetrics();
                 g2.setColor(Color.WHITE);
@@ -212,8 +300,28 @@ public class GameResultsView extends JPanel implements ScreenView {
                 g2.setColor(new Color(30, 34, 60, 220));
                 String place = placeLabel(rank) + "  •  " + p.color().label();
                 g2.drawString(place, (float) (x + colW / 2 - fm.stringWidth(place) / 2.0), (float) (top + h - 12));
+                g2.setComposite(before);
             }
             g2.dispose();
+        }
+
+        /** A warm cone of light from above onto the winner's column, and a glow behind the winner. */
+        private void paintSpotlight(Graphics2D g2, double cx, double columnTop, double strength) {
+            int a = (int) (strength * 70);
+            java.awt.geom.Path2D.Double cone = new java.awt.geom.Path2D.Double();
+            cone.moveTo(cx - 26, 0);
+            cone.lineTo(cx + 26, 0);
+            cone.lineTo(cx + 118, columnTop + 10);
+            cone.lineTo(cx - 118, columnTop + 10);
+            cone.closePath();
+            g2.setPaint(new GradientPaint(0, 0, new Color(255, 236, 170, a / 3), 0, (float) columnTop,
+                    new Color(255, 214, 110, a)));
+            g2.fill(cone);
+            float r = 120;
+            g2.setPaint(new java.awt.RadialGradientPaint((float) cx, (float) (columnTop - 70), r,
+                    new float[] {0f, 1f}, new Color[] {new Color(255, 214, 110, (int) (strength * 110)),
+                            new Color(255, 214, 110, 0)}));
+            g2.fill(new java.awt.geom.Ellipse2D.Double(cx - r, columnTop - 70 - r, 2 * r, 2 * r));
         }
 
         private static String placeLabel(int rank) {

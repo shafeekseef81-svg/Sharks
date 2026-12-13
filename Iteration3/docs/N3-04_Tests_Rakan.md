@@ -64,7 +64,7 @@ flowchart TD
 
 ![Control-flow graph of WB-R1](images/WB-R1_append.png)
 
-_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Source: `images/WB-R1_append.mmd`._
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Drawn by `images/draw_wb_graphs.py`, sized to fit a page (at 15 cm wide, at most 19 cm tall)._
 
 | Edge | From → To | Condition |
 |---|---|---|
@@ -124,7 +124,7 @@ flowchart TD
 
 ![Control-flow graph of WB-R2](images/WB-R2_escape.png)
 
-_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Source: `images/WB-R2_escape.mmd`._
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Drawn by `images/draw_wb_graphs.py`, sized to fit a page (at 15 cm wide, at most 19 cm tall)._
 
 **Coverage type:** branch (condition) coverage. This case makes the first condition true and the second false: a
 name without a comma but with a quote. Only such a name reaches E5.
@@ -191,7 +191,7 @@ flowchart TD
 
 ![Control-flow graph of WB-R3](images/WB-R3_gameOver.png)
 
-_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Source: `images/WB-R3_gameOver.mmd`._
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Drawn by `images/draw_wb_graphs.py`, sized to fit a page (at 15 cm wide, at most 19 cm tall)._
 
 **Coverage type:** branch coverage. This case covers the "not saved yet" branch of N2, the "still on the board"
 branch of N6 and the "save failed" branch of N8. The "board left" branch E8 is covered by

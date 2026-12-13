@@ -59,6 +59,7 @@ public class QuestionManagementView extends GradientBackground implements Screen
     private static final Color PROBLEM = new Color(0xFFB4B4);
     private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OK);
     private Difficulty filter;
+    private final java.util.Map<Difficulty, ToggleChip> filterChips = new java.util.HashMap<>();
     private Runnable onChangePassword;
 
     public QuestionManagementView() {
@@ -86,9 +87,6 @@ public class QuestionManagementView extends GradientBackground implements Screen
         actions.add(edit);
         actions.add(UiKit.hgap(10));
         actions.add(delete);
-        actions.add(UiKit.hgap(16));
-        message.setName("questions.message");
-        actions.add(message);
         toolbar.add(actions, BorderLayout.WEST);
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         filters.setOpaque(false);
@@ -98,7 +96,13 @@ public class QuestionManagementView extends GradientBackground implements Screen
             addFilter(filters, group, d.label(), d, false);
         }
         toolbar.add(filters, BorderLayout.EAST);
-        center.add(toolbar, BorderLayout.NORTH);
+        // The message has its own row under the toolbar, so a long one never runs over the level filter (NFR-23).
+        message.setName("questions.message");
+        JPanel top = new JPanel(new BorderLayout(0, 8));
+        top.setOpaque(false);
+        top.add(toolbar, BorderLayout.NORTH);
+        top.add(message, BorderLayout.SOUTH);
+        center.add(top, BorderLayout.NORTH);
 
         StyledTable.style(table);
         table.setName("questions.table");
@@ -127,6 +131,7 @@ public class QuestionManagementView extends GradientBackground implements Screen
             chip.setSelectedColor(Theme.level(level));
         }
         chip.addActionListener(e -> setFilter(level));
+        filterChips.put(level, chip);
         group.add(chip);
         panel.add(UiKit.hgap(8));
         panel.add(chip);
@@ -178,6 +183,7 @@ public class QuestionManagementView extends GradientBackground implements Screen
 
     public void setFilter(Difficulty level) {
         filter = level;
+        filterChips.get(level).setSelected(true);
         refresh();
     }
 

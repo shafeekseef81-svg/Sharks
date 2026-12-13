@@ -54,6 +54,7 @@ class QuestionManagementControllerTest {
     private JFrame frame;
     private final AtomicInteger left = new AtomicInteger();
     private final SavedAccount accounts = new SavedAccount();
+    private String lastFormProblem = "";
 
     /** Test double of the account store: keeps the saved account; can fail once like a full disk. */
     private static final class SavedAccount implements Model.AdminAccountStore {
@@ -264,9 +265,34 @@ class QuestionManagementControllerTest {
             form.saveButton().doClick();
             assertEquals(1, ModalOverlay.openCount(), "the form stays open");
             assertEquals("Which maintenance keeps software working on a new system?", form.data().text());
+            lastFormProblem = form.problemText();
         });
-        assertTrue(view.messageText().contains("could not be saved"), view.messageText());
+        assertTrue(lastFormProblem.contains("could not be saved"), "shown inside the open form: " + lastFormProblem);
         assertEquals(CourseQuestions.all().size(), repository.loadAll().size());
+    }
+
+    @Test
+    @DisplayName("FR-34: editing the last question of a level into another level is refused in the form, and nothing changes")
+    void theLastOfALevelCannotBeEditedAway() throws Exception {
+        List<Question> hard = repository.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).toList();
+        for (int i = 0; i < hard.size() - 1; i++) {
+            Question q = hard.get(i);
+            repository.save(new Question(q.id(), Difficulty.EASY, q.text(), q.correctIndex(),
+                    q.answers().toArray(String[]::new)));
+        }
+        Question last = hard.get(hard.size() - 1);
+        login();
+        onEdt(() -> {
+            controller.show();
+            controller.edit(last);
+            QuestionFormDialog form = form();
+            form.setLevel(Difficulty.EASY);
+            form.saveButton().doClick();
+            assertEquals(1, ModalOverlay.openCount(), "the form stays open");
+            lastFormProblem = form.problemText();
+        });
+        assertTrue(lastFormProblem.contains("last Hard question"), lastFormProblem);
+        assertEquals(List.of(last), repository.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).toList());
     }
 
     @Test

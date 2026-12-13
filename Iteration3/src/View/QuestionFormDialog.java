@@ -68,6 +68,8 @@ public class QuestionFormDialog extends CustomPanel {
     private final JLabel levelError = error();
     private final JLabel textError = error();
     private final JLabel correctError = error();
+    private final JLabel problem = error();
+    private String problemText = "";
     private final CustomButton save;
     private Difficulty level;
     private int correct = -1;
@@ -180,7 +182,13 @@ public class QuestionFormDialog extends CustomPanel {
         save.addActionListener(e -> onSave.accept(data()));
         footer.add(cancel);
         footer.add(save);
-        add(footer, BorderLayout.SOUTH);
+        // A save problem is shown here, in the open form, not behind it (NFR-11).
+        problem.setName("form.problem");
+        JPanel south = new JPanel(new BorderLayout());
+        south.setOpaque(false);
+        south.add(problem, BorderLayout.NORTH);
+        south.add(footer, BorderLayout.SOUTH);
+        add(south, BorderLayout.SOUTH);
 
         if (existing != null) {
             setLevel(existing.level());
@@ -225,6 +233,20 @@ public class QuestionFormDialog extends CustomPanel {
             values[i] = answers.get(i).getText();
         }
         return new FormData(text.getText(), values, correct, level);
+    }
+
+    /** Shows a problem with saving above the buttons; the typed text stays in the form (NFR-11). */
+    public void showProblem(String text) {
+        problemText = text;
+        UiKit.setWrapped(problem, text, CARD_WIDTH - 2 * 26 - 16);
+        problem.setVisible(true);
+        revalidate();
+        repaint();
+    }
+
+    /** @return the save problem shown, or an empty string */
+    public String problemText() {
+        return problem.isVisible() ? problemText : "";
     }
 
     /** Shows the validation result next to the fields. */

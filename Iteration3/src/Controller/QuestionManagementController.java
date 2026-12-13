@@ -182,8 +182,13 @@ public final class QuestionManagementController {
         try {
             saved = check.toQuestion(existing == null ? repository.nextId() : existing.id());
             repository.save(saved);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            // The repository's own rules, e.g. the last question of a level may not leave it (FR-34).
+            form.showProblem(e.getMessage());
+            return;
         } catch (DataStoreException e) {
-            view.showProblem("The question could not be saved. Your text is still in the form; try again.");
+            // Shown in the open form, where the administrator is looking, not behind it (NFR-11).
+            form.showProblem("The question could not be saved. Your text is still in the form; try again.");
             return;
         }
         overlay.close();

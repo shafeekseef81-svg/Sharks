@@ -305,23 +305,31 @@ public class GameResultsView extends JPanel implements ScreenView {
             g2.dispose();
         }
 
-        /** A warm cone of light from above onto the winner's column, and a glow behind the winner. */
+        /**
+         * A warm cone of light from above onto the winner's column, and a glow behind the winner. The cone is
+         * drawn as several thin layers, widest first, so it is brightest in the middle and has soft edges.
+         */
         private void paintSpotlight(Graphics2D g2, double cx, double columnTop, double strength) {
-            int a = (int) (strength * 70);
-            java.awt.geom.Path2D.Double cone = new java.awt.geom.Path2D.Double();
-            cone.moveTo(cx - 26, 0);
-            cone.lineTo(cx + 26, 0);
-            cone.lineTo(cx + 118, columnTop + 10);
-            cone.lineTo(cx - 118, columnTop + 10);
-            cone.closePath();
-            g2.setPaint(new GradientPaint(0, 0, new Color(255, 236, 170, a / 3), 0, (float) columnTop,
-                    new Color(255, 214, 110, a)));
-            g2.fill(cone);
-            float r = 120;
-            g2.setPaint(new java.awt.RadialGradientPaint((float) cx, (float) (columnTop - 70), r,
-                    new float[] {0f, 1f}, new Color[] {new Color(255, 214, 110, (int) (strength * 110)),
-                            new Color(255, 214, 110, 0)}));
-            g2.fill(new java.awt.geom.Ellipse2D.Double(cx - r, columnTop - 70 - r, 2 * r, 2 * r));
+            int layers = 7;
+            for (int k = layers; k >= 1; k--) {
+                double top = 8 + k * 5;
+                double bottom = 30 + k * 15;
+                java.awt.geom.Path2D.Double cone = new java.awt.geom.Path2D.Double();
+                cone.moveTo(cx - top, 0);
+                cone.lineTo(cx + top, 0);
+                cone.lineTo(cx + bottom, columnTop + 6);
+                cone.lineTo(cx - bottom, columnTop + 6);
+                cone.closePath();
+                int a = (int) (strength * 16);
+                g2.setPaint(new GradientPaint(0, 0, new Color(255, 230, 160, a / 4), 0, (float) columnTop,
+                        new Color(255, 214, 120, a)));
+                g2.fill(cone);
+            }
+            float r = 110;
+            g2.setPaint(new java.awt.RadialGradientPaint((float) cx, (float) (columnTop - 64), r,
+                    new float[] {0f, 0.45f, 1f}, new Color[] {new Color(255, 220, 130, (int) (strength * 120)),
+                            new Color(255, 214, 120, (int) (strength * 45)), new Color(255, 214, 120, 0)}));
+            g2.fill(new java.awt.geom.Ellipse2D.Double(cx - r, columnTop - 64 - r, 2 * r, 2 * r));
         }
 
         private static String placeLabel(int rank) {

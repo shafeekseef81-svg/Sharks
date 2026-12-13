@@ -111,6 +111,55 @@ class H2QuestionRepositoryTest {
     }
 
     @Test
+    @DisplayName("FR-34, FR-59: editing the last question of a level into another level is refused, and nothing changes")
+    void theLastQuestionOfALevelCannotBeEditedAway() {
+        H2QuestionRepository repo = repository();
+        List<Question> hard = repo.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).toList();
+        for (int i = 0; i < hard.size() - 1; i++) {
+            repo.save(withLevel(hard.get(i), Difficulty.EASY));
+        }
+        Question last = hard.get(hard.size() - 1);
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> repo.save(withLevel(last, Difficulty.EASY)));
+        assertTrue(refused.getMessage().contains("last Hard question"), refused.getMessage());
+        assertEquals(List.of(last), repo.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).toList(),
+                "the last Hard question is unchanged");
+    }
+
+    @Test
+    @DisplayName("FR-59: an edit that keeps the level, and a new question, are saved even when a level has one question")
+    void editsThatKeepTheLevelAreSaved() {
+        H2QuestionRepository repo = repository();
+        List<Question> hard = repo.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).toList();
+        for (int i = 0; i < hard.size() - 1; i++) {
+            repo.save(withLevel(hard.get(i), Difficulty.MEDIUM));
+        }
+        Question last = hard.get(hard.size() - 1);
+        Question edited = new Question(last.id(), Difficulty.HARD, "Edited text?", last.correctIndex(),
+                last.answers().toArray(String[]::new));
+        repo.save(edited);
+        repo.save(new Question(repo.nextId(), Difficulty.HARD, "New?", 0, "a", "b", "c", "d"));
+        assertTrue(repo.loadAll().contains(edited));
+        assertEquals(2, repo.loadAll().stream().filter(q -> q.level() == Difficulty.HARD).count());
+    }
+
+    @Test
+    @DisplayName("NFR-11: a stored row that breaks the question rules is reported as a data problem, so the fallback works")
+    void aBadRowIsADataStoreProblem() throws Exception {
+        SharksDatabase db = new SharksDatabase(folder);
+        H2QuestionRepository repo = new H2QuestionRepository(db, CourseQuestions.all());
+        repo.loadAll();
+        try (java.sql.Connection c = db.connect(); java.sql.Statement s = c.createStatement()) {
+            s.executeUpdate("UPDATE questions SET level = 'EXPERT' WHERE id = 'Q-001'");
+        }
+        assertThrows(DataStoreException.class, repo::loadAll);
+    }
+
+    private static Question withLevel(Question q, Difficulty level) {
+        return new Question(q.id(), level, q.text(), q.correctIndex(), q.answers().toArray(String[]::new));
+    }
+
+    @Test
     @DisplayName("T3-04: the next id follows the highest one, so a new question never takes an existing id")
     void nextIdFollowsTheHighest() {
         H2QuestionRepository repo = repository();

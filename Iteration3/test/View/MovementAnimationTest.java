@@ -259,8 +259,8 @@ class MovementAnimationTest {
     // ------------------------------------------------------------- square by square, and it finishes
 
     @Test
-    @DisplayName("NFR-04: the movement is drawn in many steps, not as one jump")
-    void theMovementIsSmooth() throws Exception {
+    @DisplayName("NFR-04: with the real Swing timer the movement goes forward and ends exactly on its square")
+    void theRealTimerAnimationFinishesOnItsSquare() throws Exception {
         Animations.instant = false;
         List<Double> progress = new ArrayList<>();
         AtomicInteger finished = new AtomicInteger();
@@ -273,15 +273,81 @@ class MovementAnimationTest {
             Thread.sleep(10);
         }
 
+        // How many frames a real timer delivers depends on the machine (a busy CI runner gave 5 where a
+        // desktop gives about 20), so the frame count is checked with exact times in the tests below.
         assertEquals(1, finished.get(), "the animation must report that it finished");
-        assertTrue(progress.size() > 5,
-                "a movement must be drawn in many frames, not one: " + progress.size());
+        assertTrue(progress.size() >= 2, "the movement must not jump straight to its end: " + progress);
         for (int i = 1; i < progress.size(); i++) {
             assertTrue(progress.get(i) >= progress.get(i - 1),
                     "the movement must always go forward: " + progress);
         }
         assertEquals(1.0, progress.get(progress.size() - 1), 0.0001,
                 "the last frame must put the piece exactly on its square");
+    }
+
+    // ------------------------------------------------------------- frames played with exact times
+
+    /** Plays a 300 ms animation by hand, one tick every {@code stepMillis}, and returns the frames drawn. */
+    private static List<Double> playWithTicksEvery(int stepMillis, AtomicInteger finished) {
+        List<Double> frames = new ArrayList<>();
+        long start = 1_000_000_000L;
+        Animations.Animation animation = new Animations.Animation(300, start, frames::add, finished::incrementAndGet);
+        long now = start;
+        for (int i = 0; i < 1000 && !animation.isDone(); i++) {
+            now += stepMillis * 1_000_000L;
+            animation.tick(now);
+        }
+        return frames;
+    }
+
+    @Test
+    @DisplayName("NFR-04: at the real frame rate a 300 ms movement is drawn in 20 frames, not one jump")
+    void theMovementIsSmooth() {
+        AtomicInteger finished = new AtomicInteger();
+        List<Double> frames = playWithTicksEvery(Animations.FRAME_MILLIS, finished);
+
+        assertEquals(20, frames.size(), "300 ms at one frame every 15 ms: " + frames);
+        for (int i = 1; i < frames.size(); i++) {
+            assertTrue(frames.get(i) > frames.get(i - 1), "every frame must move the piece on: " + frames);
+        }
+        assertEquals(0.05, frames.get(0), 1e-9, "the first frame shows the first 15 ms");
+        assertEquals(1.0, frames.get(frames.size() - 1), 0.0, "the last frame is exactly on the square");
+        assertEquals(1, finished.get(), "the end is reported once");
+    }
+
+    @Test
+    @DisplayName("NFR-04: on a slow machine fewer frames are drawn, but the movement still ends on time")
+    void aSlowMachineDrawsFewerFramesButEndsOnTime() {
+        AtomicInteger finished = new AtomicInteger();
+        // A tick every 60 ms, as measured on a busy CI runner.
+        List<Double> frames = playWithTicksEvery(60, finished);
+
+        assertEquals(List.of(0.2, 0.4, 0.6, 0.8, 1.0), roundAll(frames),
+                "progress follows the time since the start, not the number of frames");
+        assertEquals(1, finished.get(), "the end is reported once, after 300 ms");
+    }
+
+    @Test
+    @DisplayName("NFR-04: a late last tick still lands exactly on the square, and later ticks change nothing")
+    void aLateTickClampsToTheEndAndTheEndIsReportedOnce() {
+        List<Double> frames = new ArrayList<>();
+        AtomicInteger finished = new AtomicInteger();
+        Animations.Animation animation = new Animations.Animation(300, 0L, frames::add, finished::incrementAndGet);
+
+        assertFalse(animation.tick(150_000_000L), "half way, the animation is still running");
+        assertTrue(animation.tick(900_000_000L), "a tick long after the end finishes it");
+        assertTrue(animation.tick(950_000_000L), "it stays finished");
+
+        assertEquals(List.of(0.5, 1.0), frames, "no progress above 1, and no frame after the end");
+        assertEquals(1, finished.get(), "the end is reported exactly once");
+    }
+
+    private static List<Double> roundAll(List<Double> values) {
+        List<Double> rounded = new ArrayList<>();
+        for (double v : values) {
+            rounded.add(Math.round(v * 1e9) / 1e9);
+        }
+        return rounded;
     }
 
     @Test

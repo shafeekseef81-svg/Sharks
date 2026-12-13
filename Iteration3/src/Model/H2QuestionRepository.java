@@ -37,8 +37,7 @@ public final class H2QuestionRepository implements QuestionRepository {
              ResultSet r = s.executeQuery("SELECT " + COLUMNS + " FROM questions ORDER BY id")) {
             List<Question> all = new ArrayList<>();
             while (r.next()) {
-                all.add(new Question(r.getString("id"), Difficulty.valueOf(r.getString("level")), r.getString("text"),
-                        r.getInt("correct"), r.getString("a"), r.getString("b"), r.getString("c"), r.getString("d")));
+                all.add(toQuestion(r));
             }
             return all;
         } catch (SQLException e) {
@@ -49,13 +48,48 @@ public final class H2QuestionRepository implements QuestionRepository {
     @Override
     public void save(Question question) {
         Objects.requireNonNull(question, "question");
-        try (Connection c = connect();
-             PreparedStatement p = c.prepareStatement("MERGE INTO questions (" + COLUMNS + ") KEY(id) "
-                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-            bind(p, question);
-            p.executeUpdate();
+        try (Connection c = connect()) {
+            c.setAutoCommit(false);
+            try {
+                refuseMovingTheLastOfItsLevel(c, question);
+                try (PreparedStatement p = c.prepareStatement("MERGE INTO questions (" + COLUMNS + ") KEY(id) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                    bind(p, question);
+                    p.executeUpdate();
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new DataStoreException("Question " + question.id() + " could not be saved", e);
+        }
+    }
+
+    /**
+     * FR-34: an edit may not move the last question of a level to another level, for the same reason it may not
+     * be deleted. A new question, or an edit that keeps the level, is not affected.
+     */
+    private static void refuseMovingTheLastOfItsLevel(Connection c, Question question) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT level FROM questions WHERE id = ?")) {
+            p.setString(1, question.id());
+            try (ResultSet r = p.executeQuery()) {
+                if (r.next() && !r.getString(1).equals(question.level().name())) {
+                    refuseTheLastOfItsLevel(c, question.id());
+                }
+            }
+        }
+    }
+
+    /** One stored row as a question; a row that breaks the question rules is a data problem (NFR-11). */
+    private static Question toQuestion(ResultSet r) throws SQLException {
+        String id = r.getString("id");
+        try {
+            return new Question(id, Difficulty.valueOf(r.getString("level")), r.getString("text"),
+                    r.getInt("correct"), r.getString("a"), r.getString("b"), r.getString("c"), r.getString("d"));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new DataStoreException("Stored question " + id + " is damaged", e);
         }
     }
 

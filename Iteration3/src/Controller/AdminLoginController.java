@@ -116,6 +116,6 @@ public final class AdminLoginController {
 
     private String attemptsLeft() {
         int left = AdminAuthenticator.MAX_FAILED_ATTEMPTS - auth.consecutiveFailures();
-        return left + (left == 1 ? " attempt" : " attempts") + " left before a 30-second lock.";
+        return left + (left == 1 ? " attempt" : " attempts") + " left before a " + AdminAuthenticator.lockoutSeconds() + "-second lock.";
     }
 }

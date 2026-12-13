@@ -290,10 +290,15 @@ public class BoardComponent extends JComponent {
         }
         int steps = cells.size() - 1;
         int duration = moveMillis(steps);
+        int[] touched = {0};
         Animations.animate(duration, t -> {
             double pos = t * steps;
             int i = Math.min((int) pos, steps - 1);
             double f = pos - i;
+            if (i > touched[0]) {
+                touched[0] = i;
+                Sfx.play(Sfx.Sound.STEP);
+            }
             // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
             double e = f * f * (3 - 2 * f);
             Point2D.Double a = cellCenter(cells.get(i));
@@ -304,6 +309,7 @@ public class BoardComponent extends JComponent {
         }, () -> {
             overrides.remove(piece);
             lifts.remove(piece);
+            Sfx.play(Sfx.Sound.LAND);
             repaint();
             done.run();
         });
@@ -319,6 +325,11 @@ public class BoardComponent extends JComponent {
         double dist = from.distance(to);
         int duration = jumpMillis(dist);
         double height = Math.min(2.2, 0.6 + dist * 0.12);
+        // The Model has already moved the piece: one sent home from the track was captured (FR-29).
+        boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
+        if (knockedHome) {
+            Sfx.play(Sfx.Sound.CAPTURE);
+        }
         Animations.animate(duration, t -> {
             double e = Animations.easeInOut(t);
             overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e));
@@ -327,6 +338,7 @@ public class BoardComponent extends JComponent {
         }, () -> {
             overrides.remove(piece);
             lifts.remove(piece);
+            Sfx.play(piece.finished() ? Sfx.Sound.FINISH : Sfx.Sound.LAND);
             repaint();
             done.run();
         });

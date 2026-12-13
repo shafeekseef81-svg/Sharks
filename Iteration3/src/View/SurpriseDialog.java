@@ -118,6 +118,7 @@ public class SurpriseDialog extends CustomPanel {
     public SurpriseDialog(SurprisePrompt prompt, Function<PlayerColor, String> playerName,
                           Resolver resolver, Consumer<SurpriseResult> onResolved) {
         super(new BorderLayout(0, 16), Style.CARD);
+        View.components.Sfx.play(View.components.Sfx.Sound.SURPRISE);
         this.prompt = Objects.requireNonNull(prompt, "prompt");
         this.playerName = Objects.requireNonNull(playerName, "playerName");
         this.resolver = Objects.requireNonNull(resolver, "resolver");

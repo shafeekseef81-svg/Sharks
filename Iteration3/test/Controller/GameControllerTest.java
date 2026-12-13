@@ -70,7 +70,7 @@ class GameControllerTest {
         assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: NavigationController owns a JFrame");
         Animations.instant = true;
         onEdt(() -> {
-            nav = new NavigationController();
+            nav = IsolatedNavigation.create();
             nav.setExitHandler(() -> { });
             history = new HistoryStore(temp.resolve("data").resolve("Game.csv"));
             nav.game().useHistory(history);

@@ -62,6 +62,10 @@ flowchart TD
     N12 -->|E16| N13
 ```
 
+![Control-flow graph of WB-R1](images/WB-R1_append.png)
+
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Source: `images/WB-R1_append.mmd`._
+
 | Edge | From → To | Condition |
 |---|---|---|
 | E1 | N1 → N2 | |
@@ -117,6 +121,10 @@ flowchart TD
     N3 -->|E4 T: no quote| N4
     N3 -->|E5 F: quote| N5
 ```
+
+![Control-flow graph of WB-R2](images/WB-R2_escape.png)
+
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Source: `images/WB-R2_escape.mmd`._
 
 **Coverage type:** branch (condition) coverage. This case makes the first condition true and the second false: a
 name without a comma but with a quote. Only such a name reaches E5.
@@ -180,6 +188,10 @@ flowchart TD
     N8 -->|E11 F: saved| N10
     N9 -->|E12| N10
 ```
+
+![Control-flow graph of WB-R3](images/WB-R3_gameOver.png)
+
+_The image is the same graph, for the Word report: the test case's path is in blue (nodes and edges), the other edges are grey. Source: `images/WB-R3_gameOver.mmd`._
 
 **Coverage type:** branch coverage. This case covers the "not saved yet" branch of N2, the "still on the board"
 branch of N6 and the "save failed" branch of N8. The "board left" branch E8 is covered by

@@ -1,0 +1,17 @@
+flowchart TD
+    N1((N1))
+    N2((N2))
+    N3((N3))
+    N4((N4))
+    N5((N5))
+    N1 -->|"E1"| N2
+    N2 -->|"E2 T: no comma"| N3
+    N2 -->|"E3 F: comma"| N5
+    N3 -->|"E4 T: no quote"| N4
+    N3 -->|"E5 F: quote"| N5
+    classDef onpath fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#000
+    classDef off fill:#ffffff,stroke:#555,stroke-width:1px,color:#000
+    class N1,N2,N3,N5 onpath
+    class N4 off
+    linkStyle default stroke:#888,stroke-width:1px
+    linkStyle 0,1,4 stroke:#1d4ed8,stroke-width:3px

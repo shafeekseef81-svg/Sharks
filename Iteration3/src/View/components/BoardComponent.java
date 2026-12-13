@@ -65,6 +65,10 @@ public class BoardComponent extends JComponent {
     private final Map<Piece, Point2D.Double> overrides = new HashMap<>();
     /** Height (in cells) a moving piece is lifted above its ground position, for the soft 3D hop. */
     private final Map<Piece, Double> lifts = new HashMap<>();
+    /** Squash (+) or stretch (-) of a moving piece: flattened when it touches down, longer in the air (B6). */
+    private final Map<Piece, Double> squash = new HashMap<>();
+    /** Dust rings where pieces touch down (B6); decoration only, they never delay the game. */
+    private final java.util.List<Ripple> ripples = new java.util.ArrayList<>();
     private BufferedImage cache;
     private int cacheW;
     private int cacheH;
@@ -85,6 +89,11 @@ public class BoardComponent extends JComponent {
         setPreferredSize(new Dimension(640, 640));
         pulse = new Timer(30, e -> {
             pulsePhase += 0.12;
+            long now = System.currentTimeMillis();
+            ripples.removeIf(r -> now - r.start() > RIPPLE_MILLIS);
+            if (!interactive && ripples.isEmpty()) {
+                updatePulse();
+            }
             repaint();
         });
         MouseAdapter mouse = new MouseAdapter() {
@@ -190,7 +199,7 @@ public class BoardComponent extends JComponent {
     }
 
     private void updatePulse() {
-        if (interactive && isDisplayable()) {
+        if ((interactive || !ripples.isEmpty()) && isDisplayable()) {
             pulse.start();
         } else {
             pulse.stop();
@@ -290,20 +299,29 @@ public class BoardComponent extends JComponent {
         }
         int steps = cells.size() - 1;
         int duration = moveMillis(steps);
+        int[] landed = {0};
+        Color dust = Theme.player(piece.color());
         Animations.animate(duration, t -> {
             double pos = t * steps;
             int i = Math.min((int) pos, steps - 1);
             double f = pos - i;
+            if (i > landed[0]) {
+                landed[0] = i;
+                ripple(cellCenter(cells.get(i)), 0.45, dust);   // a light touch on every square passed
+            }
             // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
             double e = f * f * (3 - 2 * f);
             Point2D.Double a = cellCenter(cells.get(i));
             Point2D.Double b = cellCenter(cells.get(i + 1));
             overrides.put(piece, new Point2D.Double(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e));
             lifts.put(piece, Math.sin(f * Math.PI) * STEP_HOP);
+            squash.put(piece, deform(f));
             repaint();
         }, () -> {
             overrides.remove(piece);
             lifts.remove(piece);
+            squash.remove(piece);
+            ripple(cellCenter(cells.get(steps)), 1.0, dust);     // the final landing
             repaint();
             done.run();
         });
@@ -319,17 +337,53 @@ public class BoardComponent extends JComponent {
         double dist = from.distance(to);
         int duration = jumpMillis(dist);
         double height = Math.min(2.2, 0.6 + dist * 0.12);
+        Color dust = Theme.player(piece.color());
+        ripple(from, 0.7, dust);                                  // take-off, e.g. a captured piece knocked away
         Animations.animate(duration, t -> {
             double e = Animations.easeInOut(t);
             overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e));
             lifts.put(piece, Math.sin(t * Math.PI) * height);
+            squash.put(piece, deform(t));
             repaint();
         }, () -> {
             overrides.remove(piece);
             lifts.remove(piece);
+            squash.remove(piece);
+            ripple(to, 1.0, dust);
             repaint();
             done.run();
         });
+    }
+
+    /** How long a dust ring lasts (ms). */
+    static final int RIPPLE_MILLIS = 420;
+
+    /** A dust ring at {@code at} (cell units); {@code strength} 1 for a landing, less for a passing touch. */
+    private record Ripple(double x, double y, long start, double strength, Color color) {
+    }
+
+    private void ripple(Point2D.Double at, double strength, Color color) {
+        if (Animations.instant || at == null) {
+            return;
+        }
+        ripples.add(new Ripple(at.x, at.y, System.currentTimeMillis(), strength, color));
+        updatePulse();
+    }
+
+    /** For tests: the dust rings still showing (faded ones are dropped first). */
+    int rippleCount() {
+        long now = System.currentTimeMillis();
+        ripples.removeIf(r -> now - r.start() > RIPPLE_MILLIS);
+        return ripples.size();
+    }
+
+    /**
+     * Squash and stretch over one hop ({@code f} from take-off 0 to touch-down 1): flattened while it touches
+     * the board, a little longer at the top of the hop. Positive values flatten the piece.
+     */
+    static double deform(double f) {
+        double air = Math.sin(Math.max(0, Math.min(1, f)) * Math.PI);
+        return 0.16 * Math.pow(1 - air, 3) - 0.07 * air;
     }
 
     // ------------------------------------------------------------------ painting
@@ -630,6 +684,7 @@ public class BoardComponent extends JComponent {
         if (hovered != null && targets.containsKey(hovered)) {
             drawPreview(g, hovered, targets.get(hovered));
         }
+        drawRipples(g);
         drawPieces(g);
         drawBanner(g);
     }
@@ -675,6 +730,24 @@ public class BoardComponent extends JComponent {
         g.drawString(label, (float) (lx + (w - fm.stringWidth(label)) / 2), (float) (ly + (h + fm.getAscent() - fm.getDescent()) / 2));
     }
 
+    private void drawRipples(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        for (Ripple r : ripples) {
+            double age = (now - r.start()) / (double) RIPPLE_MILLIS;
+            if (age < 0 || age >= 1) {
+                continue;
+            }
+            double w = cell * (0.55 + 0.75 * age) * (0.6 + 0.4 * r.strength());
+            double h = w * 0.42;                                   // flat: it lies on the board
+            double x = px(r.x());
+            double y = py(r.y()) + cell * 0.16;
+            int alpha = (int) (170 * r.strength() * Math.pow(1 - age, 2));
+            g.setColor(Theme.alpha(Theme.mix(r.color(), Color.WHITE, 0.55), alpha));
+            g.setStroke(new BasicStroke((float) (cell * 0.07 * (1 - age * 0.6))));
+            g.draw(new Ellipse2D.Double(x - w / 2, y - h / 2, w, h));
+        }
+    }
+
     private void drawPieces(Graphics2D g) {
         Board b = state.board();
         Map<Cell, List<Piece>> byCell = new HashMap<>();
@@ -713,8 +786,16 @@ public class BoardComponent extends JComponent {
             double y = py(pos.y - bob);
             double lift = lifts.getOrDefault(piece, 0.0);
             double r = cell * 0.4 * scale * (piece == hovered ? 1.12 : 1.0) * (1 + lift * 0.16);
-            if (lift > 0) {
-                paintPawn(g, x, y, r, piece.color(), lift * cell);
+            if (lift > 0 || squash.containsKey(piece)) {
+                double d = squash.getOrDefault(piece, 0.0);
+                Graphics2D moving = (Graphics2D) g.create();
+                // Squash and stretch about the point where the piece meets the board.
+                double ground = y + r * 0.12;
+                moving.translate(x, ground);
+                moving.scale(1 + d, 1 - d);
+                moving.translate(-x, -ground);
+                paintPawn(moving, x, y, r, piece.color(), lift * cell);
+                moving.dispose();
                 continue;
             }
             if (legal) {

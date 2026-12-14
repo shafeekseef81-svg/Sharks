@@ -9,6 +9,7 @@ import Model.GameEvent;
 import Model.GameModel;
 import Model.PlayerColor;
 import View.ChatBar;
+import View.GameBoardView;
 import View.PieceChatPanel;
 import View.components.ReactionLayer;
 
@@ -60,6 +61,17 @@ public final class ChatController implements ChatBar.Listener {
             }
         });
         return controller;
+    }
+
+    /**
+     * Starts the chat of a new game on its board screen.
+     *
+     * @param model the new game
+     * @param view  its board screen, with the chat row, the piece chat and the reaction layer
+     * @return the chat of this game
+     */
+    public static ChatController attach(GameModel model, GameBoardView view) {
+        return attach(model, view.chatBar(), view.chat(), view.reactions(), view.board());
     }
 
     @Override

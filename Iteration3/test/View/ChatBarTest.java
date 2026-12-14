@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
+import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +24,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.RepaintManager;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -179,6 +182,67 @@ class ChatBarTest {
             ((AbstractButton) find(bar.senders(), "chat.sender.green")).doClick();
             assertEquals(GREEN, bar.sender());
             assertEquals("Writing as Ben", ((JComponent) find(bar, "chat.sender")).getToolTipText());
+        });
+    }
+
+    @Test
+    @DisplayName("B11: when the field loses the focus it is repainted whole, so the placeholder is never cut")
+    void losingTheFocusRepaintsTheWholeField() throws Exception {
+        List<Rectangle> dirty = new ArrayList<>();
+        RepaintManager before = RepaintManager.currentManager(bar);
+        SwingUtilities.invokeAndWait(() -> {
+            JFrame frame = new JFrame();
+            JPanel root = new JPanel(new java.awt.BorderLayout());
+            root.add(bar);
+            frame.setContentPane(root);
+            frame.setSize(320, 80);
+            frame.setVisible(true);
+            frame.validate();
+            RepaintManager.setCurrentManager(new RepaintManager() {
+                @Override
+                public void addDirtyRegion(JComponent c, int x, int y, int w, int h) {
+                    if (c == bar.field()) {
+                        dirty.add(new Rectangle(x, y, w, h));
+                    }
+                    super.addDirtyRegion(c, x, y, w, h);
+                }
+            });
+            try {
+                KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                        .redispatchEvent(bar.field(), new FocusEvent(bar.field(), FocusEvent.FOCUS_LOST));
+                int width = bar.field().getWidth();
+                assertTrue(dirty.stream().anyMatch(r -> r.x <= 0 && r.width >= width),
+                        "only " + dirty + " was repainted of a field " + width + " px wide");
+            } finally {
+                RepaintManager.setCurrentManager(before);
+                frame.dispose();
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("B11: the emoji picker opens inside the game window, even when the row is at its right edge")
+    void thePickerOpensInsideTheWindow() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JFrame frame = new JFrame();
+            JPanel root = new JPanel(new java.awt.BorderLayout());
+            root.add(bar, java.awt.BorderLayout.SOUTH);      // the row at the bottom right, as in the game
+            frame.setContentPane(root);
+            frame.setSize(330, 240);
+            frame.setVisible(true);
+            frame.validate();
+            try {
+                ((AbstractButton) find(bar, "chat.emoji")).doClick();
+                assertTrue(bar.picker().isShowing(), "the picker opened");
+                assertEquals(frame, SwingUtilities.getWindowAncestor(bar.picker()),
+                        "the picker is drawn in the game window, not in a window of its own");
+                int right = root.getLocationOnScreen().x + root.getWidth();
+                int pickerRight = bar.picker().getLocationOnScreen().x + bar.picker().getWidth();
+                assertTrue(pickerRight <= right, "the picker ends at " + pickerRight + ", the window at " + right);
+            } finally {
+                bar.picker().setVisible(false);
+                frame.dispose();
+            }
         });
     }
 

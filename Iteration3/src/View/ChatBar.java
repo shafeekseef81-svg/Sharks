@@ -12,6 +12,8 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
@@ -29,6 +31,7 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
@@ -80,8 +83,11 @@ public class ChatBar extends JPanel {
 
     /** Shown in the empty field. */
     static final String PLACEHOLDER = "Type a message…";
-    /** Height of the row, in pixels. */
-    static final int HEIGHT = 34;
+    /**
+     * Height of the row, in pixels. Not called HEIGHT: inside the nested button and field classes, which are
+     * Components, that name means {@code ImageObserver.HEIGHT} (2).
+     */
+    static final int ROW_HEIGHT = 34;
 
     private final MessageField field = new MessageField();
     private final RowButton senderButton;
@@ -101,15 +107,15 @@ public class ChatBar extends JPanel {
         setOpaque(false);
         senderButton = new RowButton("chat.sender", "Writing as", g -> {
             if (sender != null) {
-                BoardComponent.pawnIcon(sender, 24).paintIcon(this, g, (HEIGHT - 24) / 2, (HEIGHT - 24) / 2);
+                BoardComponent.pawnIcon(sender, 24).paintIcon(this, g, (ROW_HEIGHT - 24) / 2, (ROW_HEIGHT - 24) / 2);
             }
         });
         emojiButton = new RowButton("chat.emoji", "Emoji",
-                g -> EmojiIcons.paint(g, Emoji.GRIN, (HEIGHT - 22) / 2.0, (HEIGHT - 22) / 2.0, 22));
+                g -> EmojiIcons.paint(g, Emoji.GRIN, (ROW_HEIGHT - 22) / 2.0, (ROW_HEIGHT - 22) / 2.0, 22));
         sendButton = new RowButton("chat.send", "Send message", g -> {
             g.setColor(Theme.ACCENT);
-            g.fill(new Ellipse2D.Double(4, 4, HEIGHT - 8, HEIGHT - 8));
-            Icons.paint(g, Icons.Type.ARROW_RIGHT, 10, 10, HEIGHT - 20, Color.WHITE);
+            g.fill(new Ellipse2D.Double(4, 4, ROW_HEIGHT - 8, ROW_HEIGHT - 8));
+            Icons.paint(g, Icons.Type.ARROW_RIGHT, 10, 10, ROW_HEIGHT - 20, Color.WHITE);
         });
         picker = new EmojiPicker(this::react);
         senders.setName("chat.senders");
@@ -121,7 +127,10 @@ public class ChatBar extends JPanel {
         });
         emojiButton.addActionListener(e -> {
             if (emojiButton.isShowing()) {
-                picker.show(emojiButton, 0, -picker.getPreferredSize().height);
+                // Above the button and ending at its right edge: the row sits at the window's right edge, and a
+                // popup that does not fit inside the window becomes a separate window that can keep the keys.
+                Dimension size = picker.getPreferredSize();
+                picker.show(emojiButton, emojiButton.getWidth() - size.width, -size.height);
             }
         });
         sendButton.addActionListener(e -> {
@@ -186,7 +195,7 @@ public class ChatBar extends JPanel {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(super.getPreferredSize().width, HEIGHT);
+        return new Dimension(super.getPreferredSize().width, ROW_HEIGHT);
     }
 
     /** For tests: the message field. */
@@ -224,7 +233,7 @@ public class ChatBar extends JPanel {
         if (listener != null && sender != null) {
             listener.react(sender, emoji);
         }
-        focusBack();
+        SwingUtilities.invokeLater(this::focusBack);      // once the popup has closed
     }
 
     private void focusBack() {
@@ -253,6 +262,19 @@ public class ChatBar extends JPanel {
             setToolTipText("Type a message: Enter sends it, Esc goes back to the board");
             getAccessibleContext().setAccessibleName("Chat message");
             ((AbstractDocument) getDocument()).setDocumentFilter(new OneLineFilter());
+            // The placeholder and the focus ring depend on the focus: repaint the whole field when it changes
+            // (Swing itself repaints only the caret, which leaves the placeholder cut).
+            addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    repaint();
+                }
+
+                @Override
+                public void focusLost(FocusEvent e) {
+                    repaint();
+                }
+            });
             // R4: the board screen binds Space (roll) and M (sound) for the whole window. A press handled here
             // is consumed, so it never reaches them; the typed character is a separate event and is still typed.
             InputMap keys = getInputMap(JComponent.WHEN_FOCUSED);
@@ -339,7 +361,7 @@ public class ChatBar extends JPanel {
             setOpaque(false);
             setRequestFocusEnabled(false);      // R5: a click leaves the focus where it was; Tab still stops here
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            Dimension d = new Dimension(HEIGHT, HEIGHT);
+            Dimension d = new Dimension(ROW_HEIGHT, ROW_HEIGHT);
             setPreferredSize(d);
             setMinimumSize(d);
         }
@@ -349,12 +371,12 @@ public class ChatBar extends JPanel {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.antialias(g2);
             g2.setColor(new Color(255, 255, 255, getModel().isRollover() ? 70 : 38));
-            g2.fill(new Ellipse2D.Double(1, 1, HEIGHT - 2, HEIGHT - 2));
+            g2.fill(new Ellipse2D.Double(1, 1, ROW_HEIGHT - 2, ROW_HEIGHT - 2));
             picture.accept(g2);
             if (isFocusOwner()) {
                 g2.setColor(Theme.ACCENT);
                 g2.setStroke(new BasicStroke(2f));
-                g2.draw(new Ellipse2D.Double(1, 1, HEIGHT - 3, HEIGHT - 3));
+                g2.draw(new Ellipse2D.Double(1, 1, ROW_HEIGHT - 3, ROW_HEIGHT - 3));
             }
             g2.dispose();
         }

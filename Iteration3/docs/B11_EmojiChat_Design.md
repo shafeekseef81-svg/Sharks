@@ -1,6 +1,6 @@
 # B11 (bonus): emojis and player chat - design
 
-**Status:** design approved by the owner, 14/12/2026. The hooks in teammates' files (section 5) wait for their OK. **Owner:** Shafeek Saif.
+**Status:** implemented 14/12/2026 (commits `51b697b`..`785eb51`, `test.sh` 792/792); the hooks in teammates' files (section 5) wait for their OK. **Owner:** Shafeek Saif.
 **Kind:** an optional bonus, released on its own; nothing in the regular game changes without it.
 **Next:** B12, online play on the same network, is a separate project. It will reuse this chat.
 

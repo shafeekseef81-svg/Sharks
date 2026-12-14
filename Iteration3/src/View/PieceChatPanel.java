@@ -17,6 +17,7 @@ import java.util.Random;
 import javax.swing.JComponent;
 import javax.swing.Timer;
 
+import Model.Emoji;
 import Model.GameEvent;
 import Model.GameModel;
 import Model.MoveResult;
@@ -26,6 +27,7 @@ import Model.SquareType;
 import View.components.Animations;
 import View.components.BoardComponent;
 import View.components.DiceComponent;
+import View.components.EmojiIcons;
 import View.components.Theme;
 import View.components.UiKit;
 
@@ -39,8 +41,29 @@ import View.components.UiKit;
  */
 public class PieceChatPanel extends JComponent {
 
-    /** One bubble: who speaks and what they say. */
-    public record Line(PlayerColor color, String speaker, String text) {
+    /**
+     * One bubble: who speaks and what they say.
+     *
+     * @param kind  a piece's line, or (bonus B11) a player's own message or emoji reaction
+     * @param emoji the reaction of a {@link Kind#REACTION} line, otherwise {@code null}
+     */
+    public record Line(PlayerColor color, String speaker, String text, Kind kind, Emoji emoji) {
+
+        /** Who a bubble comes from. */
+        public enum Kind {
+            /** A piece comments on the game (white bubble). */
+            PIECE,
+            /** B11: a player typed it (bubble filled with the player's colour). */
+            PLAYER,
+            /** B11: a player's emoji reaction. */
+            REACTION
+        }
+
+        /** A piece's line. */
+        public Line(PlayerColor color, String speaker, String text) {
+            this(color, speaker, text, Kind.PIECE, null);
+        }
+
         @Override
         public String toString() {
             return speaker + ": " + text;
@@ -49,6 +72,8 @@ public class PieceChatPanel extends JComponent {
 
     /** Bubbles kept; older ones scroll away. */
     static final int MAX_LINES = 40;
+    /** B11: side of the emoji in a reaction bubble, in pixels. */
+    private static final int REACTION_SIZE = 34;
     /** Fade-in of a new bubble (ms). */
     private static final int FADE_MILLIS = 220;
     /** Height (px) over which a bubble fades out at the top of the panel. */
@@ -267,7 +292,33 @@ public class PieceChatPanel extends JComponent {
     }
 
     private void add(PlayerColor color, String speaker, String text) {
-        lines.add(new Line(color, speaker, text));
+        add(new Line(color, speaker, text));
+    }
+
+    /**
+     * Bonus B11: shows a player's own message, in a bubble filled with the player's colour.
+     *
+     * @param color the player's colour
+     * @param name  the player's name
+     * @param text  the message, shown exactly as given
+     */
+    public void addPlayerMessage(PlayerColor color, String name, String text) {
+        add(new Line(color, name, text, Line.Kind.PLAYER, null));
+    }
+
+    /**
+     * Bonus B11: shows a player's emoji reaction.
+     *
+     * @param color the player's colour
+     * @param name  the player's name
+     * @param emoji the reaction
+     */
+    public void addReaction(PlayerColor color, String name, Emoji emoji) {
+        add(new Line(color, name, emoji.label(), Line.Kind.REACTION, emoji));
+    }
+
+    private void add(Line line) {
+        lines.add(line);
         shownAt.add(System.currentTimeMillis());
         while (lines.size() > MAX_LINES) {
             lines.remove(0);
@@ -308,8 +359,15 @@ public class PieceChatPanel extends JComponent {
         // Newest at the bottom; draw upwards until the panel is full.
         for (int i = lines.size() - 1; i >= 0 && y > 0; i--) {
             Line line = lines.get(i);
-            List<String> rows = wrap(UiKit.ltr(line.text()), tm, bubbleW - pad * 2 - 3);
-            int h = pad + nm.getHeight() + rows.size() * tm.getHeight() + pad - 2;
+            boolean player = line.kind() == Line.Kind.PLAYER;
+            boolean reaction = line.kind() == Line.Kind.REACTION;
+            int textWidth = bubbleW - pad * 2 - 3;
+            // B11: a player's text is drawn as typed - UiKit.ltr's direction mark would show as a thin bar - and a
+            // long word is broken, so it stays inside the bubble.
+            List<String> rows = reaction ? List.of()
+                    : player ? wrapHard(line.text(), tm, textWidth) : wrap(UiKit.ltr(line.text()), tm, textWidth);
+            int h = reaction ? pad + nm.getHeight() + REACTION_SIZE + 4
+                    : pad + nm.getHeight() + rows.size() * tm.getHeight() + pad - 2;
             y -= h + 8;
             float alpha = 1f;
             long age = now - shownAt.get(i);
@@ -329,7 +387,9 @@ public class PieceChatPanel extends JComponent {
             RoundRectangle2D bubble = new RoundRectangle2D.Double(bx, 0, bubbleW, h, 14, 14);
             b.setColor(new Color(0, 0, 0, 40));
             b.fill(new RoundRectangle2D.Double(bx + 1, 3, bubbleW, h, 14, 14));
-            b.setColor(new Color(255, 255, 255, 236));
+            // B11: a player's message is filled with the player's colour, a reaction is tinted with it.
+            b.setColor(player ? Theme.player(line.color())
+                    : reaction ? Theme.mix(Color.WHITE, Theme.player(line.color()), 0.30) : new Color(255, 255, 255, 236));
             b.fill(bubble);
             Path2D tail = new Path2D.Double();
             tail.moveTo(bx + 1, h - 16);
@@ -337,14 +397,19 @@ public class PieceChatPanel extends JComponent {
             tail.lineTo(bx + 1, h - 8);
             tail.closePath();
             b.fill(tail);
-            b.setColor(Theme.player(line.color()));
-            b.setStroke(new BasicStroke(3f));
-            b.drawLine(bx + 2, 7, bx + 2, h - 7);
+            if (!player) {
+                b.setColor(Theme.player(line.color()));
+                b.setStroke(new BasicStroke(3f));
+                b.drawLine(bx + 2, 7, bx + 2, h - 7);
+            }
             b.setFont(nameFont);
-            b.setColor(Theme.playerDark(line.color()));
+            b.setColor(player ? Theme.textOn(line.color()) : Theme.playerDark(line.color()));
             b.drawString(UiKit.ltr(line.speaker()), bx + pad + 5, pad + nm.getAscent() - 2);
+            if (reaction) {
+                EmojiIcons.paint(b, line.emoji(), bx + pad + 5, pad + nm.getHeight(), REACTION_SIZE);
+            }
             b.setFont(textFont);
-            b.setColor(Theme.TEXT);
+            b.setColor(player ? Theme.textOn(line.color()) : Theme.TEXT);
             int ty = pad + nm.getHeight() + tm.getAscent() - 2;
             for (String row : rows) {
                 b.drawString(row, bx + pad + 5, ty);
@@ -353,6 +418,44 @@ public class PieceChatPanel extends JComponent {
             b.dispose();
         }
         g2.dispose();
+    }
+
+    /**
+     * Bonus B11: word wrap to a pixel width that also breaks a word wider than the width (a pasted link), so a
+     * player's message stays inside its bubble. Nothing is lost: the rows hold every character of the text.
+     */
+    static List<String> wrapHard(String text, FontMetrics fm, int width) {
+        List<String> rows = new ArrayList<>();
+        StringBuilder row = new StringBuilder();
+        for (String word : text.split(" ")) {
+            String next = row.length() == 0 ? word : row + " " + word;
+            if (fm.stringWidth(next) <= width) {
+                row.setLength(0);
+                row.append(next);
+                continue;
+            }
+            if (row.length() > 0) {
+                rows.add(row.toString());
+                row.setLength(0);
+            }
+            String rest = word;
+            while (fm.stringWidth(rest) > width) {
+                int n = 1;
+                while (n < rest.length() && fm.stringWidth(rest.substring(0, n + 1)) <= width) {
+                    n++;
+                }
+                if (n > 1 && n < rest.length() && Character.isLowSurrogate(rest.charAt(n))) {
+                    n--;                                      // never split a character made of two chars
+                }
+                rows.add(rest.substring(0, n));
+                rest = rest.substring(n);
+            }
+            row.append(rest);
+        }
+        if (row.length() > 0) {
+            rows.add(row.toString());
+        }
+        return rows;
     }
 
     /** Word wrap to a pixel width. */

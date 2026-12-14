@@ -106,7 +106,16 @@ class VictorySequenceTest {
             view[0].onShow();       // shown again before the winner landed: only this showing counts
         });
         try {
-            Thread.sleep((long) (GameResultsView.Podium.SEQUENCE_MILLIS * GameResultsView.Podium.WINNER_LANDS) + 900);
+            // Wait for the moment (no fixed sleep: a slow CI runner may fire the timer late), then a little longer
+            // so the superseded first showing would have had its chance to count too.
+            long deadline = System.currentTimeMillis() + 10_000;
+            int[] moments = {0};
+            while (moments[0] == 0) {
+                assertTrue(System.currentTimeMillis() < deadline, "the winner's moment must come");
+                Thread.sleep(20);
+                SwingUtilities.invokeAndWait(() -> moments[0] = view[0].winnerMoments());
+            }
+            Thread.sleep(300);
             SwingUtilities.invokeAndWait(() -> assertEquals(1, view[0].winnerMoments(), "real window: once"));
         } finally {
             SwingUtilities.invokeAndWait(() -> frame[0].dispose());

@@ -96,7 +96,7 @@ on the board: a large 😂 rises above Cat's castle and fades within 2 s
 | View | `ChatBar` | the row. It consumes Space and M while its field has focus (rule 4), so `GameBoardView`'s bindings stay as they are. |
 | View | `EmojiPicker` | the popup with the 8 emojis |
 | View.components | `EmojiIcons` | draws each emoji at any size with Java2D |
-| View.components | `ReactionLayer` | a transparent layer over the board that draws the floating emojis. Its position is the centre of the sender's four `BoardComponent.castleSpot(piece)` points (the board's public geometry); there is no public "castle centre". |
+| View.components | `ReactionLayer` | a transparent layer over the board that draws the floating emojis. Its position is the centre of the sender's four `BoardComponent.castleSpot(piece)` points. Those are in cell units, converted to pixels by the new `toScreen` (below). |
 
 **Hooks in teammates' files.** These are change requests, agreed with the owner before they're coded:
 
@@ -106,6 +106,9 @@ on the board: a large 😂 rises above Cat's castle and fades within 2 s
 
   The pieces' lines and their tests stay unchanged.
 - **`GameBoardView` (Mohamed):** place the `ChatBar` under the piece chat in the chat card, and the `ReactionLayer` over the board. Placement only.
+- **`BoardComponent` (Mohamed):** two public read-only methods, `toScreen(Point2D.Double cellPoint)` and `cellPixels()`.
+  - The board's cell-to-pixel conversion (`px`, `py`, `cell`) is private today. Its only public pixel method, `screenPosition(Piece)`, gives where a piece is now, not its castle.
+  - Nothing else in the board changes.
 - **`GameController` (Rakan):** one line in `newGame`, which attaches the chat to the new model and view.
 
 ## 6. Tests (JUnit, Shafeek's)

@@ -29,7 +29,11 @@ public record GameRecord(int gameId, Difficulty difficulty, LocalDateTime finish
     /** Number of place columns in the staff template. */
     public static final int PLACES = 4;
 
-    /** The timestamp as the template's header writes it (SRS 3.6). Locale.ROOT keeps the digits 0-9 (NFR-24). */
+    /**
+     * The timestamp on the screen, as the template's header writes it (SRS 3.6): "05/12/2026; 09:07:03".
+     * The space after ';' is on purpose. The file keeps {@link HistoryStore#TIMESTAMP}, which has no space, so don't
+     * change one to match the other. Locale.ROOT keeps the digits 0-9 (NFR-24).
+     */
     public static final DateTimeFormatter TIMESTAMP_TEXT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy; HH:mm:ss", Locale.ROOT);
 

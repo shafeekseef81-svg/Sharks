@@ -228,8 +228,9 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         chatCard.add(chat, BorderLayout.CENTER);
         chatCard.add(chatBar, BorderLayout.SOUTH);                      // B11: the players' own messages
         // B11 (R8): with the chat row the card is 42 px taller. At the smallest window the piece chat may shrink
-        // to 60 px instead of its own 90 px minimum, so the column fits and the row is never cut off.
-        chat.setMinimumSize(new Dimension(120, 60));
+        // below its own 90 px minimum, so the column always fits and the row is never cut off: about 70 px with a
+        // short status, about 40 px while a status needs three lines.
+        chat.setMinimumSize(new Dimension(120, 30));
         col.add(chatCard);
 
         for (Component c : col.getComponents()) {

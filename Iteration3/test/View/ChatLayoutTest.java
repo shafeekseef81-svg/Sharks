@@ -3,14 +3,17 @@ package View;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.util.List;
 import java.util.Random;
 
 import javax.swing.JComponent;
+import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.DisplayName;
@@ -74,6 +77,35 @@ class ChatLayoutTest {
                         name + " is only " + button.getWidth() + " x " + button.getHeight() + " px");
                 assertEquals(button.getWidth(), button.getVisibleRect().width, name + " is cut at the side");
                 assertEquals(button.getHeight(), button.getVisibleRect().height, name + " is cut at the bottom");
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("B11 R8: in a real window at the minimum size, a three-line status never pushes the row off")
+    void theRowStaysWholeWhenTheStatusWrapsToThreeLines() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: the HTML status grows only in a window");
+        SwingUtilities.invokeAndWait(() -> {
+            for (Difficulty level : new Difficulty[] {Difficulty.EASY, Difficulty.HARD}) {
+                GameBoardView view = screen(level);
+                JFrame frame = new JFrame();
+                frame.setUndecorated(true);
+                frame.setContentPane(view);
+                frame.setSize(MIN_W, MIN_H);
+                frame.setVisible(true);
+                try {
+                    // The longest status of a turn (GameController, a 6 with a piece at home): three lines here.
+                    view.setStatus("Ann: you rolled a 6. Click a glowing piece: bring one out, or move one on the board.",
+                            GameBoardView.StatusKind.INFO);
+                    frame.validate();
+                    JComponent bar = (JComponent) find(view, "chat.bar");
+                    Rectangle visible = bar.getVisibleRect();
+                    assertEquals(bar.getHeight(), visible.height, level + ": only " + visible.height + " of the row's "
+                            + bar.getHeight() + " px show");
+                    assertEquals(bar.getWidth(), visible.width, level + ": row cut at the side");
+                } finally {
+                    frame.dispose();
+                }
             }
         });
     }

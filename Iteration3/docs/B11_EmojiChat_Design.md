@@ -1,6 +1,6 @@
 # B11 (bonus): emojis and player chat - design
 
-**Status:** implemented 14/12/2026 (commits `51b697b`..`785eb51`, `test.sh` 792/792); the hooks in teammates' files (section 5) wait for their OK. **Owner:** Shafeek Saif.
+**Status:** implemented 14/12/2026, with the fixes from the branch review (`test.sh` 794/794); the hooks in teammates' files (section 5) wait for their OK. **Owner:** Shafeek Saif.
 **Kind:** an optional bonus, released on its own; nothing in the regular game changes without it.
 **Next:** B12, online play on the same network, is a separate project. It will reuse this chat.
 
@@ -64,7 +64,9 @@ on the board: a large 😂 rises above Cat's castle and fades within 2 s
    - no network and no files.
 7. **No chat while a dialog is open.** A question, a surprise or a confirmation covers the screen (`ModalOverlay`), as today.
 8. **Every level and window size:** it works on Easy, Medium and Hard, with 2-4 players, from the minimum window (content 1010×603) up.
-   - At that size the whole row is visible, and the piece chat keeps at least 60 px for bubbles. This is the lesson of the #176 review.
+   - At that size the whole row is always visible. This is the lesson of the #176 review.
+   - The piece chat keeps at least 60 px for bubbles while the status has one or two lines.
+   - *Amended 14/12 after the branch review:* when the status needs three lines (a 6 with a piece at home), the piece chat may shrink to about 40 px. The row is never cut off; that anti-goal comes first.
 9. **Reduced motion (B9, when merged):** the floating emoji doesn't rise. It shows for 2 s and disappears.
 10. **Instant mode (tests):** a reaction is posted to the chat and nothing floats.
 11. **Accessibility:**

@@ -234,11 +234,10 @@ class ChatBarTest {
             try {
                 ((AbstractButton) find(bar, "chat.emoji")).doClick();
                 assertTrue(bar.picker().isShowing(), "the picker opened");
-                assertEquals(frame, SwingUtilities.getWindowAncestor(bar.picker()),
-                        "the picker is drawn in the game window, not in a window of its own");
-                int right = root.getLocationOnScreen().x + root.getWidth();
-                int pickerRight = bar.picker().getLocationOnScreen().x + bar.picker().getWidth();
-                assertTrue(pickerRight <= right, "the picker ends at " + pickerRight + ", the window at " + right);
+                // Geometry only: on macOS (Aqua) every popup is a window of its own, wherever it opens.
+                Rectangle window = new Rectangle(root.getLocationOnScreen(), root.getSize());
+                Rectangle picker = new Rectangle(bar.picker().getLocationOnScreen(), bar.picker().getSize());
+                assertTrue(window.contains(picker), "the picker " + picker + " is not inside the window " + window);
             } finally {
                 bar.picker().setVisible(false);
                 frame.dispose();

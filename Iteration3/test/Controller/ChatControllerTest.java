@@ -6,9 +6,11 @@ import static Model.PlayerColor.YELLOW;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Random;
 
@@ -147,6 +149,26 @@ class ChatControllerTest {
     }
 
     @Test
+    @DisplayName("B11 R5: a click on the board takes the focus back from the chat, so Space rolls again")
+    void aClickOnTheBoardTakesTheFocusBack() throws Exception {
+        int[] asked = new int[1];
+        SwingUtilities.invokeAndWait(() -> {
+            attach(1);
+            JPanel boardStandIn = new JPanel() {
+                @Override
+                public boolean requestFocusInWindow() {
+                    asked[0]++;
+                    return true;
+                }
+            };
+            ChatController.attach(model, bar, chat, reactions, boardStandIn);
+            boardStandIn.dispatchEvent(new MouseEvent(boardStandIn, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(),
+                    0, 10, 10, 1, false, MouseEvent.BUTTON1));
+            assertEquals(1, asked[0], "pressing the mouse on the board asks for the focus");
+        });
+    }
+
+    @Test
     @DisplayName("B11 R6: every game starts with an empty chat")
     void aNewGameStartsWithAnEmptyChat() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -160,20 +182,37 @@ class ChatControllerTest {
     @Test
     @DisplayName("B11 R5: attaching the chat does not take the focus, so Space still rolls")
     void attachingDoesNotTakeTheFocus() throws Exception {
+        JFrame[] frame = new JFrame[1];
         SwingUtilities.invokeAndWait(() -> {
-            attach(1);
-            JFrame frame = new JFrame();
+            frame[0] = new JFrame();
             JPanel root = new JPanel();
+            frame[0].setContentPane(root);
+            attach(1);
             root.add(bar);
-            frame.setContentPane(root);
-            frame.pack();
-            frame.setVisible(true);
-            try {
-                assertFalse(field().isFocusOwner());
-            } finally {
-                frame.dispose();
-            }
+            frame[0].pack();
+            frame[0].setVisible(true);
         });
+        try {
+            // Swing hands out the focus later, and only once the window is focused: wait for that, or skip.
+            assumeTrue(focusSettles(frame[0]), "the window never got the keyboard focus (no window manager?)");
+            SwingUtilities.invokeAndWait(() -> assertFalse(field().isFocusOwner(), "the chat took the focus"));
+        } finally {
+            SwingUtilities.invokeAndWait(() -> frame[0].dispose());
+        }
+    }
+
+    /** Waits up to two seconds until the window is focused and something in it owns the focus. */
+    static boolean focusSettles(java.awt.Window window) throws Exception {
+        for (int i = 0; i < 100; i++) {
+            boolean[] settled = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> settled[0] = window.isFocused() && window.getFocusOwner() != null);
+            if (settled[0]) {
+                Thread.sleep(100);                // let a late focus request (if any) arrive
+                return true;
+            }
+            Thread.sleep(20);
+        }
+        return false;
     }
 
     private static Component find(Container root, String name) {

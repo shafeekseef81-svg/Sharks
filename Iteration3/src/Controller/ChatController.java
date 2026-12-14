@@ -1,6 +1,8 @@
 package Controller;
 
 import java.awt.Component;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import Model.ChatLog;
 import Model.ChatMessage;
@@ -52,6 +54,14 @@ public final class ChatController implements ChatBar.Listener {
         bar.setPlayers(model.players());
         bar.setSender(model.currentPlayer().color());
         bar.setFocusTarget(focusTarget);
+        // R5: a click on the board takes the focus back from the chat field, so the next Space rolls again.
+        // The board is new for every game, so this listener never outlives its game.
+        focusTarget.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                focusTarget.requestFocusInWindow();
+            }
+        });
         bar.setListener(controller);
         reactions.setGame(model);
         controller.log.addListener(controller::show);

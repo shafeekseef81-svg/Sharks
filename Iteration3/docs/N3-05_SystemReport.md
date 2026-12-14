@@ -2,7 +2,7 @@
 
 This continues the Iteration 1 and 2 report (`Iteration3/docs/N2-04_SystemReport.md`). It follows the same structure, 3(a) to 3(e), and covers only what Iteration 3 adds.
 
-Each owner writes their own section. This version holds Mohamed's sections: the question database, the administrator login and question management. **Every status below is factual as of 13/12/2026, evening:**
+Each owner writes their own section. This version holds Mohamed's sections: the question database, the administrator login and question management. **Every status below is factual as of 14/12/2026, from GitHub:**
 - **Implemented:** the code and tests exist on the PR branch named.
 - **In review:** the PR waits for its required approval.
 - **Merged:** the code is in `iteration-3`.
@@ -11,19 +11,23 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
 | Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | changes requested by Rakan 13/12 (an edit could empty a level), fixed in `bf793c6`; **approved by Rakan 13/12**; merges after #154, which it contains | no |
-| Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | Rakan reviewed; the predefined password was checked privately (`584accb`); approval waiting | no |
+| Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | Rakan reviewed; the predefined password was checked privately (`584accb`); Rakan's approval still waiting on 14/12 | no |
 | Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | changes requested by Shafeek and Rakan 12/12, fixed in `ed39178`; **approved by both 13/12**; merges after #160 | no |
 | `data/` next to the program (Mohamed, I3-11) | yes, PR #156 | Rakan approved | **yes**, 11/12 |
-| Wiring into the running game: menu → login → questions; games use the database (D-E) | yes, PR #169 (draft) | D-E approved in principle by Rakan 13/12; PR review waiting | no |
+| Wiring into the running game: menu → login → questions; games use the database (D-E) | yes, PR #169 (draft) | D-E approved in principle by Rakan 13/12; he reviewed `6efd7c2` the same day (his three conditions are met) and approves after the rebase onto `iteration-3`, once #157 and #165 have merged | no |
 | Fat JAR with H2 (Rakan, T3-07) | yes, PR #159 | Mohamed approved | **yes**, 13/12 |
-| Game history CSV (Rakan, T3-02) | yes, PR #158 | fixes pushed; **approved by Mohamed 13/12** on `37f051d`; branch update requested so GitHub records the approval | no |
-| Game History screen (Shafeek, T3-05) | yes, PR #165 | **approved by Mohamed 13/12**, after it was updated onto #158 | no |
-| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | #157 and #167 approved; #166: changes requested 13/12 (exact course references; Q-042's source to be clarified against Lecture 01) | no |
+| Game history CSV (Rakan, T3-02) | yes, PR #158 | fixes pushed; **approved by Mohamed 13/12** on `37f051d`, but GitHub dismissed the approval automatically; on 14/12 the branch update that lets it be recorded is still to come | no |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | **approved by Mohamed 13/12**, after it was updated onto #158; stacked on #158, so it is retargeted and approved again after #158 merges | no |
+| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | #157 and #167 approved; #166: changes requested 13/12 (exact course references; Q-042's source to be clarified against Lecture 01), no new push by 14/12. `iteration-3` has 36 questions; 40 is reached only when #157 and #166 merge | no |
 | UI port, CI on 3 systems, deterministic animation test (Mohamed) | yes, PRs #151, #152, #153 | Shafeek approved | **yes**, 13/12 |
 | Cards taller than the window scroll (Mohamed, T3-06) | yes, PR #155 | Shafeek approved | **yes**, 13/12 |
-| Bonus "Tabletop Reef": 3D dice, piece motion, sound, accessibility, victory sequence (Mohamed, B6-B10) | yes, PRs #171, #172, #173, #176, #177 | #172 approved by Shafeek; #173 approved, then the approval was dismissed when `iteration-3` was merged in (re-approval requested); #171 fixed after review; #176 and #177 waiting | #172 **yes**, 13/12; the others no |
+| JAR on two computers, part 1: start-up checks as a script (Shafeek, T3-09) | yes, PR #175 | changes requested by Mohamed 14/12 (a start that fails right after its window opens must not pass; the script must close only what it started; stop on a SHA-256 mismatch; a failure exit code) | no |
+| System report sections of Rakan and Shafeek (N3-05) | yes, PRs #168 and #174 (#174 stacked on #168) | both approved by Mohamed (13/12 and 14/12); #168 has no CI run yet, and #174 is approved again after its retarget | no |
+| Bonus "Tabletop Reef": 3D dice, piece motion, sound, accessibility, victory sequence (Mohamed, B6-B10) | yes, PRs #171, #172, #173, #176, #177 | #172 approved by Shafeek; **#171 and #173 re-approved by Shafeek 14/12**; #176 and #177: changes requested by Shafeek 14/12 (a control and the victory animation are cut off at an edge) | #172 **yes**, 13/12; the others no |
 
-**Locally integrated, 13/12:** every open Iteration 3 PR above, combined in one worktree (`79f3a9f`, not pushed): `test.sh` **887 passed, 1 skipped, 0 failed**. With the Tabletop Reef bonus PRs added (`local/studio-demo-reef`, not pushed): **907 passed, 1 skipped, 0 failed**. With every bonus as well (Learning Loop, fair answer cards, answer-key audit; `local/studio-demo-full`, not pushed, a demonstration only): **959 passed, 1 skipped, 0 failed**. That build also has two local-only changes that are in no PR: the answer statistics wired into the game, and six Learning Loop and audit tests limited to Q-001..Q-039, because Q-040..Q-045 have no explanation yet. The 39 Learning Loop explanations are AI-drafted and not yet reviewed by Mohamed. The skipped test is an opt-in check of the predefined password, which runs only when a team member provides it privately.
+**Which results are which.** Every test result in this section comes from a PR branch or from a local integration, between 08/12 and 13/12. **None comes from the release candidate:** the release ZIP is built after the feature freeze (17/12, T3-07), and its checks on two computers (T3-09) are added here with their actual results. Until then, the numbers below are historical evidence, not release results.
+
+**Locally integrated, 13/12 (historical, not the release candidate):** every open Iteration 3 PR above, combined in one worktree (`79f3a9f`, not pushed): `test.sh` **887 passed, 1 skipped, 0 failed**. With the Tabletop Reef bonus PRs added (`local/studio-demo-reef`, not pushed): **907 passed, 1 skipped, 0 failed**. With every bonus as well (Learning Loop, fair answer cards, answer-key audit; `local/studio-demo-full`, not pushed, a demonstration only): **959 passed, 1 skipped, 0 failed**. That build also has two local-only changes that are in no PR: the answer statistics wired into the game, and six Learning Loop and audit tests limited to Q-001..Q-039, because Q-040..Q-045 have no explanation yet. The 39 Learning Loop explanations are AI-drafted and not yet reviewed by Mohamed. The skipped test is an opt-in check of the predefined password, which runs only when a team member provides it privately.
 
 ---
 
@@ -61,7 +65,7 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 | Change Password | after Save, only the new password logs in, also after a restart (FR-55). If the save fails, the old password stays and the dialog says so (NFR-11) |
 | Log Out | back to the main menu; the session ends, and the screen cannot be reached without logging in again (FR-54) |
 | Damaged database file | moved aside as `sharks.damaged-<time>.mv.db`, and a new one is seeded; the game still starts, and a warning names the kept file once (NFR-11, PR #169) |
-| Database locked by a second copy of the program | not treated as damaged; the action reports an error and nothing is lost |
+| Two copies of the program use the database at the same moment | no lock is held between actions: each action opens its own connection and closes it (`SharksDatabase`), so a second copy can open the same file. Only if both use the file at the very same moment can one action fail; that action reports an error, and the file is **not** treated as damaged or moved aside. By design; no automated test runs two copies at once |
 | Database unreadable at game start, or a level without questions | the game uses the built-in questions and shows a warning (NFR-11, PR #169) |
 
 ## 3(d) What the administrator can do
@@ -86,13 +90,16 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
   - a new game asks only the questions stored in the database.
 - **On screen:** the login screen, Question Management and the Change Password dialog were captured from the real window with `java.awt.Robot` and checked by eye (11/12).
 - **Real-window captures, 13/12:** 13 screens of the locally integrated JAR, taken with `java.awt.Robot` from a Hebrew-named folder and checked by eye.
-- **Not yet done:** the JAR on a second computer and on macOS (T3-09, Shafeek). Until then, NFR-21 is reported as not verified.
+- **Start-up times and the SRS (checked 14/12 against SRS 3.3):** NFR-01 is "the main menu shall appear within 5 seconds of starting the program"; NFR-02 is "the game board shall appear within 2 seconds of starting a game". So:
+  - the time from starting the JAR to the game window belongs to **NFR-01**. T3-09's script (#175, under review) measured 0.81–1.67 s on computer 1 with a trial ZIP of 13/12, not the release candidate (Shafeek's figures);
+  - **NFR-02** is measured by the automated board-timing tests of Iteration 2 (T2-14), which still run in `test.sh`.
+- **Not yet done:** the release candidate, and the JAR on a second computer and on macOS (T3-09, Shafeek). Until then, NFR-10 and NFR-21 are reported as not verified for Iteration 3.
 
 ## Known limitations (Mohamed's features)
 - **The login lock** (3 failures → 30 s) is kept in memory: a restart of the program clears it. It uses a monotonic clock, so changing the computer's clock does not end it.
 - **Wrong current passwords** in Change Password are not rate-limited; the dialog needs an open administrator session first.
 - **An existing database is never re-seeded:** questions added to the program later (for example Q-040..Q-045) reach only a new `data/sharks.mv.db`. The administrator can add them through Question Management.
-- **One copy of the program at a time:** a second copy finds the database locked; the action reports an error and nothing is lost.
+- **Two copies at once:** both can run, because no lock is held between actions. If both use the database at the very same moment, one action can fail with an error; the file is kept as it is. This is not covered by an automated test.
 
 ---
 

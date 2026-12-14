@@ -66,7 +66,7 @@ on the board: a large 😂 rises above Cat's castle and fades within 2 s
 8. **Every level and window size:** it works on Easy, Medium and Hard, with 2-4 players, from the minimum window (content 1010×603) up.
    - At that size the whole row is always visible. This is the lesson of the #176 review.
    - The piece chat keeps at least 60 px for bubbles while the status has one or two lines.
-   - *Amended 14/12 after the branch review:* when the status needs three lines (a 6 with a piece at home), the piece chat may shrink to about 40 px. The row is never cut off; that anti-goal comes first.
+   - *Amended 14/12 after the branch review:* when the status needs three lines (a 6 with a piece at home), the piece chat may shrink to 35 px (measured). The row is never cut off; that anti-goal comes first.
 9. **Reduced motion (B9, when merged):** the floating emoji doesn't rise. It shows for 2 s and disappears.
 10. **Instant mode (tests):** a reaction is posted to the chat and nothing floats.
 11. **Accessibility:**

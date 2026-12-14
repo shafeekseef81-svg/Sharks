@@ -177,6 +177,28 @@ class HistoryStoreTest {
     }
 
     @Test
+    @DisplayName("FR-63, NFR-12 (review of #158): a damaged row's ID is not given again to the next game")
+    void damagedRowIdIsNotReused() throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, HistoryStore.HEADER + CRLF
+                + "1,easy,01/12/2026;10:00:00,A,B,,,00:10:00" + CRLF
+                + "2,easy,01/12/2026;10:30:00,A,B,,,1:10:00" + CRLF, StandardCharsets.UTF_8);
+        assertEquals(List.of(3), store.load().damagedLines());
+        assertEquals(3, saveFour().gameId());
+    }
+
+    @Test
+    @DisplayName("NFR-12 (review of #158): a file with only a BOM and blank lines gets the header as line 1")
+    void blankFileGetsTheHeader() throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "\uFEFF" + CRLF + "  " + CRLF, StandardCharsets.UTF_8);
+        saveFour();
+        assertEquals(HistoryStore.HEADER + CRLF + "1,hard,11/12/2026;09:05:07,Mor,Noy,Safa,Muhammed,01:05:04" + CRLF,
+                content());
+        assertEquals(List.of(), store.load().damagedLines());
+    }
+
+    @Test
     @DisplayName("NFR-12: a wrong header is reported, not overwritten; saving appends after it")
     void wrongHeaderReportedNotOverwritten() throws IOException {
         Files.createDirectories(file.getParent());

@@ -5,5 +5,6 @@ build/
 # so the binary never causes merge conflicts.
 EducationalLudo.jar
 
-# The game history is created next to the JAR on the first completed game (T3-02); it is not versioned.
-data/Game.csv
+# The data folder is created next to the JAR (NFR-22) and is not versioned, so a local file never reaches a
+# commit or the release ZIP: the game history data/Game.csv (T3-02) and the database data/sharks.mv.db (T3-01).
+data/

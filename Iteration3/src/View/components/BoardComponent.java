@@ -977,4 +977,26 @@ public class BoardComponent extends JComponent {
         Point2D.Double pos = restingPosition(piece);
         return new Point((int) Math.round(px(pos.x)), (int) Math.round(py(pos.y) - cell * 0.1));
     }
+
+    /**
+     * Bonus B11: where a point given in cells (as {@link #castleSpot} returns it) is drawn, in pixels of this
+     * component, at its current size. Read-only; needs a game ({@link #setGame}).
+     *
+     * @param cellPoint a point in cell units
+     * @return the same point in pixels
+     */
+    public Point2D.Double toScreen(Point2D.Double cellPoint) {
+        layoutBoard();
+        return new Point2D.Double(px(cellPoint.x), py(cellPoint.y));
+    }
+
+    /**
+     * Bonus B11: the side of one cell, in pixels, at the current size. Read-only; needs a game ({@link #setGame}).
+     *
+     * @return the cell size in pixels
+     */
+    public double cellPixels() {
+        layoutBoard();
+        return cell;
+    }
 }

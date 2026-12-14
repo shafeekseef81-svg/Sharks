@@ -64,9 +64,9 @@ class CourseQuestionsTest {
     void shafeeksT308QuestionsHaveTheirCorrectAnswers() {
         assertEquals("To find defects early, before testing", byId("Q-040").correctAnswer());
         assertEquals(Difficulty.EASY, byId("Q-040").level());
-        assertEquals("A questionnaire (survey) sent to all users", byId("Q-041").correctAnswer());
+        assertEquals("Ethnography: observing the clerks at work", byId("Q-041").correctAnswer());
         assertEquals(Difficulty.MEDIUM, byId("Q-041").level());
-        assertEquals("The acceptance test plan", byId("Q-042").correctAnswer());
+        assertEquals("Software requirements and system testing", byId("Q-042").correctAnswer());
         assertEquals(Difficulty.HARD, byId("Q-042").level());
         for (String id : new String[] {"Q-040", "Q-041", "Q-042"}) {
             Question q = byId(id);

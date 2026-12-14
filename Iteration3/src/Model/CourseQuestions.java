@@ -202,22 +202,25 @@ public final class CourseQuestions {
                         + "inspection meeting and is trained in the inspection process?", 3,
                 "Author", "Reader", "Recorder", "Moderator"));
 
-        // T3-08 (Iteration 3): one question per level by Shafeek Saif, on course topics that had no question
-        // (#145): the purpose of an inspection, requirements elicitation with a survey, and the V-model. Drafted
+        // T3-08 (Iteration 3): one question per level by Shafeek Saif (#145), each on a course slide (slide = page
+        // of the PDF on Moodle): Q-040 Lecture03-Reviews.pdf slides 61 and 68 (Program Inspections; Conducting the
+        // Review); Q-041 "Lecture02-Software Components in the Project Life Cycle.pdf" slides 51 and 48 (Ethnography;
+        // Interviews in Practice); Q-042 Lecture01-Introduction.pdf slide 24 (the V of "Dynamic Testing"). Drafted
         // with AI assistance (Claude) for him. The correct answer is never the longest one. Every level now has 14.
         list.add(new Question("Q-040", Difficulty.EASY,
                 "What is the main purpose of a software inspection?", 1,
                 "To measure how fast the program runs", "To find defects early, before testing",
                 "To grade the work of the programmer", "To fix every defect during the meeting"));
         list.add(new Question("Q-041", Difficulty.MEDIUM,
-                "A team must collect requirements from 2,000 users across the country, in two weeks and at a "
-                        + "low cost. Which elicitation technique fits best?", 3,
-                "A one-to-one interview with each user", "Observing each user at work",
-                "One brainstorming meeting with all 2,000 users", "A questionnaire (survey) sent to all users"));
+                "A team wants to learn how hospital clerks really do their daily work, including steps the clerks "
+                        + "find hard to explain in words. Which elicitation technique fits best?", 3,
+                "A closed interview with a fixed list of questions", "An open interview in the manager's office",
+                "Reading the hospital's written process rules", "Ethnography: observing the clerks at work"));
         list.add(new Question("Q-042", Difficulty.HARD,
-                "In the V-model, which test plan is prepared during the requirements specification phase?", 2,
-                "The unit test plan", "The sub-system integration test plan", "The acceptance test plan",
-                "The regression test plan"));
+                "In the V-model shown in the course, which pair of phases is connected by validation "
+                        + "(not verification)?", 2,
+                "Detailed design and unit testing", "Preliminary design and integration testing",
+                "Software requirements and system testing", "Coding and unit testing"));
         return list;
     }
 }

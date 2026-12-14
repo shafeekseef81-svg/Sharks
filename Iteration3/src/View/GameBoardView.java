@@ -80,6 +80,7 @@ public class GameBoardView extends GradientBackground implements ScreenView {
     private final TurnCard turnCard = new TurnCard();
     private final JLabel statusIcon = new JLabel();
     private final JLabel statusText = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Color.WHITE);
+    private final PieceChatPanel chat = new PieceChatPanel();
     private GameModel state;
     private Runnable rollAction;
 
@@ -213,8 +214,14 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         statusText.setName("game.status");
         status.add(statusText, BorderLayout.CENTER);
         col.add(status);
-        col.add(Box.createVerticalGlue());
         col.add(UiKit.vgap(10));
+
+        // The piece chat takes the rest of the column (it grows with the window).
+        CustomPanel chatCard = new CustomPanel(new BorderLayout(0, 8), CustomPanel.Style.GLASS);
+        chatCard.setPadding(12, 12, 12, 12);
+        chatCard.add(UiKit.label("PIECE CHAT", eyebrow(), Theme.TEXT_ON_DARK_MUTED), BorderLayout.NORTH);
+        chatCard.add(chat, BorderLayout.CENTER);
+        col.add(chatCard);
 
         for (Component c : col.getComponents()) {
             if (c instanceof JComponent jc) {
@@ -254,6 +261,7 @@ public class GameBoardView extends GradientBackground implements ScreenView {
     public void bind(GameModel state) {
         this.state = state;
         board.setGame(state);
+        chat.bind(state);
         Difficulty d = state.difficulty();
         levelPill.setText(d.label().toUpperCase());
         levelPill.setPillColors(Theme.level(d), Color.WHITE);
@@ -421,6 +429,11 @@ public class GameBoardView extends GradientBackground implements ScreenView {
 
     public CustomButton rollButton() {
         return roll;
+    }
+
+    /** @return the piece chat of this game */
+    public PieceChatPanel chat() {
+        return chat;
     }
 
     @Override

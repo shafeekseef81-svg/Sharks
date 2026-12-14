@@ -88,13 +88,13 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 
 # Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
 
-**Owner:** Rakan Ziyan. Every status below is factual **as of 13/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Rakan Ziyan. Every status below is factual **as of 14/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixes pushed 13/12 (`6c3ea29`), re-review pending | no |
-| Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | no |
-| Game History screen (Shafeek, T3-05) | yes, PR #165, stacked on #158 | waiting | no |
+| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); Mohamed approved `37f051d` 13/12. The approval was dismissed when `iteration-3` moved; `iteration-3` merged in 14/12 (`810707d`), re-approval pending | no |
+| Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
+| Game History screen (Shafeek, T3-05) | yes, PR #165, stacked on #158 | Mohamed approved 13/12 | no (waits for #158) |
 
 ## 3(a) How to run the system (Rakan's additions)
 
@@ -160,7 +160,7 @@ The header row is the staff template's, **character for character**, including i
   - `HistoryStoreTest` **17/17**. They cover the staff template read and continued, Hebrew names, commas and quotes, damaged rows, IDs after a damaged row, a blank file, a missing file, and a thousand games;
   - `GameControllerTest`: a finished game is saved once; a game left early is not saved; a failed save still shows the results and then a warning; leaving during the game-over pause keeps the game;
   - `FatJarTest` **3/3**. It checks the manifest, the contents and the class versions, and that a copy of the JAR **alone** in a new folder whose name has a space finds the H2 driver and runs a query;
-  - `Iteration3/test.sh` on #158: **740/740, 0 skipped**; on #159: **720/720**, with both `test.sh` and `test.bat`.
+  - `Iteration3/test.sh` on #158: **740/740, 0 skipped** (13/12), and **768/768** after merging `iteration-3` in (14/12); on #159: **720/720**, with both `test.sh` and `test.bat`.
 - **Regression tests checked against the old code:** the two tests added after the review of #158 (leaving during the pause; IDs after a damaged row) were run against the old behaviour and failed, exactly those two, and pass on the fix.
 - **The release:**
   - `tools/make_iteration3_zip.py` builds `iteration3_Sharks.zip` from a clean `git archive` of a commit;
@@ -169,7 +169,7 @@ The header row is the staff template's, **character for character**, including i
 - **Not yet done:**
   - a manual playthrough with `run.bat` that checks the row in `data/Game.csv`;
   - the final ZIP, which is built **once**, from the merged `iteration-3`, at release (N3-06);
-  - the JAR on a second computer (T3-09).
+  - the JAR on a second computer (T3-09, Shafeek). Part 1, the check script and a trial on computer 1, is in PR #175 (in review).
 
   These will be added here with their actual results.
 

@@ -104,6 +104,8 @@ class AccessibilityTest {
         assertTrue(contrast(Theme.FOCUS, Theme.FOCUS_HALO) >= 3, "ring vs halo");
         assertTrue(contrast(Theme.FOCUS, new Color(0x1B2350)) >= 3, "ring vs the dark background");
         assertTrue(contrast(Theme.FOCUS_HALO, Color.WHITE) >= 3, "halo vs a white card");
+        assertTrue(contrast(View.GameSetupView.MOTION_SELECTED, Color.WHITE) >= 4.5,
+                "white text on the chosen Motion chip (review of #176)");
         assertTrue(contrast(Theme.FOCUS_HALO, Theme.ACCENT) >= 3, "halo vs a blue button");
     }
 
@@ -147,5 +149,53 @@ class AccessibilityTest {
             v[i] = v[i] <= 0.03928 ? v[i] / 12.92 : Math.pow((v[i] + 0.055) / 1.055, 2.4);
         }
         return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+
+    @Test
+    @DisplayName("B9 (review of #176): a colour swatch's focus ring, halo included, stays inside the swatch")
+    void theSwatchFocusRingIsNotCut() {
+        ColorSwatch swatch = new ColorSwatch(PlayerColor.RED);
+        int w = swatch.getPreferredSize().width;
+        int h = swatch.getPreferredSize().height;
+        java.awt.geom.Rectangle2D ring = ColorSwatch.focusRing(w, h).getBounds2D();
+        double out = Theme.FOCUS_RING_OUTSET;
+        assertTrue(ring.getMinX() - out >= 0 && ring.getMinY() - out >= 0, "left and top: " + ring);
+        assertTrue(ring.getMaxX() + out <= w && ring.getMaxY() + out <= h, "right and bottom: " + ring);
+    }
+
+    @Test
+    @DisplayName("B9 (review of #176): a chosen colour shows its shape and is still marked as chosen")
+    void aChosenSwatchShowsItsShapeAndItsCheck() throws Exception {
+        for (PlayerColor color : PlayerColor.values()) {
+            BufferedImage free = paintSwatch(color, false);
+            BufferedImage chosen = paintSwatch(color, true);
+            int c = free.getWidth() / 2;
+            // The shape's centre is the mark's white, on a free and on a chosen swatch alike.
+            assertTrue(isWhite(free.getRGB(c, c)), color + ": free swatch shows its shape");
+            assertTrue(isWhite(chosen.getRGB(c, c)), color + ": chosen swatch shows its shape too");
+            // The check badge in the lower right corner says the colour is chosen; a free swatch has none.
+            java.awt.geom.Point2D badge = ColorSwatch.checkBadgeCentre(free.getWidth(), free.getHeight());
+            int bx = (int) Math.round(badge.getX());
+            int by = (int) Math.round(badge.getY());
+            assertFalse(chosen.getRGB(bx, by) == free.getRGB(bx, by), color + ": the chosen one has its check badge");
+        }
+    }
+
+    private static BufferedImage paintSwatch(PlayerColor color, boolean selected) throws Exception {
+        BufferedImage img = new BufferedImage(38, 38, BufferedImage.TYPE_INT_ARGB);
+        SwingUtilities.invokeAndWait(() -> {
+            ColorSwatch swatch = new ColorSwatch(color);
+            swatch.setSelected(selected);
+            swatch.setSize(38, 38);
+            Graphics2D g = img.createGraphics();
+            swatch.paint(g);
+            g.dispose();
+        });
+        return img;
+    }
+
+    private static boolean isWhite(int argb) {
+        Color c = new Color(argb, true);
+        return c.getRed() > 225 && c.getGreen() > 225 && c.getBlue() > 225;
     }
 }

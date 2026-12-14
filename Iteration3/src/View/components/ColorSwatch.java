@@ -56,23 +56,43 @@ public class ColorSwatch extends JToggleButton {
         g2.setColor(isSelected() ? Theme.playerDark(color) : Theme.alpha(Theme.playerDark(color), 120));
         g2.setStroke(new BasicStroke(isSelected() ? 2.4f : 1.2f));
         g2.draw(new Ellipse2D.Double(x, y, d, d));
-        if (isSelected()) {
-            g2.setColor(Theme.textOn(color));
-            g2.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            double cx = x + d / 2;
-            double cy = y + d / 2;
-            g2.draw(new Line2D.Double(cx - d * 0.22, cy, cx - d * 0.05, cy + d * 0.17));
-            g2.draw(new Line2D.Double(cx - d * 0.05, cy + d * 0.17, cx + d * 0.24, cy - d * 0.16));
-        } else if (isEnabled()) {
+        if (isEnabled()) {
             Theme.paintMark(g2, color, x + d / 2, y + d / 2, d * 0.36);   // B9: the colour's shape
+            if (isSelected()) {
+                // B9 (review of #176): the chosen colour keeps its shape; a check badge says it is chosen.
+                java.awt.geom.Point2D b = checkBadgeCentre(getWidth(), getHeight());
+                double r = 6;
+                g2.setColor(Theme.playerDark(color));
+                g2.fill(new Ellipse2D.Double(b.getX() - r, b.getY() - r, 2 * r, 2 * r));
+                g2.setColor(Color.WHITE);
+                g2.setStroke(new BasicStroke(1.2f));
+                g2.draw(new Ellipse2D.Double(b.getX() - r, b.getY() - r, 2 * r, 2 * r));
+                g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.draw(new Line2D.Double(b.getX() - 3, b.getY(), b.getX() - 0.8, b.getY() + 2.3));
+                g2.draw(new Line2D.Double(b.getX() - 0.8, b.getY() + 2.3, b.getX() + 3.2, b.getY() - 2.2));
+            }
         } else {
             g2.setColor(new Color(0x7A8199));
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g2.draw(new Line2D.Double(x + d * 0.28, y + d * 0.28, x + d * 0.72, y + d * 0.72));
         }
         if (isFocusOwner()) {
-            Theme.paintFocusRing(g2, new Ellipse2D.Double(x - 4, y - 4, d + 8, d + 8));
+            Theme.paintFocusRing(g2, focusRing(getWidth(), getHeight()));
         }
         g2.dispose();
+    }
+
+    /** The focus ring of a swatch of this size. */
+    static Ellipse2D focusRing(int width, int height) {
+        double d = Math.min(width, height) - 10;
+        double x = (width - d) / 2.0;
+        double y = (height - d) / 2.0;
+        return new Ellipse2D.Double(x - 2.5, y - 2.5, d + 5, d + 5);
+    }
+
+    /** Centre of the check badge that marks a chosen colour. */
+    static java.awt.geom.Point2D checkBadgeCentre(int width, int height) {
+        double d = Math.min(width, height) - 10;
+        return new java.awt.geom.Point2D.Double((width - d) / 2.0 + d - 1.5, (height - d) / 2.0 + d - 1.5);
     }
 }

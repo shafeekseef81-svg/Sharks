@@ -168,11 +168,16 @@ public final class Theme {
      * Draws the keyboard focus ring around {@code shape}: a bright ring inside a dark halo, so it has strong
      * contrast on every surface of the game (WCAG 2.2, 2.4.7 and 2.4.13).
      */
+    /** Width of the dark halo under the focus ring. */
+    private static final float FOCUS_HALO_WIDTH = 4.2f;
+    /** How far the focus ring's halo reaches beyond the ring's shape, on every side. */
+    public static final double FOCUS_RING_OUTSET = FOCUS_HALO_WIDTH / 2;
+
     public static void paintFocusRing(Graphics2D g, java.awt.Shape shape) {
         Graphics2D g2 = (Graphics2D) g.create();
         antialias(g2);
         g2.setColor(alpha(FOCUS_HALO, 210));
-        g2.setStroke(new java.awt.BasicStroke(4.2f));
+        g2.setStroke(new java.awt.BasicStroke(FOCUS_HALO_WIDTH));
         g2.draw(shape);
         g2.setColor(FOCUS);
         g2.setStroke(new java.awt.BasicStroke(2.2f));

@@ -73,7 +73,8 @@ public class GameSetupView extends GradientBackground implements ScreenView {
         start.setName("setup.start");
         start.setFont(Theme.font(Font.BOLD, 17f));
         add(UiKit.header(back, "New Game",
-                "Choose the number of players and the difficulty, then enter each player's name and colour.", null),
+                "Choose the number of players and the difficulty, then each name and colour.",
+                motionChoice()),
                 BorderLayout.NORTH);
 
         JPanel center = new JPanel(new GridBagLayout());
@@ -100,6 +101,48 @@ public class GameSetupView extends GradientBackground implements ScreenView {
         start.addActionListener(e -> submit());
         setPlayerCount(2);
         setDifficulty(Difficulty.EASY);
+    }
+
+    /** B9: fill of the chosen Motion chip; a little darker than ACCENT so its white text reaches 4.5:1 (WCAG 1.4.3). */
+    public static final Color MOTION_SELECTED = Theme.mix(Theme.ACCENT, Color.BLACK, 0.10);
+
+    /**
+     * B9 (accessibility): a calmer game for players who are bothered by movement on screen. It sits in the header,
+     * which keeps its height at every window size, so it is never cut off (review of #176).
+     */
+    private static JComponent motionChoice() {
+        JPanel box = new JPanel();
+        box.setOpaque(false);
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+        JLabel title = UiKit.label("Motion", Theme.font(Font.BOLD, 14f), Theme.TEXT_ON_DARK_MUTED);
+        title.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        box.add(title);
+        box.add(UiKit.vgap(4));
+        JPanel chips = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        chips.setOpaque(false);
+        ButtonGroup motionGroup = new ButtonGroup();
+        ToggleChip full = new ToggleChip("Full", true);
+        ToggleChip reduced = new ToggleChip("Reduced", true);
+        full.setName("setup.motion.full");
+        reduced.setName("setup.motion.reduced");
+        full.setSelectedColor(MOTION_SELECTED);
+        reduced.setSelectedColor(MOTION_SELECTED);
+        full.setToolTipText("Dice tumble and pieces hop");
+        reduced.setToolTipText("Reduced motion: no bouncing, spinning or confetti; every result still shows");
+        full.getAccessibleContext().setAccessibleName("Full motion");
+        reduced.getAccessibleContext().setAccessibleName("Reduced motion");
+        title.setLabelFor(full);
+        full.addActionListener(e -> Animations.reducedMotion = false);
+        reduced.addActionListener(e -> Animations.reducedMotion = true);
+        motionGroup.add(full);
+        motionGroup.add(reduced);
+        (Animations.reducedMotion ? reduced : full).setSelected(true);
+        chips.add(full);
+        chips.add(UiKit.hgap(8));
+        chips.add(reduced);
+        chips.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        box.add(chips);
+        return box;
     }
 
     private JComponent optionsCard() {
@@ -141,31 +184,6 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             body.add(dc);
             body.add(UiKit.vgap(8));
         }
-        body.add(UiKit.vgap(12));
-        body.add(section("Motion"));
-        body.add(UiKit.vgap(10));
-        // B9 (accessibility): a calmer game for players who are bothered by movement on screen.
-        JPanel motion = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        motion.setOpaque(false);
-        ButtonGroup motionGroup = new ButtonGroup();
-        ToggleChip full = new ToggleChip("Full", false);
-        ToggleChip reduced = new ToggleChip("Reduced", false);
-        full.setName("setup.motion.full");
-        reduced.setName("setup.motion.reduced");
-        full.setToolTipText("Dice tumble and pieces hop");
-        reduced.setToolTipText("Reduced motion: no bouncing, spinning or confetti; every result still shows");
-        full.getAccessibleContext().setAccessibleName("Full motion");
-        reduced.getAccessibleContext().setAccessibleName("Reduced motion");
-        full.addActionListener(e -> Animations.reducedMotion = false);
-        reduced.addActionListener(e -> Animations.reducedMotion = true);
-        motionGroup.add(full);
-        motionGroup.add(reduced);
-        (Animations.reducedMotion ? reduced : full).setSelected(true);
-        motion.add(full);
-        motion.add(UiKit.hgap(8));
-        motion.add(reduced);
-        motion.setAlignmentX(Component.LEFT_ALIGNMENT);
-        body.add(motion);
         card.add(body, BorderLayout.NORTH);
         return card;
     }

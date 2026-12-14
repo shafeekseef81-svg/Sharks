@@ -82,6 +82,96 @@ class VictorySequenceTest {
         }
     }
 
+    @Test
+    @DisplayName("B10 (review of #177): the winner's moment (confetti, and B8's victory sound) happens exactly once "
+            + "per showing, in instant mode and in a real window, also when the screen is shown again early")
+    void theWinnersMomentHappensOncePerShowing() throws Exception {
+        Animations.instant = true;
+        GameResultsView[] view = new GameResultsView[1];
+        SwingUtilities.invokeAndWait(() -> {
+            view[0] = results();
+            view[0].onShow();
+            assertEquals(1, view[0].winnerMoments(), "instant mode: at once, once");
+        });
+        Animations.instant = false;
+        org.junit.jupiter.api.Assumptions.assumeFalse(java.awt.GraphicsEnvironment.isHeadless(), "needs a window");
+        javax.swing.JFrame[] frame = new javax.swing.JFrame[1];
+        SwingUtilities.invokeAndWait(() -> {
+            view[0] = results();
+            frame[0] = new javax.swing.JFrame();
+            frame[0].setContentPane(view[0]);
+            frame[0].setSize(1024, 640);
+            frame[0].setVisible(true);
+            view[0].onShow();
+            view[0].onShow();       // shown again before the winner landed: only this showing counts
+        });
+        try {
+            Thread.sleep((long) (GameResultsView.Podium.SEQUENCE_MILLIS * GameResultsView.Podium.WINNER_LANDS) + 900);
+            SwingUtilities.invokeAndWait(() -> assertEquals(1, view[0].winnerMoments(), "real window: once"));
+        } finally {
+            SwingUtilities.invokeAndWait(() -> frame[0].dispose());
+        }
+    }
+
+    /** Rows painted above the podium in the probe image; anything opaque there would be cut off on screen. */
+    private static final int ABOVE = 160;
+
+    @Test
+    @DisplayName("B10 (review of #177): no frame paints the falling pawns or the crown above the podium, at the "
+            + "standard size, at 1264x681 and at the minimum window")
+    void noFrameIsCutAtTheTop() throws Exception {
+        // 312 px: the podium's preferred height (1280x760); 291 px at 1264x681; 250 px at the minimum (1024x640).
+        for (int height : new int[] {312, 291, 250}) {
+            for (int step = 0; step <= 100; step++) {
+                double t = step / 100.0;
+                BufferedImage image = paintPodium(height, t);
+                int top = topmostOpaqueRow(image, 0, image.getWidth());
+                assertTrue(top >= ABOVE, "at t = " + t + " and " + height + " px, something is painted "
+                        + (ABOVE - top) + " px above the podium");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("B10 (review of #177): at the end the crown is on the winner, inside the podium, at every size")
+    void theCrownIsSeenAtTheEnd() throws Exception {
+        for (int height : new int[] {312, 291, 250}) {
+            BufferedImage image = paintPodium(height, 1.0);
+            // The winner stands in the middle column; the crown is the highest thing there, near the top edge.
+            int top = topmostOpaqueRow(image, 660 / 2 - 40, 660 / 2 + 40) - ABOVE;
+            assertTrue(top >= 0 && top <= height * 0.10, "the crown's top is " + top + " px down at " + height + " px");
+        }
+    }
+
+    /** Paints one frame of the podium, {@code height} px tall, onto a canvas with {@link #ABOVE} spare rows on top. */
+    private static BufferedImage paintPodium(int height, double t) throws Exception {
+        BufferedImage image = new BufferedImage(660, height + ABOVE, BufferedImage.TYPE_INT_ARGB);
+        SwingUtilities.invokeAndWait(() -> {
+            GameResultsView.Podium podium = new GameResultsView.Podium();
+            podium.setRanking(List.of(new Player("Dana", PlayerColor.YELLOW, 56),
+                    new Player("Rakan", PlayerColor.BLUE, 56), new Player("Shafeek", PlayerColor.GREEN, 56)));
+            podium.setSize(660, height);
+            podium.showFrame(t);
+            Graphics2D g = image.createGraphics();
+            g.translate(0, ABOVE);              // no clip: the probe sees what Swing would cut off
+            podium.paintComponent(g);
+            g.dispose();
+        });
+        return image;
+    }
+
+    /** The first row with a clearly visible pixel (alpha over 64) between columns {@code from} and {@code to}. */
+    private static int topmostOpaqueRow(BufferedImage image, int from, int to) {
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = from; x < to; x++) {
+                if ((image.getRGB(x, y) >>> 24) > 64) {
+                    return y;
+                }
+            }
+        }
+        return image.getHeight();
+    }
+
     private static GameResultsView results() {
         GameResultsView view = new GameResultsView();
         view.showResults(List.of(new Player("Dana", PlayerColor.YELLOW, 56), new Player("Rakan", PlayerColor.BLUE, 56),

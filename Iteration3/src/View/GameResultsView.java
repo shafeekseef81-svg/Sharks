@@ -42,6 +42,8 @@ public class GameResultsView extends JPanel implements ScreenView {
     private final Podium podium = new Podium();
     /** Counts the times the screen was shown, so a late confetti start from an earlier visit is ignored. */
     private int shows;
+    /** How many times the winner's moment ({@link #winnerLands}) has happened, for tests. */
+    private int winnerMoments;
     private final JPanel chips = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
     private final JPanel extraPlaces = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
     private final JLabel saved = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Theme.TEXT_ON_DARK_MUTED);
@@ -152,14 +154,29 @@ public class GameResultsView extends JPanel implements ScreenView {
         int show = ++shows;
         podium.play();
         if (Animations.instant) {
-            confetti.start();               // returns at once in instant mode: nothing falls
+            winnerLands();
         } else {
             Animations.later((int) (Podium.SEQUENCE_MILLIS * Podium.WINNER_LANDS), () -> {
                 if (show == shows && isShowing()) {
-                    confetti.start();
+                    winnerLands();
                 }
             });
         }
+    }
+
+    /**
+     * The winner has landed: the confetti starts (it returns at once in instant mode: nothing falls). This is the
+     * one place for everything that belongs to that moment, such as B8's victory sound, so it happens once per
+     * showing of the screen, also when the screen is left early or shown again (review of #177).
+     */
+    private void winnerLands() {
+        winnerMoments++;
+        confetti.start();
+    }
+
+    /** For tests: how many times the winner's moment has happened. */
+    int winnerMoments() {
+        return winnerMoments;
     }
 
     @Override
@@ -185,9 +202,17 @@ public class GameResultsView extends JPanel implements ScreenView {
         private double progress = 1.0;
         private javax.swing.Timer running;
 
+        /** The size the podium is designed for; a smaller space draws it scaled down, never cut (review of #177). */
+        static final int DESIGN_WIDTH = 660;
+        static final int DESIGN_HEIGHT = 312;
+        /** How far a pawn of radius 25 reaches above the point it is painted at (head and outline, with 2 px spare). */
+        private static final double PAWN_HEAD = 31;
+        /** Room kept free above the falling pawn and the crown (px, design size). */
+        private static final double MARGIN = 2;
+
         Podium() {
-            setPreferredSize(new Dimension(660, 312));
-            setMaximumSize(new Dimension(660, 312));
+            setPreferredSize(new Dimension(DESIGN_WIDTH, DESIGN_HEIGHT));
+            setMaximumSize(new Dimension(DESIGN_WIDTH, DESIGN_HEIGHT));
         }
 
         void setRanking(List<Player> ranking) {
@@ -204,6 +229,11 @@ public class GameResultsView extends JPanel implements ScreenView {
                 progress = t;
                 repaint();
             }, () -> running = null);
+        }
+
+        /** For tests: shows the frame at {@code t} (0 to 1) of the sequence, without playing it. */
+        void showFrame(double t) {
+            progress = t;
         }
 
         /** How far the column of {@code rank} (0 = winner) has risen at {@code t}: 0 to 1, with a small overshoot. */
@@ -241,8 +271,14 @@ public class GameResultsView extends JPanel implements ScreenView {
             Color[] colors = {Theme.GOLD, Theme.SILVER, Theme.BRONZE};
             double colW = 190;
             double gap = 20;
-            double startX = (getWidth() - (colW * 3 + gap * 2)) / 2;
-            double base = getHeight() - 4;
+            // Scaled down (never up) to the space the window gives, standing on the bottom edge, so the columns,
+            // the pawns and the crown stay whole at the minimum window too (review of #177).
+            double scale = Math.min(1, Math.min(getWidth() / (double) DESIGN_WIDTH,
+                    getHeight() / (double) DESIGN_HEIGHT));
+            g2.translate((getWidth() - DESIGN_WIDTH * scale) / 2, getHeight() - DESIGN_HEIGHT * scale);
+            g2.scale(scale, scale);
+            double startX = (DESIGN_WIDTH - (colW * 3 + gap * 2)) / 2;
+            double base = DESIGN_HEIGHT - 4;
             double t = progress;
             if (!ranking.isEmpty() && spotlight(t) > 0) {
                 paintSpotlight(g2, startX + colW + gap + colW / 2, base - heights[0], spotlight(t));
@@ -276,17 +312,20 @@ public class GameResultsView extends JPanel implements ScreenView {
                     continue;
                 }
                 // The pawn falls onto its column (accelerating, like a dropped piece) and its name fades in.
-                double fall = (1 - landed * landed) * 90;
-                double pawnY = top - 64 - fall;
+                // The drop is never higher than the room above the pawn, so it does not start outside the podium.
+                double rest = top - 64;
+                double fall = (1 - landed * landed) * Math.min(90, Math.max(0, rest - PAWN_HEAD - MARGIN));
+                double pawnY = rest - fall;
                 java.awt.Composite before = g2.getComposite();
                 g2.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) Math.min(1, landed * 2.5)));
                 BoardComponent.paintPawn(g2, x + colW / 2, pawnY, 25, p.color());
                 g2.setComposite(before);
                 if (rank == 0 && crown(t) > 0) {
                     double k = crown(t);
-                    double drop = (1 - k) * (1 - k) * 60;
+                    double crownY = top - 64 - 74;
+                    double drop = (1 - k) * (1 - k) * Math.min(60, Math.max(0, crownY - MARGIN));
                     g2.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) Math.min(1, k * 3)));
-                    Icons.paint(g2, Icons.Type.CROWN, x + colW / 2 - 20, top - 64 - 74 - drop, 40, Theme.GOLD);
+                    Icons.paint(g2, Icons.Type.CROWN, x + colW / 2 - 20, crownY - drop, 40, Theme.GOLD);
                     g2.setComposite(before);
                 }
                 g2.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) landed));

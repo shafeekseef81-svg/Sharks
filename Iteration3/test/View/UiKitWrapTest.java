@@ -64,4 +64,12 @@ class UiKitWrapTest {
         assertTrue(wrapped(null).contains("px'></div>"), wrapped(null));
         assertTrue(wrapped("").contains("px'></div>"), wrapped(""));
     }
+
+    @Test
+    @DisplayName("ltr() marks only text with Hebrew letters: chat bubbles and banners drawn with Java2D show no bar")
+    void ltrMarksOnlyRightToLeftText() {
+        assertEquals("Roll again!", UiKit.ltr("Roll again!"), "English-only text needs no mark");
+        assertEquals("‎" + SHAFEEK + " answers", UiKit.ltr(SHAFEEK + " answers"));
+        assertEquals("‎" + SHAFEEK, UiKit.ltr(UiKit.ltr(SHAFEEK)), "the mark is never added twice");
+    }
 }

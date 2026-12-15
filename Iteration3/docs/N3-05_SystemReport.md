@@ -21,9 +21,9 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 | 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | #166 approved on `d0a6329` (course references checked against the lecture slides); #167 approved again on `598101a` after Rakan resolved its conflict with #166. In the local integration: 45 questions, 15 per level, no duplicate text, and the workbook's T3-08 sheet matches the code (0 differences). `iteration-3` still has 36 questions until #157, #166 and #167 merge | no |
 | UI port, CI on 3 systems, deterministic animation test (Mohamed) | yes, PRs #151, #152, #153 | Shafeek approved | **yes**, 13/12 |
 | Cards taller than the window scroll (Mohamed, T3-06) | yes, PR #155 | Shafeek approved | **yes**, 13/12 |
-| Setup screen fits the smallest window (Mohamed, Task 03 layout) | yes, PR #179 | opened 14/12; CI failed on Linux and macOS (wider fonts than Segoe UI), fixed 15/12 (`9fdf3dc`) with sizes measured from the font and a test that also runs with Verdana; CI green on 3 systems; re-review requested | no |
+| Setup screen fits the smallest window (Mohamed, Task 03 layout) | yes, PR #179 | opened 14/12; CI failed on Linux and macOS (wider fonts than Segoe UI), fixed 15/12 (`9fdf3dc`) with sizes measured from the font and a test that also runs with Verdana; CI green on 3 systems; approved by Shafeek on `9fdf3dc` | **yes**, 15/12 |
 | JAR on two computers, part 1: start-up checks as a script (Shafeek, T3-09) | yes, PR #175 | changes requested by Mohamed 14/12; fixed in `79260ed`; approved by Rakan and Mohamed (Mohamed also ran its self-test: 0 of 37 expectations failed) | **yes**, 15/12 |
-| System report sections of Rakan and Shafeek (N3-05) | yes, PRs #168 and #174 | #168 approved by Mohamed on `5d8605c`; #174 retargeted 15/12 and waits for a push by Shafeek, so its CI can run, then for approval | #168 **yes**, 15/12; #174 no |
+| System report sections of Rakan and Shafeek (N3-05) | yes, PRs #168 and #174 | #168 approved by Mohamed on `5d8605c`; #174 retargeted 15/12, updated by Shafeek (`d2bdae6`), approved by Mohamed | **yes**, both 15/12 |
 | Report statuses and the tests report (Mohamed, N3-05) | yes, PR #170 | approved by Shafeek and Rakan | **yes**, 15/12 |
 | Bonus "Tabletop Reef": 3D dice, piece motion, sound, accessibility, victory sequence (Mohamed, B6-B10) | yes, PRs #171, #172, #173, #176, #177 | all approved by Shafeek; #176 and #177 after their fixes (`0bcb46b`, `35094c8`). They are merged only after the mandatory PRs | #172 **yes**, 13/12; the others no |
 
@@ -79,6 +79,12 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 - Change the administrator password.
 - New and changed questions are asked from the **next** game.
 
+The two figures are real-window captures (`java.awt.Robot`) of the locally integrated JAR of 14/12, a trial build, not the release candidate. That build had 42 questions; the trial added one test question, so the list says 43.
+
+![Figure M-1: the administrator login, opened from Question Management on the main menu (trial build, 14/12)](images/N3-05_AdminLogin.png)
+
+![Figure M-2: Question Management after login: the question list with the level filter, Add, Edit, Delete, Change Password and Log Out (trial build, 14/12)](images/N3-05_QuestionManagement.png)
+
 ## 3(e) How we tested it
 
 - **Design:** Mohamed's share of the White Box, Black Box and JUnit tests is in `Iteration3/docs/T3-03_TestDesign.md`: 3 WB, 2 BB, and 15 JUnit tests on `AdminAuthenticator`, each with its actual result.
@@ -98,6 +104,8 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
   - the time from starting the JAR to the game window belongs to **NFR-01**. T3-09's script (#175, under review) measured 0.81–1.67 s on computer 1 with a trial ZIP of 13/12, not the release candidate (Shafeek's figures);
   - **NFR-02** is measured by the automated board-timing tests of Iteration 2 (T2-14), which still run in `test.sh`.
 - **Setup screen on other systems (15/12):** `GameSetupLayoutTest` checks the smallest window (1006×593) and the standard one with 2, 3 and 4 players, with the computer's own font and again with every wider font installed (Verdana, DejaVu Sans, Helvetica Neue). It found the Linux and macOS failures of #179 on Windows, with Verdana, before the fix.
+
+![Figure M-3: the setup screen at the smallest window, 1024x640, with 4 players: every number badge, name hint, counter and level card is whole (#179, 15/12)](images/N3-05_Setup_1024x640.png)
 - **Not yet done:** the release candidate, and the JAR on a second computer and on macOS (T3-09, Shafeek). Until then, NFR-10 and NFR-21 are reported as not verified for Iteration 3.
 
 ## Known limitations (Mohamed's features)

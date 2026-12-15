@@ -85,7 +85,7 @@ def add_runs(par, text, size=10.5, bold=False, mono=False):
             continue
         b, m, t = bold, mono, piece
         if piece.startswith("**") and piece.endswith("**"):
-            b, t = True, piece[2:-2]
+            b, t = True, piece[2:-2].replace("`", "")      # code inside bold text: no stray backticks
         elif piece.startswith("`") and piece.endswith("`"):
             m, t = True, piece[1:-1]
         elif piece.startswith("[") and "](" in piece:

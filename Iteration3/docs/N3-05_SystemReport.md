@@ -202,12 +202,12 @@ _AI assistance: Rakan's sections were drafted with Claude Code for Rakan from th
 
 # Shafeek's section: the Game History screen (T3-05)
 
-**Owner:** Shafeek Saif. Every status below is factual **as of 13/12/2026, evening**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Shafeek Saif. Every status below is factual **as of 15/12/2026, evening**, from GitHub. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Game History screen, newest first, level filter, damaged rows reported (Shafeek, T3-05) | yes, PR #165 (`d65fcde`), stacked on #158 | review requested from Mohamed 12/12; waiting | no |
-| Route from the main menu to the screen (Shafeek, T3-05, in Rakan's `NavigationController`, agreed on #158) | yes, in PR #165 | with #165 | no |
+| Game History screen, newest first, level filter, damaged rows reported (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12 on `d65fcde`, after it was updated onto #158; retargeted to `iteration-3` after #158 merged, and approved again by Mohamed 15/12 on `662e07d`; CI green on 3 systems | **yes**, 15/12 |
+| Route from the main menu to the screen (Shafeek, T3-05, in Rakan's `NavigationController`, agreed on #158) | yes, in PR #165 | with #165 | **yes**, 15/12, with #165 |
 
 ## 3(a) How to run the system (Shafeek's additions)
 
@@ -243,7 +243,7 @@ The data shown is the history file described in Rakan's 3(b). The screen never w
 | Damaged rows in the file | the valid rows are listed. A notice under the table names the skipped lines: "1 damaged row in the history file was skipped (line 5)." The first five line numbers are listed and the rest counted (NFR-12) |
 | The file exists but cannot be read (an I/O error) | "The game history could not be read." The program keeps running, and Main Menu still works (NFR-11) |
 | 1,000 games in the file | the screen opens in **267–300 ms** (5 runs, 12/12), far within the 2 s of NFR-06 |
-| A game ends, then Game History is opened | the new game is the first row |
+| A game ends, then Game History is opened | the new game is the first row under All, and under its own level's filter. Under another level's filter it is not listed |
 
 ![Figure S-1: Game History, all levels, from a 7-row Game.csv with a damaged row on line 5](images/N3-05_GameHistory_all.png)
 
@@ -253,18 +253,20 @@ The data shown is the history file described in Rakan's 3(b). The screen never w
 
 - **See every completed game**, newest first, with its level, end time, finishing order and duration.
 - **Filter by level** (All, Easy, Medium, Hard) and go back to the main menu.
-- **The screen only reads the history.** Games cannot be edited or deleted from it. To start an empty history, delete `data/Game.csv` (Rakan's 3(a)).
+- **The screen only reads the history.** Games cannot be edited or deleted from it.
+- **To start an empty history,** delete `data/Game.csv` (Rakan's 3(a)), but **copy or rename it first**, for example to `Game.backup.csv`. Deleting it removes every saved game, and there is no undo.
 
 ## 3(e) How we tested it (Shafeek's additions)
 
-- **Design:** Shafeek's share of the tests report is in `Iteration3/docs/T3-05_TestDesign.md` (on #165):
+- **Design:** Shafeek's share of the tests report is in `Iteration3/docs/T3-05_TestDesign.md` (merged with #165):
   - 2 White Box tests: WB-S-01 on `GameHistoryQuery.games` and WB-S-02 on the empty-table message. Each has its control-flow graph as an image, with the test case's path in blue.
   - 3 Black Box tests: FR-49, FR-50 and NFR-06, with equivalence classes and boundaries.
   - The JUnit table for `GameHistoryQuery`: 12 tests, each with its actual result.
 - **Automated, actual runs:**
   - `GameHistoryQueryTest` **12/12**, `GameRecordTest` **6/6** and `GameHistoryViewTest` **10/10**;
   - `NavigationControllerTest.gameHistoryOpensItsScreen`: the menu opens the screen on the store the game saves to, a real file with a damaged row lists two games and reports "line 3", and Main Menu goes back;
-  - `Iteration3/test.sh` on #165: **769/769, 0 skipped** (13/12, after merging #158's review fixes).
+  - `Iteration3/test.sh` on #165: **769/769, 0 skipped** (13/12, after merging #158's review fixes). On 15/12, #165's last commit `662e07d` merged with `iteration-3` `c19751c`: **838 passed, 0 failed, 1 skipped**, and CI green on Windows, macOS and Linux before it merged;
+  - after #165 merged, `iteration-3` at `7cbfa60` (15/12 evening, also with #160): **853 passed, 0 failed, 1 skipped**. The skipped test is the opt-in check of the predefined administrator password.
 - **Do the tests find faults?** On 12/12, 14 faults were put into the code one at a time, and every one made at least one test fail (the table is in the test design).
 - **NFR-06, end to end:** a `Game.csv` with 1,000 games was read, checked, sorted, laid out and painted in **267–300 ms** in 5 runs, each in a new JVM (Windows 11, JDK 23).
 - **In the real window (13/12):** the JAR from #165 was started from a Hebrew-named folder and driven by component names. Recorded results:
@@ -273,12 +275,14 @@ The data shown is the history file described in Rakan's 3(b). The screen never w
   - Main Menu: the menu is shown again.
 
   Figures S-1 and S-2 are those captures.
-- **Not yet done:** the screen on a second computer and on macOS (T3-09). It will be added here with its actual results.
+- **Not yet done:** the screen on a second computer and on macOS (T3-09).
+  - Part 1 of T3-09, the start-up check script, is merged (#175, 15/12). Its trial runs on computer 1 (Shafeek) and computer 2 (Rakan, English Windows, code page 1252) checked only that the game starts and stays up, not this screen.
+  - The check on the release candidate (18/12) will be added here with its actual results.
 
 ## Known limitations (Shafeek's feature)
 
 - **One fixed order:** newest first. Clicking a column header does not sort by that column.
 - **No search and no paging:** every game is in one scrolling table. Up to 1,000 games, the screen opens within the 2 s of NFR-06. Beyond 1,000, no time is promised.
-- **The timestamp is shown as saved**, `DD/MM/YYYY; HH:MM:SS`, with no time zone, as in the staff template.
+- **The timestamp:** Date & Time is shown as `DD/MM/YYYY; HH:MM:SS`, for example `11/12/2026; 23:10:00`, as in the staff template's header. It is 24-hour time, read from the clock of the computer that saved the game, with no time zone. A history file copied from a computer in another time zone shows that computer's times. The file itself stores the same value without the space after ';' (`11/12/2026;23:10:00`).
 
 _AI assistance: Shafeek's section was drafted with Claude Code for Shafeek from the repository, the PRs and actual test runs; Shafeek reviews it before it goes into the Word report._

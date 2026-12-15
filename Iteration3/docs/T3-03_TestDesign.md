@@ -3,11 +3,17 @@
 This document holds Mohamed's share of the Assignment 6 tests, in the fields the brief requires. It is material for `iteration3_tests_Sharks`, and Mohamed reviews and confirms it before it goes into the report.
 - **White Box:** 3 tests (proposed split 3/3/2; pending team approval).
 - **Black Box:** 2 tests (proposed split 2/3/3).
-- **JUnit:** the 14 unit tests of the chosen class, `AdminAuthenticator`.
+- **JUnit:** the 15 unit tests of the chosen class, `AdminAuthenticator`.
 
 The code under test is on branch `feature/mohamed/T3-03-admin-auth`, in `Iteration3/src/Model/`.
 
-**Status of every test below: designed and automated as JUnit. All passed on 08/12/2026 (`Iteration3/test.sh`: 745/745).**
+**Status of every test below: designed and automated as JUnit.**
+
+**Runs (all actual):**
+- 08/12/2026: all passed, `Iteration3/test.sh` 745/745.
+- 11/12/2026: all passed again, `Iteration3/test.sh` 820/820 with every open branch combined (T3-03 included), and 805/805 on T3-04 at `3f0b3c9` with the proposed wiring.
+
+The "Actual result" lines below come from these runs.
 
 ---
 
@@ -67,6 +73,7 @@ flowchart TD
   - **Input:** account `admin` / `Secret123`; clock at 1,000,000 ms; `failures` = 2 (two earlier wrong passwords); call `login("admin", "Wrong9999")`.
   - **Expected output:** `LOCKED`. `isLocked()` is true, `lockRemainingMillis()` is 30,000, there is no session, and the password array is all `'\0'`.
   - **Path:** N1 → D1 (F) → N3 → D2 (F) → N5 → D3 (T) → N6 → N8.
+- **Actual result:** `LOCKED`, 30,000 ms remaining, no session, password wiped. **Pass.**
 - **Developer:** Mohamed Zereny.
 - **Automated as:** JU-M-06.
 
@@ -79,6 +86,7 @@ flowchart TD
   - **Input:** after WB-M-01 the clock moves on by 10,000 ms; call `login("admin", "Secret123")`, the right password.
   - **Expected output:** `LOCKED`. There is no session, `lockRemainingMillis()` is 20,000, and `consecutiveFailures()` stays 0.
   - **Path:** N1 → D1 (T) → N2 → N8.
+- **Actual result:** `LOCKED`, 20,000 ms remaining, 0 failures counted. **Pass.**
 - **Developer:** Mohamed Zereny.
 - **Automated as:** JU-M-07.
 
@@ -128,6 +136,7 @@ flowchart TD
   - **Input:** `problem("12345678")`.
   - **Expected output:** `NO_LETTER` ("The password must contain at least one letter.").
   - **Path:** D1 (F) → N3 → [D2 (T) → N4] × 8 → D2 (F) → D3 (T) → N5.
+- **Actual result:** `NO_LETTER`. **Pass.**
 - **Developer:** Mohamed Zereny.
 - **Automated as:** `PasswordPolicyTest.aPasswordWithoutALetterIsRejected`.
 
@@ -151,6 +160,7 @@ flowchart TD
   - **Input:** create the account `admin` with the password `abcdefg1`.
   - **Expected output:** the account is created. It stores a 16-byte salt and a 32-byte hash that do not contain the password, and `matches("abcdefg1")` is true.
   - **Class of each input value:** length 8 → **EC1** (its lower boundary); letters `abcdefg` → **EC3**; digit `1` → **EC5**.
+- **Actual result:** the account is created with a 16-byte salt and a 32-byte hash, and the password matches. **Pass.**
 - **Developer:** Mohamed Zereny.
 - **Automated as:** `PasswordPolicyTest.eightCharactersAreAccepted` and `PasswordHasherTest.anAccountKeepsOnlyUsernameSaltAndHash`.
 
@@ -170,6 +180,7 @@ flowchart TD
   - **Input:** 3 logins with `admin` / `Wrong9999`; the clock moves on 29,999 ms; then a login with `admin` / `Secret123`.
   - **Expected output:** the last login is refused with `LOCKED` and "Too many failed attempts. Login is disabled for 30 seconds."; there is no session.
   - **Class of each input value:** 3 failures → **EC2**; 29,999 ms → **EC3** (just under its upper boundary); `admin` / `Secret123` → **EC5**.
+- **Actual result:** `LOCKED`, with that message, and no session. At exactly 30,000 ms the same login succeeds. **Pass.**
 - **Developer:** Mohamed Zereny.
 - **Automated as:** JU-M-08, which also checks the boundary at exactly 30,000 ms.
 
@@ -177,7 +188,7 @@ flowchart TD
 
 ## JUnit: the chosen class `AdminAuthenticator` (`test/Model/AdminAuthenticatorTest.java`)
 
-All 14 tests ran on 08/12/2026. "Actual value" is what the run produced.
+All 15 tests ran on 11/12/2026 (JU-M-01..14 also on 08/12/2026). "Actual value" is what the run produced.
 
 | Test ID | Description | Expected value | Actual value | Result | Developer |
 |---|---|---|---|---|---|
@@ -195,6 +206,7 @@ All 14 tests ran on 08/12/2026. "Actual value" is what the run produced.
 | JU-M-12 | The password array is wiped | all characters `'\0'` after login | as expected | pass | Mohamed Zereny |
 | JU-M-13 | Password change rules (FR-55, NFR-16) | refused without a session, with a wrong current password, and for a weak new one | as expected | pass | Mohamed Zereny |
 | JU-M-14 | After a change (FR-55, FR-65) | new salt; old password `FAILED`; new one `SUCCESS` | as expected | pass | Mohamed Zereny |
+| JU-M-15 | The new password is in force only once saved (FR-55, NFR-11) | saved account = account in force; a failing save rethrows and keeps the old password, which still logs in | as expected | pass | Mohamed Zereny |
 
 **Supporting tests, not counted in the 10+:** `PasswordPolicyTest` (7 tests: lengths 7/8/9, no letter, no digit, symbols, missing) and `PasswordHasherTest` (7 tests: what is stored, salts differ, matching, determinism, weak password, immutability, the predefined account).
 
@@ -203,3 +215,52 @@ All 14 tests ran on 08/12/2026. "Actual value" is what the run produced.
 - Black Box test BB FR-60 (keep at least 30 questions), which waits for T3-01 and T3-04.
 
 AI assistance: Claude (Anthropic) helped write this code, its tests and this document (SRS R-8, SDP [9]). Mohamed reviews every test and must be able to explain each one.
+
+---
+
+## Other automated tests by Mohamed in Iteration 3 (supporting evidence)
+
+These are not part of the 3 White Box + 2 Black Box + JUnit share above. They show the rest of US-3.2 and US-3.3 is tested. Counts are the `@Test` methods on `feature/mohamed/T3-04-question-management` at `5538185`. All of them passed on 11/12/2026, in the 805/805 run and the 96/96 run of the question-related classes after T3-08.
+
+| Class | Tests | What it covers |
+|---|---:|---|
+| `PasswordPolicyTest` | 7 | NFR-16 policy: boundaries of 7, 8 and 9 characters; letter and digit classes |
+| `PasswordHasherTest` | 7 | PBKDF2: salt and hash only, a new salt per account, constant-time compare (FR-65, NFR-15) |
+| `AdminLoginControllerTest` | 8 | the login screen flow: general error, lockout countdown, Back (FR-51..54) |
+| `AdminLoginViewTest` | 5 | layout, mnemonics and the password field cleared |
+| `QuestionValidatorTest` | 8 | form rules: required fields, distinct answers, length and index boundaries (FR-58) |
+| `QuestionManagementControllerTest` | 15 | list, filter, add, edit, delete with the minimum of 30 and the last of a level, failed save, session, Change Password (FR-54..62) |
+| `QuestionManagementViewTest` | 3 | no clipping or overlap at 1264×681 and 1006×593 |
+| `H2QuestionRepositoryTest` | 13 | encrypted file, seed, restart, replace, delete rules, damaged and locked file, no re-seed (FR-59..61, FR-64, NFR-18) |
+| `DataFolderTest` | 2 | `data/` next to the program (NFR-22) |
+| `CourseQuestionsTest` | 3 | the 39-question bank: unique IDs, 13 per level, well-formed questions (T3-08) |
+
+The proposed wiring (#138, pending D-E) adds `AdminWorkflowTest` (3 end-to-end tests). It ran locally, 805/805, but is not pushed.
+
+## Traceability, FR-51..FR-65 (NFR-14)
+
+Produced by `Iteration3/tools/rtm_coverage.py` on this branch, 11/12/2026. It counts the JUnit tests whose name cites each FR.
+
+| FR | Tests | FR | Tests | FR | Tests |
+|---|---:|---|---:|---|---:|
+| FR-51 | 3 | FR-56 | 1* | FR-61 | 2 |
+| FR-52 | 1 | FR-57 | 1 | FR-62 | 1 |
+| FR-53 | 5 | FR-58 | 8 | FR-64 | 1 |
+| FR-54 | 5 | FR-59 | 2 | FR-65 | 4 |
+| FR-55 | 7 | FR-60 | 4 | | |
+
+\* **FR-56** (SRS, printed page 14): "The question bank shall contain at least 30 course-related questions across Easy, Medium, and Hard levels (R-2)." The evidence:
+
+| Test | What it shows for FR-56 |
+|---|---|
+| `CourseQuestionsTest.thirtyNineBalancedQuestionsWithUniqueIds` | 39 questions, ≥ 30, with 13 at each of Easy, Medium and Hard.. |
+| `CourseQuestionsTest.everyQuestionIsWellFormed` | each question is well formed (four distinct answers, one correct) |
+| `H2QuestionRepositoryTest.firstStartSeeds` | a new database holds the whole bank |
+| `H2QuestionRepositoryTest` "FR-60: … never below the 30 the game needs" and `QuestionManagementControllerTest` "FR-60: with 30 questions left, delete is refused …" | the administrator cannot take the bank below the SRS minimum of 30 |
+
+**Two different minimums:**
+- **SRS FR-56: at least 30.** Met by the current 39.
+- **Assignment 6: at least 40 original questions,** with each member authoring some. This is a separate course requirement and is **still open at 39**: Rakan's and Shafeek's questions are pending (#145).
+
+FR-48..FR-50 and FR-63 (game history) belong to T3-02 and T3-05.
+

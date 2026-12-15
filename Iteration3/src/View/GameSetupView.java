@@ -67,7 +67,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
 
     public GameSetupView() {
         super(new BorderLayout(0, 18));
-        setBorder(BorderFactory.createEmptyBorder(22, 32, 20, 32));
+        setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
         back.setName("setup.back");
         start.setName("setup.start");
         start.setFont(Theme.font(Font.BOLD, 17f));
@@ -81,7 +81,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
         c.fill = GridBagConstraints.BOTH;
         c.weighty = 1;
         c.weightx = 0.43;
-        c.insets = new Insets(0, 0, 0, 18);
+        c.insets = new Insets(0, 0, 0, 14);
         center.add(optionsCard(), c);
         c.weightx = 0.57;
         c.insets = new Insets(0, 0, 0, 0);
@@ -152,7 +152,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
 
     private JComponent playersCard() {
         CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(18, 22, 12, 22);
+        card.setPadding(18, 16, 12, 16);
         JPanel body = new JPanel();
         body.setOpaque(false);
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
@@ -359,6 +359,15 @@ public class GameSetupView extends GradientBackground implements ScreenView {
     // ------------------------------------------------------------------ parts
 
     /** One player: number badge, name field with counter, colour swatches and an error line. */
+    /**
+     * The narrowest a name field may get: its whole hint in its own font plus its insets. GridBagLayout falls back
+     * to minimum sizes at the smallest window, and the fonts differ between Windows, macOS and Linux (#179).
+     */
+    static int hintWidth(StyledTextField field) {
+        Insets in = field.getInsets();
+        return in.left + 2 + field.getFontMetrics(field.getFont()).stringWidth(NAME_HINT) + in.right;
+    }
+
     private final class PlayerRow extends JPanel {
         private final StyledTextField name = new StyledTextField(NAME_HINT,
                 Icons.get(Icons.Type.USER, 16, new Color(0x8C94AE)));
@@ -377,7 +386,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             name.setToolTipText("Player name, 1-12 characters");
             // At the smallest window the row gets less than its preferred width; GridBagLayout then uses minimum
             // sizes, so these keep the field readable and the counter whole (the badge keeps its own size).
-            name.setMinimumSize(new Dimension(120, name.getPreferredSize().height));
+            name.setMinimumSize(new Dimension(hintWidth(name), name.getPreferredSize().height));
             name.setMaxLength(GameSettings.MAX_NAME_LENGTH);
             name.setColumns(12);
             name.getDocument().addDocumentListener(new DocumentListener() {
@@ -399,7 +408,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             JPanel line = new JPanel(new GridBagLayout());
             line.setOpaque(false);
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(0, 0, 0, 12);
+            c.insets = new Insets(0, 0, 0, 10);
             line.add(badge, c);
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
@@ -407,7 +416,9 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             line.add(name, c);
             c.weightx = 0;
             c.fill = GridBagConstraints.NONE;
-            counter.setPreferredSize(new Dimension(40, 20));
+            // As wide as the longest count in this font (fonts differ between Windows, macOS and Linux).
+            counter.setPreferredSize(new Dimension(
+                    Math.max(36, counter.getFontMetrics(counter.getFont()).stringWidth("12/12") + 2), 20));
             counter.setMinimumSize(counter.getPreferredSize());
             line.add(counter, c);
             ButtonGroup group = new ButtonGroup();
@@ -523,7 +534,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
         }
 
         /**
-         * Wide enough for the longest line of text (from x = 74) and the selection check (the last 34 px), so the
+         * Wide enough for the longest line of text (from TEXT_X) and the selection check (the last 34 px), so the
          * layout never makes the card narrower than its text at the smallest window.
          */
         @Override
@@ -531,13 +542,24 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             return new Dimension(textRight() + 40, CARD_HEIGHT);
         }
 
+        /** Where the text starts: after the ring icon (x 14 to 54). */
+        private static final int TEXT_X = 66;
+
+        private static Font titleFont() {
+            return Theme.font(Font.BOLD, 17f);
+        }
+
+        private static Font detailFont() {
+            return Theme.font(Font.PLAIN, 12.5f);
+        }
+
         /** Where the longest line of text ends. */
         int textRight() {
-            FontMetrics title = getFontMetrics(Theme.font(Font.BOLD, 17f));
-            FontMetrics body = getFontMetrics(Theme.font(Font.PLAIN, 13f));
+            FontMetrics title = getFontMetrics(titleFont());
+            FontMetrics body = getFontMetrics(detailFont());
             int widest = Math.max(title.stringWidth(level.label()),
                     Math.max(body.stringWidth(line1()), body.stringWidth(line2())));
-            return 74 + widest;
+            return TEXT_X + widest;
         }
 
         private String line1() {
@@ -577,7 +599,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
                 g2.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 11, 11));
             }
             // ring icon: one square per track ring
-            double ix = 16;
+            double ix = 14;
             double iy = (h - 40) / 2.0;
             int rings = level.outerRings() + 1;
             for (int i = 0; i < rings; i++) {
@@ -586,11 +608,11 @@ public class GameSetupView extends GradientBackground implements ScreenView {
                 g2.setStroke(new BasicStroke(2.2f));
                 g2.draw(new Rectangle2D.Double(ix + inset, iy + inset, 40 - inset * 2, 40 - inset * 2));
             }
-            int tx = 74;
-            g2.setFont(Theme.font(Font.BOLD, 17f));
+            int tx = TEXT_X;
+            g2.setFont(titleFont());
             g2.setColor(available ? Theme.TEXT : Theme.TEXT_MUTED);
             g2.drawString(level.label(), tx, 23);
-            g2.setFont(Theme.font(Font.PLAIN, 13f));
+            g2.setFont(detailFont());
             g2.setColor(Theme.TEXT_MUTED);
             g2.drawString(line1(), tx, 44);
             g2.drawString(line2(), tx, 63);

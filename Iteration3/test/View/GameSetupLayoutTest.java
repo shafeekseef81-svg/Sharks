@@ -5,14 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import View.components.CustomPanel;
 import View.components.StyledTextField;
+import View.components.Theme;
 
 /**
  * The setup screen at the smallest and the standard window (Task 03 layout): the player rows keep their number
@@ -28,10 +34,19 @@ import View.components.StyledTextField;
  * <p>The content sizes: 1006x593 is the minimum window (1024x640) on Windows 11, measured on screen; 1010x603 is
  * the same window measured on another computer (review of #176); 1266x723 is Main's default (1280x760).
  * No JFrame is created, so these tests run headless too.
+ *
+ * <p>Each check runs with the font this computer gives the game and again with every wider sans-serif font that is
+ * installed (see {@link #WIDER_FONTS}): Linux and macOS have no Segoe UI, and their fonts are wider (CI on #179).
  */
 class GameSetupLayoutTest {
 
     private static final int[][] CONTENT_SIZES = {{1006, 593}, {1010, 603}, {1266, 723}};
+
+    /**
+     * Wider than the Windows font: DejaVu Sans is the Linux fallback, Helvetica Neue the macOS one, and Verdana (on
+     * Windows and macOS) is wider than both, so a layout that fits it fits them.
+     */
+    private static final String[] WIDER_FONTS = {"Verdana", "DejaVu Sans", "Helvetica Neue"};
 
     @Test
     @DisplayName("FR-04, FR-08: every shown player row keeps its number badge, whole, at every supported size")
@@ -58,6 +73,19 @@ class GameSetupLayoutTest {
                 int needed = in.left + 1 + fm.stringWidth(GameSetupView.NAME_HINT) + in.right;
                 assertTrue(name.getWidth() >= needed,
                         "name field " + (i + 1) + " is " + name.getWidth() + " px, the hint needs " + needed + ", " + label);
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("FR-08: the 0/12 counter is never cut off, at every supported size")
+    void theCounterFitsItsLabel() {
+        forEachLayout((view, label) -> {
+            for (int i = 0; i < view.playerCount(); i++) {
+                JLabel counter = (JLabel) rowChild(find(view, "setup.name." + i), "JLabel");
+                int needed = counter.getFontMetrics(counter.getFont()).stringWidth("12/12");
+                assertTrue(counter.getWidth() >= needed,
+                        "counter " + (i + 1) + " is " + counter.getWidth() + " px, \"12/12\" needs " + needed + ", " + label);
             }
         });
     }
@@ -91,16 +119,51 @@ class GameSetupLayoutTest {
 
     private static void forEachLayout(LayoutCheck check) {
         onEdt(() -> {
-            for (int[] size : CONTENT_SIZES) {
-                for (int players = 2; players <= 4; players++) {
-                    GameSetupView view = new GameSetupView();
-                    view.setPlayerCount(players);
-                    view.setSize(size[0], size[1]);
-                    layOutTree(view);
-                    check.check(view, size[0] + "x" + size[1] + " with " + players + " players");
+            Theme.font(Font.PLAIN, 12f);                    // the family this computer gives the game
+            String own = bodyFamily(null);
+            List<String> families = new ArrayList<>(List.of(own));
+            Set<String> installed = Set.of(
+                    GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames());
+            for (String wider : WIDER_FONTS) {
+                if (installed.contains(wider) && !families.contains(wider)) {
+                    families.add(wider);
                 }
             }
+            try {
+                for (String family : families) {
+                    bodyFamily(family);
+                    for (int[] size : CONTENT_SIZES) {
+                        for (int players = 2; players <= 4; players++) {
+                            GameSetupView view = new GameSetupView();
+                            view.setPlayerCount(players);
+                            view.setSize(size[0], size[1]);
+                            layOutTree(view);
+                            check.check(view, size[0] + "x" + size[1] + " with " + players + " players, " + family);
+                        }
+                    }
+                }
+            } finally {
+                bodyFamily(own);
+            }
         });
+    }
+
+    /**
+     * Sets the body font family that {@link Theme#font} uses ({@code null}: leaves it) and returns the one before.
+     * Test-only, through reflection, so the game has no switch for it.
+     */
+    private static String bodyFamily(String family) {
+        try {
+            Field f = Theme.class.getDeclaredField("bodyFamily");
+            f.setAccessible(true);
+            String before = (String) f.get(null);
+            if (family != null) {
+                f.set(null, family);
+            }
+            return before;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Theme.bodyFamily", e);
+        }
     }
 
     private static void layOutTree(Container c) {

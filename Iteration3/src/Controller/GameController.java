@@ -1,6 +1,9 @@
 package Controller;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -12,6 +15,7 @@ import Model.GameClock;
 import Model.GameEvent;
 import Model.GameModel;
 import Model.GameSettings;
+import Model.HistoryStore;
 import Model.Move;
 import Model.MoveResult;
 import Model.Piece;
@@ -24,6 +28,7 @@ import View.QuestionDialog;
 import View.SurpriseDialog;
 import View.components.Animations;
 import View.components.BoardComponent;
+import View.components.Icons;
 import View.components.ModalOverlay;
 import View.components.Theme;
 
@@ -54,6 +59,10 @@ public final class GameController {
     private String skipNews = "";
     /** Increases with every new game, so delayed actions of an old game do nothing. */
     private int generation;
+    /** Where completed games are saved (T3-02); tests replace it with a temporary file. */
+    private HistoryStore history = HistoryStore.getInstance();
+    /** True once the current game is in the history, so a game is saved at most once (FR-63). */
+    private boolean saved;
 
     /** @param nav the navigation controller (screens and dialogs) */
     public GameController(NavigationController nav) {
@@ -74,6 +83,7 @@ public final class GameController {
         busy = false;
         passMessage = null;
         skipNews = "";
+        saved = false;
         model = new GameModel(settings, random);
         view = new GameBoardView();
         view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
@@ -92,6 +102,11 @@ public final class GameController {
     /** Stops the running game: the clock and any pending delayed action. */
     public void stop() {
         generation++;
+        stopClock();
+    }
+
+    /** Stops the game time and its display, without cancelling pending actions. */
+    private void stopClock() {
         if (clockTimer != null) {
             clockTimer.stop();
             clockTimer = null;
@@ -234,7 +249,7 @@ public final class GameController {
         String news = r == null ? "" : announce(model.playerOf(r.piece().color()), r);
         if ((r != null && r.gameOver()) || model.isGameOver()) {
             view.setStatus(news + "Game over!", StatusKind.SUCCESS);
-            later(GAME_OVER_DELAY_MS, this::finishGame);
+            gameOver();
             return;
         }
         if (model.phase() == TurnPhase.RESOLVING) {
@@ -340,9 +355,53 @@ public final class GameController {
         view.refresh();
     }
 
-    private void finishGame() {
+    /**
+     * Game over (FR-44): the clock stops and the game is saved to the history at once (FR-48, FR-63); the results
+     * follow after {@link #GAME_OVER_DELAY_MS} (FR-47). Saving first means a completed game is kept even if the
+     * players leave the board or close the window during that pause (review of #158). A game is saved at most
+     * once. Leaving a game early never gets here, so unfinished games are not saved.
+     */
+    private void gameOver() {
+        stopClock();
+        String duration = GameClock.format(model.clock().elapsedMillis());
+        String failure = saved ? null : saveToHistory(duration);
+        saved = true;
+        later(GAME_OVER_DELAY_MS, () -> finishGame(duration, failure));
+    }
+
+    /**
+     * Shows the results (FR-47). If the save failed, a warning follows them (NFR-11).
+     *
+     * @param failure {@code null} if the game was saved, otherwise the reason it was not
+     */
+    private void finishGame(String duration, String failure) {
         stop();
-        nav.showResults(model.ranking(), model.difficulty(), GameClock.format(model.clock().elapsedMillis()));
+        nav.showResults(model.ranking(), model.difficulty(), duration);
+        if (failure != null) {
+            nav.info("Game History", "The game could not be saved to the game history (" + failure + ").",
+                    Icons.Type.WARNING);
+        }
+    }
+
+    /** @return {@code null} when the game was saved, otherwise the reason it was not */
+    private String saveToHistory(String duration) {
+        List<String> names = model.ranking().stream().map(Player::name).toList();
+        try {
+            history.save(model.difficulty(), LocalDateTime.now(), names, duration);
+            return null;
+        } catch (IOException | RuntimeException e) {
+            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        }
+    }
+
+    /** Tests only: saves completed games to another history file. */
+    void useHistory(HistoryStore store) {
+        history = store;
+    }
+
+    /** @return where completed games are saved; the Game History screen reads the same store (T3-05) */
+    HistoryStore history() {
+        return history;
     }
 
     private void later(int delayMs, Runnable action) {

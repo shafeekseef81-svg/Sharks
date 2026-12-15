@@ -12,8 +12,10 @@ The script only converts and assembles: nothing is invented, and every number is
 
 Trial evidence and release evidence are kept apart. A draft (the default) says on its title page and in its first
 section that its results come from PR branches and local trial integrations, and that the release candidate has
-not yet been checked on two computers (T3-09, NFR-10). --final requires --release, the text of the actual
-release check (the ZIP, its SHA-256, both computers and their results); without it, nothing is written.
+not yet been checked on two computers (T3-09, NFR-10). --final requires the real
+release evidence, checked by the script (release_evidence): the ZIP itself, whose SHA-256 is computed here, and
+the t3_09_results.md of at least two different computers, each confirming that SHA-256 with no unexpected
+failure; plus --release, the manual checks 5-10. Without all of it, nothing is written.
 
 Part A is inserted by Microsoft Word (through pywin32), which keeps that report's pictures, lists and tables as
 they are; Word also fills in the contents and page numbers, and --pdf saves a PDF copy. --no-previous leaves
@@ -21,10 +23,13 @@ Part A out (a quick preview without Word); --final refuses it.
 
 Run from the repository root on Windows with Word (Python 3.10+, python-docx, Pillow, pywin32):
     python tools/make_iteration3_report_docx.py [--date dd/mm/yyyy] [--out file] [--pdf]
-    python tools/make_iteration3_report_docx.py --final --release "<the release check, as recorded in T3-09>"
+    python tools/make_iteration3_report_docx.py --final --zip <iteration3_Sharks.zip>
+        --results <computer 1>/t3_09_results.md --results <computer 2>/t3_09_results.md
+        --release "<the manual checks 5-10 of T3-09, as recorded>"
 """
 import argparse
 import datetime
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -90,6 +95,49 @@ def render_part(doc, lines, number):
             chunk.append(line)
 
 
+def release_evidence(zip_path, results):
+    """Checks the real release evidence for --final: (SHA-256, [(file, table lines)], problems).
+
+    The ZIP's SHA-256 is computed here. Each results file is the t3_09_results.md that
+    tools/t3_09_check_windows.ps1 saved on one computer (T3-09). Every file must report row 1 as
+    "PASS: <this SHA-256>", have rows 2-4, have no FAIL other than "FAIL, as expected" and nothing
+    "not run", and come from a different computer (row 0). At least two computers (NFR-10)."""
+    problems = []
+    if not zip_path or not zip_path.is_file():
+        return None, [], [f"--zip: no release ZIP at {zip_path}"]
+    sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    if len(results) < 2:
+        problems.append(f"--results: {len(results)} results file(s); NFR-10 needs two computers")
+    tables, computers = [], {}
+    for path in results:
+        if not path.is_file():
+            problems.append(f"--results: no file at {path}")
+            continue
+        lines = [l for l in path.read_text(encoding="utf-8-sig").splitlines() if l.startswith("|")]
+        rows = {}
+        for line in lines[2:]:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 3:
+                rows.setdefault(cells[0], []).append(cells[2])
+        name = path.name if path.name != "t3_09_results.md" else str(path)
+        computer = (rows.get("0") or [""])[0]
+        if not computer:
+            problems.append(f"{name}: no row 0 (computer)")
+        elif computer in computers:
+            problems.append(f"{name}: row 0 is the same computer as {computers[computer]}")
+        computers[computer] = name
+        if (rows.get("1") or [""])[0] != f"PASS: {sha}":
+            problems.append(f"{name}: row 1 is not 'PASS: {sha}' (the ZIP given with --zip)")
+        problems += [f"{name}: no row {k}" for k in ("2", "3", "4") if k not in rows]
+        for key, results_of_row in rows.items():
+            for text in results_of_row:
+                if (text.startswith("FAIL") and not text.startswith("FAIL, as expected")) \
+                        or text.lower().startswith("not run"):
+                    problems.append(f"{name}: row {key}: {text[:90]}")
+        tables.append((name, lines))
+    return sha, tables, problems
+
+
 def build(args, sections):
     doc = Document()
     st = doc.styles["Normal"]
@@ -145,10 +193,16 @@ def build(args, sections):
         base.add_runs(doc.add_paragraph(), text)
     doc.add_heading("Which results are which", level=2)
     if args.final:
-        base.add_runs(doc.add_paragraph(), "**Release check (T3-09):** " + args.release.strip())
+        base.add_runs(doc.add_paragraph(),
+                      f"**Release ZIP:** `{args.zip.name}`, SHA-256 `{args.sha256}` (computed from the file "
+                      "when this report was built).")
+        for name, lines in args.evidence:
+            base.add_runs(doc.add_paragraph(), f"**Checks 0-4 by tools/t3_09_check_windows.ps1:** `{name}`")
+            base.add_table(doc, lines)
+        base.add_runs(doc.add_paragraph(), "**The other release checks (T3-09):** " + args.release.strip())
         base.add_runs(doc.add_paragraph(),
                       "Results in Part B marked as from a PR branch or a local integration are evidence from "
-                      "development; the release check above is the acceptance result.")
+                      "development; the release checks above are the acceptance result.")
     else:
         for text in (
                 "**Part A:** the Iteration 2 results, as submitted on 03/12/2026.",
@@ -219,15 +273,24 @@ def word_finish(out, previous, pdf):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--final", action="store_true")
-    ap.add_argument("--release", default="", help="the actual release check (T3-09); required with --final")
+    ap.add_argument("--release", default="", help="--final: the manual release checks 5-10 (T3-09), as recorded")
+    ap.add_argument("--zip", type=Path, help="--final: the release ZIP that was checked")
+    ap.add_argument("--results", type=Path, action="append", default=[],
+                    help="--final: t3_09_results.md of one computer; give it once per computer (at least two)")
     ap.add_argument("--date", default=datetime.date.today().strftime("%d/%m/%Y"))
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--pdf", action="store_true", help="also save a PDF next to the .docx")
     ap.add_argument("--no-previous", action="store_true", help="leave Part A out (preview without Word)")
     args = ap.parse_args()
-    if args.final and not args.release.strip():
-        sys.exit("Not written: --final needs --release with the actual release check (ZIP, SHA-256, both "
-                 "computers and their results). A draft never claims a release result.")
+    if args.final:
+        args.sha256, args.evidence, problems = release_evidence(args.zip, args.results)
+        if not args.release.strip():
+            problems.append("--release: the manual checks 5-10 of T3-09, as recorded")
+        if problems:
+            for p in problems:
+                print("NO RELEASE EVIDENCE: " + p, file=sys.stderr)
+            sys.exit("Not written: --final needs the real release evidence (--zip, --results from two computers, "
+                     "--release). A draft never claims a release result.")
     if args.final and args.no_previous:
         sys.exit("Not written: the final report needs Part A (the brief asks for the same file, continued).")
     if not args.no_previous and not PREVIOUS.exists():

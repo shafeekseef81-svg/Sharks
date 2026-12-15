@@ -374,8 +374,9 @@ public class PieceChatPanel extends JComponent {
             if (!Animations.instant && age < FADE_MILLIS) {
                 alpha = (float) Animations.easeOut(age / (double) FADE_MILLIS);
             }
-            if (y < TOP_FADE) {
-                // The oldest bubble fades out at the top instead of being cut off sharply.
+            if (y < TOP_FADE && i < lines.size() - 1) {
+                // The oldest bubble fades out at the top instead of being cut off sharply. B11: never the newest
+                // one - in a short panel (35 px at the smallest window) it would be hard to read at once.
                 alpha *= Math.max(0f, (y + h) / (float) (h + TOP_FADE));
             }
             int slide = (int) ((1 - alpha) * 10);

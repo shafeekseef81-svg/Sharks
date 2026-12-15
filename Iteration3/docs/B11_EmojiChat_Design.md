@@ -67,6 +67,7 @@ on the board: a large 😂 rises above Cat's castle and fades within 2 s
    - At that size the whole row is always visible. This is the lesson of the #176 review.
    - The piece chat keeps at least 60 px for bubbles while the status has one or two lines.
    - *Amended 14/12 after the branch review:* when the status needs three lines (a 6 with a piece at home), the piece chat may shrink to 35 px (measured). The row is never cut off; that anti-goal comes first.
+   - *Added 15/12, Mohamed's condition on #178:* the newest bubble is never faded out at the top, so at 35 px it is still drawn whole. Older bubbles keep the top fade.
 9. **Reduced motion (B9, when merged):** the floating emoji doesn't rise. It shows for 2 s and disappears.
 10. **Instant mode (tests):** a reaction is posted to the chat and nothing floats.
 11. **Accessibility:**
@@ -104,9 +105,10 @@ on the board: a large 😂 rises above Cat's castle and fades within 2 s
 
 - **`PieceChatPanel` (Mohamed):**
   - a public way to add a player's message and a reaction;
-  - painting of the filled player bubble and the emoji bubble.
+  - painting of the filled player bubble and the emoji bubble;
+  - the newest bubble is never faded out at the top (`TOP_FADE` stays for the older ones).
 
-  The pieces' lines and their tests stay unchanged.
+  The pieces' lines and their tests stay unchanged. Mohamed agreed to these hooks on #178 (15/12) and asked for the fade change there.
 - **`GameBoardView` (Mohamed):** place the `ChatBar` under the piece chat in the chat card, and the `ReactionLayer` over the board. Placement only.
 - **`BoardComponent` (Mohamed):** two public read-only methods, `toScreen(Point2D.Double cellPoint)` and `cellPixels()`.
   - The board's cell-to-pixel conversion (`px`, `py`, `cell`) is private today. Its only public pixel method, `screenPosition(Piece)`, gives where a piece is now, not its castle.

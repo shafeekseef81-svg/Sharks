@@ -117,6 +117,38 @@ class PieceChatPanelPlayerLinesTest {
                 && Math.abs(pixel.getBlue() - green.getBlue()) <= 40, "bubble pixel " + pixel + ", player " + green);
     }
 
+    @Test
+    @DisplayName("B11: at 35 px the newest bubble is drawn whole, not faded out at the top")
+    void theNewestBubbleNeverFadesAtTheTop() {
+        chat.addPlayerMessage(RED, "Ann", "an older message");
+        chat.addPlayerMessage(GREEN, "Ben", "the newest message");
+        // 35 px: the piece chat at the smallest window when the status above it takes three lines (B11, R8).
+        assertEquals(255, maxAlpha(paint(304, 35), 0, 35), "the newest bubble is fully opaque");
+    }
+
+    @Test
+    @DisplayName("B11: an older bubble still fades out at the top of the panel")
+    void anOlderBubbleStillFadesAtTheTop() {
+        chat.addPlayerMessage(RED, "Ann", "an older message");
+        chat.addPlayerMessage(GREEN, "Ben", "the newest message");
+        BufferedImage img = paint(304, 110);
+        int top = maxAlpha(img, 0, 20);
+        assertTrue(top > 0, "the older bubble reaches the top of the panel");
+        assertTrue(top < 230, "the older bubble fades there, alpha " + top);
+        assertEquals(255, maxAlpha(img, 80, 100), "the newest bubble below it is whole");
+    }
+
+    /** The highest alpha in rows [fromY, toY), right of the avatar: only the bubbles (avatar 26 px + 8 px gap). */
+    private static int maxAlpha(BufferedImage img, int fromY, int toY) {
+        int max = 0;
+        for (int y = fromY; y < toY; y++) {
+            for (int x = 40; x < img.getWidth(); x++) {
+                max = Math.max(max, img.getRGB(x, y) >>> 24);
+            }
+        }
+        return max;
+    }
+
     private BufferedImage paint(int w, int h) {
         chat.setSize(w, h);
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);

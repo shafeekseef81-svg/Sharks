@@ -103,6 +103,97 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 
 ---
 
-_Sections still to be written by their owners: game history (Rakan, T3-02; Shafeek, T3-05) and the release checks (T3-07, T3-09)._
+_Sections still to be written by their owners: the Game History screen (Shafeek, T3-05) and the check on a second computer (Shafeek, T3-09). Rakan's sections (T3-02, T3-07) follow Mohamed's._
 
 _AI assistance: this section was drafted with Claude Code for Mohamed from the repository, the PRs and actual test runs; Mohamed reviews it before it goes into the Word report._
+
+---
+
+# Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
+
+**Owner:** Rakan Ziyan. Every status below is factual **as of 14/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+
+| Feature (owner) | Implemented | Reviewed | Merged |
+|---|---|---|---|
+| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); Mohamed approved `37f051d` 13/12. The approval was dismissed when `iteration-3` moved; `iteration-3` merged in 14/12 (`810707d`), re-approval pending | no |
+| Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
+| Game History screen (Shafeek, T3-05) | yes, PR #165, stacked on #158 | Mohamed approved 13/12 | no (waits for #158) |
+
+## 3(a) How to run the system (Rakan's additions)
+
+- **One file to run.** `build.bat` / `build.sh` make `EducationalLudo.jar` as a **fat JAR**: the game and the H2 engine 2.5.252 in one file (NFR-10).
+  - There is no `lib/` folder next to the JAR, and no class path to set. Start it with `run.bat` / `run.sh`, `java -jar EducationalLudo.jar`, or by double-clicking it.
+  - Manifest: `Main-Class: Controller.Main` and `Multi-Release: true` (kept from H2).
+  - Size: 2,961,960 bytes in the trial run on 11/12.
+- **Libraries in `lib/`**, both unchanged from Maven Central, with their checksums and licences in `Iteration3/lib/README.md`:
+  - `h2-2.5.252.jar` (SHA-1 `993ba74e…cad34b`): packed into the JAR;
+  - `junit-platform-console-standalone-1.10.2.jar`: used only by `test.*`, not packed.
+- **Java:** 17 or later. The game's classes are compiled with `--release 17`, and H2's classes are not newer (checked by `FatJarTest`).
+- **The game history file:** `data/Game.csv` **next to the JAR** (NFR-22), in the same `data/` folder as the question database.
+  - It is created on the first completed game.
+  - Delete it to start an empty history. The `data/` folder is not versioned (`.gitignore`), so a local file never reaches the release ZIP.
+- **Starting from a folder with Hebrew letters:**
+  - `run.bat` works on every Windows computer we tested: it changes into its folder and starts the JAR by its relative name.
+  - A double-click or `java -jar` with the full path works only on a computer whose Windows code page has Hebrew letters (1255).
+  - On an en-US computer (code page 1252, Rakan's), the Java launcher fails before the game runs ("Unable to access jarfile"). This is a limit of the launcher, not of the game; it was the Iteration 2 failure.
+  - Checking the JAR on a second computer is T3-09 (Shafeek).
+
+## 3(b) Inputs (Rakan's additions)
+
+There is no new input screen. The history is written from the game itself:
+
+| Field in `Game.csv` | Comes from | Format |
+|---|---|---|
+| `gameID` | one more than the largest ID already in the file | 1, 2, 3, … |
+| `difficulty` | the level chosen at setup | `easy`, `medium`, `hard`, lowercase as in the staff template |
+| `timestamp` | the moment the game ended | `DD/MM/YYYY;HH:MM:SS` |
+| `1st_place_name` … `4rd_place_name` | the final ranking | the players' names; the places of a 2- or 3-player game are left empty |
+| `game_duration` | the game clock (FR-46) | `HH:MM:SS` |
+
+The header row is the staff template's, **character for character**, including its own `4rd_place_name`. The file is written in UTF-8 with CRLF line endings, so Hebrew names stay readable. A name with a comma or a quote is quoted the standard CSV way (RFC 4180).
+
+## 3(c) Expected results in the different scenarios (Rakan's additions)
+
+| Scenario | Expected result |
+|---|---|
+| A game is played to the end | one row is appended to `data/Game.csv` **at once**, before the 1-second pause that leads to the results screen (FR-48, FR-63) |
+| The players leave the board during that pause | the game stays saved; the results screen is not shown |
+| A game is left before it ends | nothing is saved (FR-48 is about completed games) |
+| `Game.csv` or `data/` does not exist | both are created, with the header row, on the next completed game |
+| The file is empty, or holds only blank lines | it gets the header row first |
+| The last line was saved without a line break (as in the staff template's example) | a line break is added first, so the new row starts on its own line |
+| A row is damaged (wrong number of fields, bad date or level, missing players) | it is skipped and its line number is reported; the other rows load (NFR-12). The file is never rewritten, only appended to |
+| A damaged row starts with a game ID | that ID is not given to a new game |
+| The file cannot be written (read-only, locked) | the results screen still opens, followed by a warning that the game could not be saved (NFR-11) |
+| The JAR is copied alone into a new folder | it starts and opens its H2 database; no other file is needed (T3-07) |
+
+## 3(d) What the user can do (Rakan's additions)
+
+- **Players:** every completed game is kept automatically. Nothing extra to do.
+- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165) reads this file through `HistoryStore`, newest first, with a level filter.
+- **The file can be opened in Excel** or a text editor: it follows the course template exactly.
+
+## 3(e) How we tested it (Rakan's additions)
+
+- **Design:** Rakan's share of the tests report is in `Iteration3/docs/N3-04_Tests_Rakan.md`:
+  - 3 White Box tests, each with its control-flow graph as an image in `Iteration3/docs/images/` and the test case's path in blue;
+  - 3 Black Box tests (FR-63, NFR-12, FR-48), with equivalence classes and boundaries;
+  - the JUnit table for `HistoryStore`: 17 tests, each with its actual result.
+- **Automated, actual runs:**
+  - `HistoryStoreTest` **17/17**. They cover the staff template read and continued, Hebrew names, commas and quotes, damaged rows, IDs after a damaged row, a blank file, a missing file, and a thousand games;
+  - `GameControllerTest`: a finished game is saved once; a game left early is not saved; a failed save still shows the results and then a warning; leaving during the game-over pause keeps the game;
+  - `FatJarTest` **3/3**. It checks the manifest, the contents and the class versions, and that a copy of the JAR **alone** in a new folder whose name has a space finds the H2 driver and runs a query;
+  - `Iteration3/test.sh` on #158: **740/740, 0 skipped** (13/12), and **768/768** after merging `iteration-3` in (14/12); on #159: **720/720**, with both `test.sh` and `test.bat`.
+- **Regression tests checked against the old code:** the two tests added after the review of #158 (leaving during the pause; IDs after a damaged row) were run against the old behaviour and failed, exactly those two, and pass on the fix.
+- **The release:**
+  - `tools/make_iteration3_zip.py` builds `iteration3_Sharks.zip` from a clean `git archive` of a commit;
+  - it builds the JAR, checks it, runs all the tests in the staged copy and stops if any fails, then prints the file count and the SHA-256;
+  - trial run on #159: 218 files, JAR 2,961,960 bytes.
+- **Not yet done:**
+  - a manual playthrough with `run.bat` that checks the row in `data/Game.csv`;
+  - the final ZIP, which is built **once**, from the merged `iteration-3`, at release (N3-06);
+  - the JAR on a second computer (T3-09, Shafeek). Part 1, the check script and a trial on computer 1, is in PR #175 (in review).
+
+  These will be added here with their actual results.
+
+_AI assistance: Rakan's sections were drafted with Claude Code for Rakan from the repository, the PRs and actual test runs; Rakan reviews them before they go into the Word report._

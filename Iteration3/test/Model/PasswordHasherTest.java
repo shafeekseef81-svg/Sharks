@@ -11,6 +11,7 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * Tests of {@link PasswordHasher} and {@link AdminAccount}: salted PBKDF2 hashing, and an account that keeps
@@ -88,6 +89,25 @@ class PasswordHasherTest {
         assertEquals("admin", account.username());
         assertEquals(PasswordHasher.SALT_BYTES, account.salt().length);
         assertEquals(PasswordHasher.HASH_BITS / 8, account.hash().length);
+    }
+
+    /**
+     * FR-52 / NFR-16: the predefined hash really belongs to the predefined password, and that password meets the
+     * policy. The password is never in the repository, so this test runs only when a team member provides it in the
+     * {@code SHARKS_ADMIN_PASSWORD} environment variable for one local run; otherwise it is skipped. It prints nothing.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SHARKS_ADMIN_PASSWORD", matches = ".+")
+    @DisplayName("FR-52, NFR-16: the predefined password (given privately) matches the stored hash and meets the policy")
+    void thePredefinedPasswordMatchesAndMeetsThePolicy() {
+        char[] password = System.getenv("SHARKS_ADMIN_PASSWORD").toCharArray();
+        try {
+            assertEquals(null, PasswordPolicy.problem(password.clone()), "the predefined password breaks the policy");
+            assertTrue(hasher.matches(password.clone(), AdminAccount.PREDEFINED),
+                    "the predefined hash does not match the given password");
+        } finally {
+            Arrays.fill(password, '\0');
+        }
     }
 
     private static boolean contains(byte[] haystack, byte[] needle) {

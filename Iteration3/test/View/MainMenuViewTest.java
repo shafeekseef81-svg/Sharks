@@ -141,27 +141,27 @@ class MainMenuViewTest {
             String questionsTip = button(menu, "menu.questions").getToolTipText();
             String historyTip = button(menu, "menu.history").getToolTipText();
             assertNotNull(questionsTip, "Question Management must explain why it cannot be used yet");
-            assertNotNull(historyTip, "Game History must explain why it cannot be used yet");
+            assertNotNull(historyTip, "Game History must say what its screen shows");
             assertTrue(questionsTip.contains("Iteration 3"),
                     "the Question Management tip must say the feature comes in Iteration 3, but it is: "
                             + questionsTip);
-            assertTrue(historyTip.contains("Iteration 3"),
-                    "the Game History tip must say the feature comes in Iteration 3, but it is: "
-                            + historyTip);
+            // T3-05: Game History has its screen now, so its tip describes it instead of announcing it.
+            assertTrue(!historyTip.contains("Iteration 3") && historyTip.contains("newest first"),
+                    "the Game History tip must describe the screen (FR-49), but it is: " + historyTip);
             assertTrue(!questionsTip.contains("requires a login"),
                     "the tip must not promise a login, there is none in Iteration 1: " + questionsTip);
         });
     }
 
     @Test
-    @DisplayName("FR-01: the two Iteration 3 options are marked, but keep their label and still work")
+    @DisplayName("FR-01: the Iteration 3 option still to come is marked, but keeps its label and still works")
     void iterationThreeOptionsAreMarkedButStillWork() {
         onEdt(() -> {
             MainMenuView menu = newMenu();
             List<String> fired = new ArrayList<>();
             menu.setActions(() -> fired.add("newGame"), () -> fired.add("history"),
                     () -> fired.add("questions"), () -> fired.add("exit"));
-            for (String optionName : new String[] {"menu.history", "menu.questions"}) {
+            for (String optionName : new String[] {"menu.questions"}) {
                 JButton b = button(menu, optionName);
                 Component badge = child(menu, optionName + ".badge");
                 assertTrue(b.isEnabled(), optionName + " must stay enabled (FR-01)");
@@ -175,18 +175,18 @@ class MainMenuViewTest {
             button(menu, "menu.history").doClick();
             button(menu, "menu.questions").doClick();
             assertEquals(List.of("history", "questions"), fired,
-                    "a marked option must still run its action when clicked");
+                    "both options run their action when clicked");
         });
     }
 
     @Test
-    @DisplayName("FR-01: the two options without a Soon tag are New Game and Exit")
+    @DisplayName("FR-01: the options without a Soon tag are New Game, Game History (T3-05) and Exit")
     void onlyTheUnavailableOptionsAreMarked() {
         onEdt(() -> {
             MainMenuView menu = newMenu();
-            for (String optionName : new String[] {"menu.newGame", "menu.exit"}) {
+            for (String optionName : new String[] {"menu.newGame", "menu.history", "menu.exit"}) {
                 assertNull(find(menu, optionName + ".badge"),
-                        optionName + " works in Iteration 1 and must not be marked");
+                        optionName + " has its screen and must not be marked");
             }
         });
     }
@@ -197,7 +197,7 @@ class MainMenuViewTest {
         onEdt(() -> {
             MainMenuView menu = newMenu();
             layoutAt(menu, NORMAL[0], NORMAL[1]);
-            for (String optionName : new String[] {"menu.history", "menu.questions"}) {
+            for (String optionName : new String[] {"menu.questions"}) {
                 Component badge = child(menu, optionName + ".badge");
                 JButton b = button(menu, optionName);
                 assertTrue(badge.getWidth() > 0 && badge.getHeight() > 0,
@@ -223,7 +223,7 @@ class MainMenuViewTest {
             MainMenuView menu = newMenu();
             for (int[] size : SUPPORTED_SIZES) {
                 layoutAt(menu, size[0], size[1]);
-                for (String optionName : new String[] {"menu.history", "menu.questions"}) {
+                for (String optionName : new String[] {"menu.questions"}) {
                     JButton b = button(menu, optionName);
                     Component badge = child(menu, optionName + ".badge");
                     if (badge.getWidth() == 0) {

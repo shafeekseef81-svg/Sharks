@@ -27,6 +27,7 @@ import View.components.UiKit;
 public class ChangePasswordDialog extends CustomPanel {
 
     private static final int WIDTH = 440;
+    private String problem = "";
 
     private final StyledTextField.Password current = field("Current password", "password.current");
     private final StyledTextField.Password replacement = field("New password", "password.new");
@@ -61,7 +62,9 @@ public class ChangePasswordDialog extends CustomPanel {
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         row(body, "Current password", 'C', current);
         row(body, "New password", 'N', replacement);
-        row(body, "New password again", 'A', repeat);
+        JLabel again = row(body, "New password again", 'A', repeat);
+        // Swing underlines the first 'a' (in "password"); put the underline under "again".
+        again.setDisplayedMnemonicIndex("New password again".indexOf("again"));
         message.setName("password.message");
         message.setVisible(false);
         body.add(left(message));
@@ -99,7 +102,9 @@ public class ChangePasswordDialog extends CustomPanel {
 
     /** Shows a problem under the fields; the fields were emptied, so the administrator types them again. */
     public void showProblem(String text) {
-        message.setText(text);
+        problem = text;
+        // Wrapped to the card's inner width, so a long problem is shown whole (NFR-11).
+        UiKit.setWrapped(message, text, WIDTH - 2 * 26 - 16);
         message.setVisible(true);
         current.setError(true);
         replacement.setError(true);
@@ -111,7 +116,7 @@ public class ChangePasswordDialog extends CustomPanel {
 
     /** @return the problem shown, or an empty string */
     public String problemText() {
-        return message.isVisible() ? message.getText() : "";
+        return message.isVisible() ? problem : "";
     }
 
     public CustomButton saveButton() {
@@ -144,7 +149,7 @@ public class ChangePasswordDialog extends CustomPanel {
         return f;
     }
 
-    private static void row(JPanel body, String text, char mnemonic, JComponent field) {
+    private static JLabel row(JPanel body, String text, char mnemonic, JComponent field) {
         JLabel label = UiKit.label(text, Theme.font(Font.BOLD, 14f), Theme.TEXT);
         label.setLabelFor(field);
         label.setDisplayedMnemonic(mnemonic);
@@ -153,6 +158,7 @@ public class ChangePasswordDialog extends CustomPanel {
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         body.add(left(field));
         body.add(UiKit.vgap(10));
+        return label;
     }
 
     private static JComponent left(JComponent c) {

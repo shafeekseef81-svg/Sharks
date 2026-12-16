@@ -111,13 +111,13 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 
 # Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
 
-**Owner:** Rakan Ziyan. Every status below is factual **as of 14/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Rakan Ziyan. Every status below is factual **as of 16/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); Mohamed approved `37f051d` 13/12. The approval was dismissed when `iteration-3` moved; `iteration-3` merged in 14/12 (`810707d`), re-approval pending | no |
+| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); approved by Mohamed on `37f051d` (13/12) and again on `810707d` (14/12) after `iteration-3` was merged in; CI green on 3 systems | **yes**, 14/12 (`c19751c`) |
 | Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
-| Game History screen (Shafeek, T3-05) | yes, PR #165, stacked on #158 | Mohamed approved 13/12 | no (waits for #158) |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12, and again 15/12 after the retarget | **yes**, 15/12 (`076bde8`) |
 
 ## 3(a) How to run the system (Rakan's additions)
 
@@ -170,7 +170,7 @@ The header row is the staff template's, **character for character**, including i
 ## 3(d) What the user can do (Rakan's additions)
 
 - **Players:** every completed game is kept automatically. Nothing extra to do.
-- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165) reads this file through `HistoryStore`, newest first, with a level filter.
+- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165, merged 15/12) reads this file through `HistoryStore`, newest first, with a level filter.
 - **The file can be opened in Excel** or a text editor: it follows the course template exactly.
 
 ## 3(e) How we tested it (Rakan's additions)
@@ -192,7 +192,13 @@ The header row is the staff template's, **character for character**, including i
 - **Not yet done:**
   - a manual playthrough with `run.bat` that checks the row in `data/Game.csv`;
   - the final ZIP, which is built **once**, from the merged `iteration-3`, at release (N3-06);
-  - the JAR on a second computer (T3-09, Shafeek). Part 1, the check script and a trial on computer 1, is in PR #175 (in review).
+  - the two-computer check on the release candidate (T3-09, 18/12), with the published SHA-256.
+- **Trial on computer 2 (15/12, not the release candidate):** Rakan's computer, Windows 11, en-US, ANSI code page **1252**, Java 25.0.1. A trial ZIP of `iteration-3` `c19751c` (248 files, **809/810** in the staged copy, 1 opt-in skip), checked with Shafeek's `tools/t3_09_check_windows.ps1` (#175, merged 15/12) and `-OtherLetters`; exit code 0:
+  - `run.bat` from a plain folder, from `משחק שרקים` and from `Тест_Ωμέγα`: **PASS**, the game window in 1.46–1.68 s, still running 3 s later;
+  - a double-click from a plain folder: **PASS**, 1.82 s;
+  - a double-click from `משחק שרקים` or `Тест_Ωμέγα`: "FAIL, as expected": Java's launcher can't open a JAR whose path has letters code page 1252 doesn't have. This is the known limitation from Iteration 2: on such a computer, start the game with `run.bat`.
+
+  The full table is on issue #146.
 
   These will be added here with their actual results.
 

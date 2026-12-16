@@ -12,7 +12,7 @@ import java.util.Objects;
  * hash are stored (FR-65). An empty table starts with {@link AdminAccount#PREDEFINED} (FR-52); a changed
  * password is saved at once and is still in force after a restart (FR-55).
  */
-public final class H2AdminAccountStore {
+public final class H2AdminAccountStore implements AdminAccountStore {
 
     private final SharksDatabase db;
 
@@ -24,6 +24,7 @@ public final class H2AdminAccountStore {
      * @return the stored account; the predefined one on the first start
      * @throws DataStoreException if the data file cannot be read
      */
+    @Override
     public AdminAccount load() {
         try (Connection c = db.connect()) {
             try (Statement s = c.createStatement();
@@ -44,6 +45,7 @@ public final class H2AdminAccountStore {
      *
      * @throws DataStoreException if the data file cannot be written
      */
+    @Override
     public void save(AdminAccount account) {
         Objects.requireNonNull(account, "account");
         try (Connection c = db.connect()) {

@@ -70,9 +70,9 @@ public class MainMenuView extends GradientBackground implements ScreenView {
         newGame.setFont(Theme.font(Font.BOLD, 18f));
         history = menuButton("Game History", Icons.Type.HISTORY, CustomButton.Variant.LIGHT, "menu.history");
         questions = menuButton("Question Management", Icons.Type.LOCK, CustomButton.Variant.LIGHT, "menu.questions");
-        // Both options are offered in full (FR-01) but their screens arrive in Iteration 3 (FR-02 partial).
-        // The old tip promised a login that does not exist in this iteration.
-        history.setToolTipText("The game history is part of Iteration 3 of the project.");
+        // Both options are offered in full (FR-01). Game History has its screen (T3-05); Question Management
+        // arrives later in Iteration 3 (FR-02 partial). The old tip promised a login that did not exist yet.
+        history.setToolTipText("Completed games, newest first, with a level filter.");
         questions.setToolTipText("Question management with administrator login is part of Iteration 3.");
         exit = menuButton("Exit", Icons.Type.EXIT, CustomButton.Variant.GHOST, "menu.exit");
 
@@ -134,7 +134,7 @@ public class MainMenuView extends GradientBackground implements ScreenView {
             b.setAlignmentX(Component.LEFT_ALIGNMENT);
             b.setMaximumSize(new Dimension(390, b == newGame ? 60 : 54));
             b.setPreferredSize(new Dimension(390, b == newGame ? 60 : 54));
-            boolean laterIteration = b == history || b == questions;
+            boolean laterIteration = b == questions;
             JComponent option = laterIteration ? new Option(b, b.getName() + ".badge") : b;
             option.setAlignmentX(Component.LEFT_ALIGNMENT);
             col.add(option);

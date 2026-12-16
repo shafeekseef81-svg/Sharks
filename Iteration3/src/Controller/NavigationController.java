@@ -33,6 +33,7 @@ import Model.Player;
 import Model.PlayerColor;
 import View.ConfirmDialog;
 import View.GameBoardView;
+import View.GameHistoryView;
 import View.GameResultsView;
 import View.GameSetupView;
 import View.MainMenuView;
@@ -42,7 +43,8 @@ import View.ScreenView;
  * Owns the window and moves between screens (FR-01..FR-03), and shows modal dialogs.
  *
  * <p>Owner: Rakan Ziyan (Task 02). In Iteration 1, Game History and Question Management are shown in the
- * main menu (FR-01) but open only a notice. Their screens are delivered in Iteration 3 (FR-02 partial).
+ * main menu (FR-01) but open only a notice. Their screens are delivered in Iteration 3 (FR-02 partial): Game
+ * History opens its screen (T3-05, Shafeek); Question Management still opens the notice.
  */
 public final class NavigationController {
 
@@ -50,6 +52,7 @@ public final class NavigationController {
     public static final String SETUP = "setup";
     public static final String GAME = "game";
     public static final String RESULTS = "results";
+    public static final String HISTORY = "history";
 
     private final JFrame frame = new JFrame("Educational Ludo - Team Sharks");
     private final CardLayout cardLayout = new CardLayout();
@@ -58,6 +61,7 @@ public final class NavigationController {
     private final MainMenuView menuView;
     private final GameSetupView setupView;
     private final GameResultsView resultsView;
+    private final GameHistoryView historyView;
     private final GameController game;
     private GameBoardView gameView;
     private GameSettings lastSettings;
@@ -84,10 +88,15 @@ public final class NavigationController {
         });
         resultsView = new GameResultsView();
         resultsView.setActions(this::playAgain, this::showMainMenu);
+        historyView = new GameHistoryView();
+        historyView.setBackAction(this::showMainMenu);
+        // The screen reads the store that completed games are saved to, every time it opens (FR-49).
+        historyView.setSource(() -> game.history().load());
 
         register(MENU, menuView);
         register(SETUP, setupView);
         register(RESULTS, resultsView);
+        register(HISTORY, historyView);
 
         frame.setContentPane(cards);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -143,9 +152,9 @@ public final class NavigationController {
         show(SETUP);
     }
 
-    /** Game History (FR-49) is delivered in Iteration 3; until then the menu option shows a notice. */
+    /** Game History (FR-49, FR-50): the completed games, newest first, with a level filter (T3-05). */
     public void showHistory() {
-        info("Game History", "The game history is part of Iteration 3 of the project.", Icons.Type.INFO);
+        show(HISTORY);
     }
 
     /** Question Management (FR-02, FR-51) is delivered in Iteration 3; until then it shows a notice. */
@@ -276,6 +285,10 @@ public final class NavigationController {
 
     public GameResultsView resultsView() {
         return resultsView;
+    }
+
+    public GameHistoryView historyView() {
+        return historyView;
     }
 
     // ------------------------------------------------------------------ helpers

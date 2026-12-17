@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The course questions the game asks: 39 multiple-choice questions, 13 of each level (SRS FR-34).
- * Task T2-08 (Q-001..Q-036) and T3-08 (Q-037..Q-039), owner: Mohamed Zereny.
+ * The course questions the game asks: 42 multiple-choice questions, 14 of each level (SRS FR-34).
+ * Task T2-08 (Q-001..Q-036) and T3-08 (Q-037..Q-039 by Mohamed Zereny, Q-040..Q-042 by Shafeek Saif);
+ * owner of the class: Mohamed Zereny.
  *
  * <p>These are the questions the team wrote and submitted with the Assignment 3 prototype, in its
  * {@code data} package, carried over unchanged through the reuse gate (SDP 6.1): same texts, same answers,
@@ -13,9 +14,9 @@ import java.util.List;
  * that also held demo players and a demo history, which this iteration does not use and does not copy, so
  * only the questions themselves came across.
  *
- * <p>The SRS asks for at least 30 questions over the three levels (section 2.5, dependency 2); there are
- * 39 here. In Iteration 3 this list is the <b>seed</b> of the question database (T3-01): an empty database
- * starts with it, and from then on the administrator adds, edits and deletes questions there (FR-56..FR-61).
+ * <p>The SRS asks for at least 30 questions over the three levels (section 2.5, dependency 2), and
+ * Assignment 6 at least 40; there are 42 here. In Iteration 3 this list is the <b>seed</b> of the question
+ * database (T3-01): an empty database starts with it, and from then on the administrator adds, edits and deletes questions there (FR-56..FR-61).
  * A database that already has questions is never re-seeded, so questions added here later reach only new
  * databases; an existing one keeps the administrator's edits and deletions.
  */
@@ -200,6 +201,26 @@ public final class CourseQuestions {
                 "During a formal software inspection, which participant is responsible for leading the "
                         + "inspection meeting and is trained in the inspection process?", 3,
                 "Author", "Reader", "Recorder", "Moderator"));
+
+        // T3-08 (Iteration 3): one question per level by Shafeek Saif (#145), each on a course slide (slide = page
+        // of the PDF on Moodle): Q-040 Lecture03-Reviews.pdf slides 61 and 68 (Program Inspections; Conducting the
+        // Review); Q-041 "Lecture02-Software Components in the Project Life Cycle.pdf" slides 51 and 48 (Ethnography;
+        // Interviews in Practice); Q-042 Lecture01-Introduction.pdf slide 24 (the V of "Dynamic Testing"). Drafted
+        // with AI assistance (Claude) for him. The correct answer is never the longest one. Every level now has 14.
+        list.add(new Question("Q-040", Difficulty.EASY,
+                "What is the main purpose of a software inspection?", 1,
+                "To measure how fast the program runs", "To find defects early, before testing",
+                "To grade the work of the programmer", "To fix every defect during the meeting"));
+        list.add(new Question("Q-041", Difficulty.MEDIUM,
+                "A team wants to learn how hospital clerks really do their daily work, including steps the clerks "
+                        + "find hard to explain in words. Which elicitation technique fits best?", 3,
+                "A closed interview with a fixed list of questions", "An open interview in the manager's office",
+                "Reading the hospital's written process rules", "Ethnography: observing the clerks at work"));
+        list.add(new Question("Q-042", Difficulty.HARD,
+                "In the V-model shown in the course, which pair of phases is connected by validation "
+                        + "(not verification)?", 2,
+                "Detailed design and unit testing", "Preliminary design and integration testing",
+                "Software requirements and system testing", "Coding and unit testing"));
         return list;
     }
 }

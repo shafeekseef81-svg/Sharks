@@ -88,7 +88,9 @@ public class BoardComponent extends JComponent {
         setOpaque(false);
         setPreferredSize(new Dimension(640, 640));
         pulse = new Timer(30, e -> {
-            pulsePhase += 0.12;
+            if (!Animations.reducedMotion) {
+                pulsePhase += 0.12;                           // B9: the legal-move glow stays still
+            }
             long now = System.currentTimeMillis();
             ripples.removeIf(r -> now - r.start() > RIPPLE_MILLIS);
             if (!interactive && ripples.isEmpty()) {
@@ -308,6 +310,7 @@ public class BoardComponent extends JComponent {
             if (i > landed[0]) {
                 landed[0] = i;
                 ripple(cellCenter(cells.get(i)), 0.45, dust);   // a light touch on every square passed
+                Sfx.play(Sfx.Sound.STEP);
             }
             // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
             double e = f * f * (3 - 2 * f);
@@ -322,6 +325,7 @@ public class BoardComponent extends JComponent {
             lifts.remove(piece);
             squash.remove(piece);
             ripple(cellCenter(cells.get(steps)), 1.0, dust);     // the final landing
+            Sfx.play(Sfx.Sound.LAND);
             repaint();
             done.run();
         });
@@ -337,6 +341,11 @@ public class BoardComponent extends JComponent {
         double dist = from.distance(to);
         int duration = jumpMillis(dist);
         double height = Math.min(2.2, 0.6 + dist * 0.12);
+        // The Model has already moved the piece: one sent home from the track was captured (FR-29).
+        boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
+        if (knockedHome) {
+            Sfx.play(Sfx.Sound.CAPTURE);
+        }
         Color dust = Theme.player(piece.color());
         ripple(from, 0.7, dust);                                  // take-off, e.g. a captured piece knocked away
         Animations.animate(duration, t -> {
@@ -350,6 +359,7 @@ public class BoardComponent extends JComponent {
             lifts.remove(piece);
             squash.remove(piece);
             ripple(to, 1.0, dust);
+            Sfx.play(piece.finished() ? Sfx.Sound.FINISH : Sfx.Sound.LAND);
             repaint();
             done.run();
         });
@@ -363,8 +373,8 @@ public class BoardComponent extends JComponent {
     }
 
     private void ripple(Point2D.Double at, double strength, Color color) {
-        if (Animations.instant || at == null) {
-            return;
+        if (Animations.instant || Animations.reducedMotion || at == null) {
+            return;                                           // B9: no dust rings in reduced motion
         }
         ripples.add(new Ripple(at.x, at.y, System.currentTimeMillis(), strength, color));
         updatePulse();
@@ -909,6 +919,8 @@ public class BoardComponent extends JComponent {
         g.setStroke(new BasicStroke((float) Math.max(0.8, r * 0.06)));
         g.draw(new java.awt.geom.Arc2D.Double(cx - r * 0.47, y - r * 1.08, r * 0.94, r * 0.94, 280, 70,
                 java.awt.geom.Arc2D.OPEN));
+        // B9: each colour also has its own shape, so players who confuse colours can still tell pieces apart.
+        Theme.paintMark(g, color, cx, y - r * 0.61, r * 0.6);
     }
 
     private void drawBanner(Graphics2D g) {

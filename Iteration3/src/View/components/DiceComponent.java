@@ -79,6 +79,9 @@ public class DiceComponent extends JComponent {
     /** Short tumbling animation that ends on {@code finalValue} (NFR-03: under one second). */
     public void roll(int finalValue, Runnable onDone) {
         dimmed = false;
+        if (type == DieType.REGULAR) {
+            Sfx.play(Sfx.Sound.ROLL);   // once per roll: the special die rolls together with this one
+        }
         int faces = Math.max(1, type.faces());
         int[] lastFace = {0};
         Animations.animate(ROLL_MILLIS, t -> {

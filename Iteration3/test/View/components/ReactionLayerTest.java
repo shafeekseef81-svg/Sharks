@@ -132,4 +132,22 @@ class ReactionLayerTest {
     void clicksPassThroughToTheBoard() throws Exception {
         SwingUtilities.invokeAndWait(() -> assertFalse(layer.contains(300, 300)));
     }
+
+    @Test
+    @DisplayName("B9 + B11 (R9): with reduced motion the emoji fades in place over the castle and does not rise")
+    void reducedMotionKeepsTheEmojiInPlace() {
+        boolean before = Animations.reducedMotion;
+        try {
+            double cell = 40;
+            Animations.reducedMotion = false;
+            assertEquals(0, layer.rise(0, cell), 1e-9, "full motion starts at the castle");
+            org.junit.jupiter.api.Assertions.assertTrue(layer.rise(0.5, cell) > 0, "and rises with full motion");
+            Animations.reducedMotion = true;
+            for (double age : new double[] {0, 0.25, 0.5, 0.75, 0.99}) {
+                assertEquals(0, layer.rise(age, cell), 1e-9, "no rise with reduced motion at age " + age);
+            }
+        } finally {
+            Animations.reducedMotion = before;
+        }
+    }
 }

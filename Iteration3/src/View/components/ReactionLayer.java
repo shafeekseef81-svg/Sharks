@@ -125,6 +125,14 @@ public final class ReactionLayer extends JComponent {
         super.removeNotify();
     }
 
+    /**
+     * How far a reaction of this age (0 to 1 of its life) has risen, in pixels, for a cell of this size. With
+     * reduced motion (B9) it does not rise: it appears over the castle and fades in place (R9).
+     */
+    double rise(double age, double cell) {
+        return Animations.reducedMotion ? 0 : RISE_CELLS * cell * Animations.easeOut(age);
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         if (game == null || floating() == 0) {
@@ -136,7 +144,7 @@ public final class ReactionLayer extends JComponent {
         for (Floating f : floating) {
             double age = (now - f.start()) / (double) LIFE_MILLIS;
             Point2D.Double at = anchor(f.color());
-            double rise = RISE_CELLS * cell * Animations.easeOut(age);
+            double rise = rise(age, cell);
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setComposite(AlphaComposite.SrcOver.derive((float) Math.max(0, Math.min(1, 1 - age * age))));
             EmojiIcons.paint(g2, f.emoji(), at.x - size / 2, at.y - size / 2 - rise, size);

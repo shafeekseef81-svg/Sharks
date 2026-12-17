@@ -78,13 +78,18 @@ public final class GameController {
      * @return the board screen of the new game
      */
     public GameBoardView newGame(GameSettings settings, Random random) {
+        return newGame(settings, random, Model.QuestionBank.ofCourseQuestions());
+    }
+
+    /** Starts a game that asks the questions of {@code bank} (the database's, T3-01). */
+    public GameBoardView newGame(GameSettings settings, Random random, Model.QuestionBank bank) {
         stop();
         generation++;
         busy = false;
         passMessage = null;
         skipNews = "";
         saved = false;
-        model = new GameModel(settings, random);
+        model = new GameModel(settings, random, bank);
         view = new GameBoardView();
         view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
         view.board().setPieceListener(this::pieceSelected);

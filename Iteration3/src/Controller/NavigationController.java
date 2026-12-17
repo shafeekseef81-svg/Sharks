@@ -26,7 +26,20 @@ import javax.swing.WindowConstants;
 import View.components.Icons;
 import View.components.ModalOverlay;
 import View.components.Theme;
+import Model.AdminAccount;
+import Model.AdminAccountStore;
+import Model.AdminAuthenticator;
+import Model.CourseQuestions;
+import Model.DataStoreException;
 import Model.Difficulty;
+import Model.H2AdminAccountStore;
+import Model.H2QuestionRepository;
+import Model.PasswordHasher;
+import Model.QuestionBank;
+import Model.QuestionRepository;
+import Model.SharksDatabase;
+import View.AdminLoginView;
+import View.QuestionManagementView;
 import Model.GameSettings;
 import Model.GameModel;
 import Model.Player;
@@ -42,9 +55,8 @@ import View.ScreenView;
 /**
  * Owns the window and moves between screens (FR-01..FR-03), and shows modal dialogs.
  *
- * <p>Owner: Rakan Ziyan (Task 02). In Iteration 1, Game History and Question Management are shown in the
- * main menu (FR-01) but open only a notice. Their screens are delivered in Iteration 3 (FR-02 partial): Game
- * History opens its screen (T3-05, Shafeek); Question Management still opens the notice.
+ * <p>Owner: Rakan Ziyan (Task 02). In Iteration 3 every menu option opens its screen (FR-01, FR-02): Game
+ * History (T3-05, Shafeek), and Question Management through the administrator login (T3-03, T3-04, Mohamed).
  */
 public final class NavigationController {
 
@@ -53,6 +65,8 @@ public final class NavigationController {
     public static final String GAME = "game";
     public static final String RESULTS = "results";
     public static final String HISTORY = "history";
+    public static final String ADMIN_LOGIN = "adminLogin";
+    public static final String QUESTIONS = "questions";
 
     private final JFrame frame = new JFrame("Educational Ludo - Team Sharks");
     private final CardLayout cardLayout = new CardLayout();
@@ -63,6 +77,15 @@ public final class NavigationController {
     private final GameResultsView resultsView;
     private final GameHistoryView historyView;
     private final GameController game;
+    private final QuestionRepository questionStore;
+    private final AdminAccountStore accountStore;
+    /** The one database both stores use, or null when the stores were given (tests); see {@link #reportRecovery}. */
+    private final SharksDatabase database;
+    private boolean recoveryReported;
+    private AdminLoginView loginView;
+    private AdminLoginController login;
+    private QuestionManagementView questionsView;
+    private QuestionManagementController questions;
     private GameBoardView gameView;
     private GameSettings lastSettings;
     private String current;
@@ -71,8 +94,34 @@ public final class NavigationController {
         System.exit(0);
     };
 
-    /** Builds the window and all Iteration 1 screens. */
+    /** Builds the window and all screens, with the encrypted database next to the program (T3-01, NFR-22). */
     public NavigationController() {
+        this(SharksDatabase.nextToTheProgram());
+    }
+
+    /** Both stores share one {@link SharksDatabase}, so the file is opened, checked and recovered once. */
+    private NavigationController(SharksDatabase db) {
+        this(new H2QuestionRepository(db, CourseQuestions.all()), new H2AdminAccountStore(db), db);
+    }
+
+    /**
+     * Builds the window with the given stores (tests use ones in a temporary folder or in memory).
+     *
+     * @param questionStore the question bank (FR-56..FR-62); read again at the start of every game (FR-61)
+     * @param accountStore  the administrator account (FR-55, FR-65)
+     */
+    public NavigationController(QuestionRepository questionStore, AdminAccountStore accountStore) {
+        this(questionStore, accountStore, null);
+    }
+
+    /**
+     * @param database the database behind both stores, so a damaged file that was moved aside is reported
+     *                 (NFR-11); null if there is none to report
+     */
+    NavigationController(QuestionRepository questionStore, AdminAccountStore accountStore, SharksDatabase database) {
+        this.questionStore = questionStore;
+        this.accountStore = accountStore;
+        this.database = database;
         this.game = new GameController(this);
 
         menuView = new MainMenuView(previewGame());
@@ -157,10 +206,76 @@ public final class NavigationController {
         show(HISTORY);
     }
 
-    /** Question Management (FR-02, FR-51) is delivered in Iteration 3; until then it shows a notice. */
+    /**
+     * Question Management (FR-02, FR-51): always through the administrator login (FR-54), even if the last
+     * session was not logged out. The screens are made on first use, so the database is not opened before it
+     * is needed.
+     */
     public void openQuestionManagement() {
-        info("Question Management", "Question management with administrator login is part of Iteration 3.",
-                Icons.Type.INFO);
+        if (login == null) {
+            // A monotonic clock, as in AdminAuthenticator.forPredefinedAccount: a clock change cannot end a lock.
+            AdminAuthenticator auth = new AdminAuthenticator(loadAccount(), new PasswordHasher(),
+                    () -> System.nanoTime() / 1_000_000);
+            loginView = new AdminLoginView();
+            questionsView = new QuestionManagementView();
+            login = new AdminLoginController(loginView, auth, this::showQuestions, this::showMainMenu);
+            questions = new QuestionManagementController(questionsView, questionStore, auth, accountStore,
+                    this::showMainMenu);
+            register(ADMIN_LOGIN, loginView);
+            register(QUESTIONS, questionsView);
+        }
+        show(ADMIN_LOGIN);
+        login.show();
+        reportRecovery();
+    }
+
+    /**
+     * NFR-11: if the database file was damaged, it was moved aside and a new one was made with the course
+     * questions. Say so once, so the administrator knows that earlier changes to the questions are not there.
+     */
+    private void reportRecovery() {
+        if (database == null || recoveryReported) {
+            return;
+        }
+        database.recoveredFrom().ifPresent(aside -> {
+            recoveryReported = true;
+            info("Questions", "The question database was damaged, so a new one was made with the built-in "
+                    + "questions. The damaged file was kept as " + aside.getFileName() + " in the data folder.",
+                    Icons.Type.WARNING);
+        });
+    }
+
+    private void showQuestions() {
+        show(QUESTIONS);
+        questions.show();
+    }
+
+    /** NFR-11: if the stored account cannot be read, the predefined one is used and the game still starts. */
+    private AdminAccount loadAccount() {
+        try {
+            return accountStore.load();
+        } catch (DataStoreException e) {
+            return AdminAccount.PREDEFINED;
+        }
+    }
+
+    /**
+     * The questions of the next game (FR-61): the database's. If it cannot be read, or a level has no
+     * question, the built-in course questions are used instead and {@code fallback[0]} is set (NFR-11).
+     */
+    QuestionBank questionBankForNextGame(boolean[] fallback) {
+        try {
+            QuestionBank bank = questionStore.loadBank();
+            for (Difficulty level : Difficulty.values()) {
+                if (bank.byLevel(level).isEmpty()) {
+                    throw new IllegalArgumentException("no " + level.label() + " question");
+                }
+            }
+            return bank;
+        } catch (DataStoreException | IllegalArgumentException e) {
+            fallback[0] = true;
+            return QuestionBank.ofCourseQuestions();
+        }
     }
 
     /** Starts a game with validated settings (names, colours and level are fixed from now on, FR-09). */
@@ -176,13 +291,20 @@ public final class NavigationController {
      */
     public void startGame(GameSettings settings, Random random) {
         lastSettings = settings;
-        GameBoardView view = game.newGame(settings, random);
+        boolean[] fallback = {false};
+        GameBoardView view = game.newGame(settings, random, questionBankForNextGame(fallback));
         if (gameView != null) {
             cards.remove(gameView);
         }
         gameView = view;
         register(GAME, view);
         show(GAME);
+        if (fallback[0]) {
+            info("Questions", "The saved questions could not be read, so this game uses the built-in questions.",
+                    Icons.Type.WARNING);
+        } else {
+            reportRecovery();
+        }
     }
 
     private void playAgain() {

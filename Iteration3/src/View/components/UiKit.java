@@ -41,10 +41,7 @@ public final class UiKit {
 
     public static void setWrapped(JLabel label, String text, int width) {
         long css = Math.round(width * cssPixelScale());
-        // The left-to-right mark is needed only when the text has right-to-left letters (a Hebrew name):
-        // Swing's HTML renderer draws it as a thin vertical bar, so text without them goes without it.
-        String body = text != null && java.text.Bidi.requiresBidi(text.toCharArray(), 0, text.length()) ? ltr(text) : text;
-        label.setText("<html><div style='width:" + css + "px'>" + escape(body) + "</div></html>");
+        label.setText("<html><div style='width:" + css + "px'>" + escape(ltr(text)) + "</div></html>");
     }
 
     /**
@@ -52,7 +49,12 @@ public final class UiKit {
      * left-to-right mark the text direction follows the first letter, which moves words and punctuation around.
      */
     public static String ltr(String text) {
-        return text == null || text.startsWith("‎") ? text : "‎" + text;
+        // Only text with right-to-left letters (a Hebrew name) needs the mark: Swing and Java2D draw it as a
+        // thin vertical bar, so English-only text goes without it (#115, review of #151).
+        if (text == null || text.startsWith("‎") || !java.text.Bidi.requiresBidi(text.toCharArray(), 0, text.length())) {
+            return text;
+        }
+        return "‎" + text;
     }
 
     private static double cssPixelScale = -1;

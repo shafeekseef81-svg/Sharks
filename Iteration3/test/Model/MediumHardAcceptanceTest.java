@@ -390,11 +390,18 @@ class MediumHardAcceptanceTest {
         // The EXTRA_ROLL surprise rolls the UltraBoost die even on Medium (Q27), so a Medium game really can
         // produce a movement of more than 12. That is the specified behaviour, not a defect, and it is
         // recorded here rather than asserted away: the bound that holds is the UltraBoost one.
-        assertTrue(p.surpriseRolls > 0,
-                "the EXTRA_ROLL surprise was drawn in this Medium game, so surprise rolls were taken");
-        assertTrue(p.longestSurpriseMovement <= 30,
+        // Whether one seeded game draws EXTRA_ROLL depends on every random draw before it, including the
+        // question draws, so it changes when the question bank grows (T3-08). The first of 20 seeded games
+        // that draws it is checked, instead of one fixed seed.
+        Played withSurprise = p;
+        for (long seed = 2027; withSurprise.surpriseRolls == 0 && seed < 2046; seed++) {
+            withSurprise = playToEnd(Difficulty.MEDIUM, 4, seed);
+        }
+        assertTrue(withSurprise.surpriseRolls > 0,
+                "one of 20 seeded Medium games draws the EXTRA_ROLL surprise, so surprise rolls are taken");
+        assertTrue(withSurprise.longestSurpriseMovement <= 30,
                 "a Medium surprise roll is bounded by Regular 6 x (UltraBoost 6 - 1) = 30, saw "
-                        + p.longestSurpriseMovement);
+                        + withSurprise.longestSurpriseMovement);
     }
 
     @Test

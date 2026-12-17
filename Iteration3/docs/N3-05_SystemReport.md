@@ -2,7 +2,7 @@
 
 This continues the Iteration 1 and 2 report (`Iteration3/docs/N2-04_SystemReport.md`). It follows the same structure, 3(a) to 3(e), and covers only what Iteration 3 adds.
 
-Each owner writes their own section. This version holds Mohamed's sections: the question database, the administrator login and question management. **Every status below is factual as of 14/12/2026, from GitHub:**
+Each owner writes their own section. This version holds Mohamed's sections: the question database, the administrator login and question management. **Every status below is factual as of 15/12/2026, from GitHub:**
 - **Implemented:** the code and tests exist on the PR branch named.
 - **In review:** the PR waits for its required approval.
 - **Merged:** the code is in `iteration-3`.
@@ -10,22 +10,26 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | changes requested by Rakan 13/12 (an edit could empty a level), fixed in `bf793c6`; **approved by Rakan 13/12**; merges after #154, which it contains | no |
-| Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | Rakan reviewed; the predefined password was checked privately (`584accb`); Rakan's approval still waiting on 14/12 | no |
-| Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | changes requested by Shafeek and Rakan 12/12, fixed in `ed39178`; **approved by both 13/12**; merges after #160 | no |
+| Administrator login with PBKDF2 and lockout (Mohamed, T3-03) | yes, PR #154 | approved by Rakan on `584accb`; the predefined password was checked privately | **yes**, 14/12 |
+| Encrypted H2 question database, seed, fallback (Mohamed, T3-01) | yes, PR #160 | changes requested by Rakan 13/12 (an edit could empty a level), fixed in `bf793c6`. After #154, GitHub reported a conflict caused by the history (several merge bases): `iteration-3` merged in on 14/12 (`728e835`), **approved again by Rakan**; CI green on 3 systems after GitHub's runner queue had cancelled its macOS check twice before it started | **yes**, 15/12 |
+| Question management and Change Password (Mohamed, T3-04) | yes, PR #157 | approved by Shafeek and Rakan 13/12 on `ed39178`. On 15/12 #160 and `iteration-3` were merged in (`f1f4961`, then `64bbb3e`, no conflicts), and Shafeek approved again on `64bbb3e`; CI green on 3 systems | **yes**, 15/12 |
 | `data/` next to the program (Mohamed, I3-11) | yes, PR #156 | Rakan approved | **yes**, 11/12 |
-| Wiring into the running game: menu → login → questions; games use the database (D-E) | yes, PR #169 (draft) | D-E approved in principle by Rakan 13/12; he reviewed `6efd7c2` the same day (his three conditions are met) and approves after the rebase onto `iteration-3`, once #157 and #165 have merged | no |
+| Wiring into the running game: menu → login → questions; games use the database (D-E) | yes, PR #169 (draft) | Rakan's three conditions are met; it keeps `saved = false` for a second game in the same window (test added 14/12). Updated 15/12 (`1ee5918`, merges `iteration-3` after #157): 118 targeted tests pass locally; CI green on Linux and Windows, macOS re-run after GitHub's queue cancelled it before it started. Marked ready after #166 and #167 merge | no |
 | Fat JAR with H2 (Rakan, T3-07) | yes, PR #159 | Mohamed approved | **yes**, 13/12 |
-| Game history CSV (Rakan, T3-02) | yes, PR #158 | fixes pushed; **approved by Mohamed 13/12** on `37f051d`, but GitHub dismissed the approval automatically; on 14/12 the branch update that lets it be recorded is still to come | no |
-| Game History screen (Shafeek, T3-05) | yes, PR #165 | **approved by Mohamed 13/12**, after it was updated onto #158; stacked on #158, so it is retargeted and approved again after #158 merges | no |
-| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | #157 and #167 approved; #166: changes requested 13/12 (exact course references; Q-042's source to be clarified against Lecture 01), no new push by 14/12. `iteration-3` has 36 questions; 40 is reached only when #157 and #166 merge | no |
+| Game history CSV (Rakan, T3-02) | yes, PR #158 | approved by Mohamed on `810707d` | **yes**, 14/12 |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | retargeted after #158, approved again by Mohamed on `662e07d` | **yes**, 15/12 |
+| 45 course questions, 15 per level (all, T3-08) | yes, PRs #157, #166, #167 | #166 approved on `d0a6329` (course references checked against the lecture slides); #167 approved again on `598101a` after Rakan resolved its conflict with #166. In the local integration: 45 questions, 15 per level, no duplicate text, and the workbook's T3-08 sheet matches the code (0 differences). #157 merged 15/12; #166 retargeted to `iteration-3` 15/12 and needs an update of its branch so that CI runs. `iteration-3` still has 36 questions until #166 and #167 merge | #157 **yes**, 15/12; #166 and #167 no |
 | UI port, CI on 3 systems, deterministic animation test (Mohamed) | yes, PRs #151, #152, #153 | Shafeek approved | **yes**, 13/12 |
 | Cards taller than the window scroll (Mohamed, T3-06) | yes, PR #155 | Shafeek approved | **yes**, 13/12 |
-| JAR on two computers, part 1: start-up checks as a script (Shafeek, T3-09) | yes, PR #175 | changes requested by Mohamed 14/12 (a start that fails right after its window opens must not pass; the script must close only what it started; stop on a SHA-256 mismatch; a failure exit code) | no |
-| System report sections of Rakan and Shafeek (N3-05) | yes, PRs #168 and #174 (#174 stacked on #168) | both approved by Mohamed (13/12 and 14/12); #168 has no CI run yet, and #174 is approved again after its retarget | no |
-| Bonus "Tabletop Reef": 3D dice, piece motion, sound, accessibility, victory sequence (Mohamed, B6-B10) | yes, PRs #171, #172, #173, #176, #177 | #172 approved by Shafeek; **#171 and #173 re-approved by Shafeek 14/12**; #176 and #177: changes requested by Shafeek 14/12 (a control and the victory animation are cut off at an edge) | #172 **yes**, 13/12; the others no |
+| Setup screen fits the smallest window (Mohamed, Task 03 layout) | yes, PR #179 | opened 14/12; CI failed on Linux and macOS (wider fonts than Segoe UI), fixed 15/12 (`9fdf3dc`) with sizes measured from the font and a test that also runs with Verdana; CI green on 3 systems; approved by Shafeek on `9fdf3dc` | **yes**, 15/12 |
+| JAR on two computers, part 1: start-up checks as a script (Shafeek, T3-09) | yes, PR #175 | changes requested by Mohamed 14/12; fixed in `79260ed`; approved by Rakan and Mohamed (Mohamed also ran its self-test: 0 of 37 expectations failed) | **yes**, 15/12 |
+| System report sections of Rakan and Shafeek (N3-05) | yes, PRs #168 and #174 | #168 approved by Mohamed on `5d8605c`; #174 retargeted 15/12, updated by Shafeek (`d2bdae6`), approved by Mohamed | **yes**, both 15/12 |
+| Report statuses and the tests report (Mohamed, N3-05) | yes, PR #170 | approved by Shafeek and Rakan | **yes**, 15/12 |
+| Bonus "Tabletop Reef": 3D dice, piece motion, sound, accessibility, victory sequence (Mohamed, B6-B10) | yes, PRs #171, #172, #173, #176, #177 | all approved by Shafeek; #176 and #177 after their fixes (`0bcb46b`, `35094c8`). They are merged only after the mandatory PRs | #172 **yes**, 13/12; the others no |
 
-**Which results are which.** Every test result in this section comes from a PR branch or from a local integration, between 08/12 and 13/12. **None comes from the release candidate:** the release ZIP is built after the feature freeze (17/12, T3-07), and its checks on two computers (T3-09) are added here with their actual results. Until then, the numbers below are historical evidence, not release results.
+**Which results are which.** Every test result in this section comes from a PR branch or from a local integration, between 08/12 and 15/12. **None comes from the release candidate:** the release ZIP is built after the feature freeze (17/12, T3-07), and its checks on two computers (T3-09) are added here with their actual results. Until then, the numbers below are historical evidence, not release results.
+
+**Locally integrated, 15/12 (a trial, not the release candidate):** `iteration-3` at `61ecacb` with every open mandatory PR (#160, #157, #166, #167, #169, #174, #179) and the Tabletop Reef bonus PRs (#171, #173, #176, #177), in one worktree (`local/integration-15-12`, `e0beab7`, not pushed): `test.sh` **924 tests: 923 passed, 0 failed, 1 skipped**. Four of them are local only: the last commit, `e0beab7`, adds `VictorySoundTest` (one test with 4 cases: full and reduced motion, results shown once and twice), which needs #173 and is in no PR yet. With only the PR heads, the same merge gives 920 tests (919 passed, 1 skipped), as Shafeek reproduced on 15/12. Its JAR was copied alone into a new folder and started twice with a separate data folder: the encrypted database was created next to it with 45 questions; a test question added through the code and the administrator password set for the trial were both still there after the restart, as was the one finished game in `Game.csv`.
 
 **Locally integrated, 13/12 (historical, not the release candidate):** every open Iteration 3 PR above, combined in one worktree (`79f3a9f`, not pushed): `test.sh` **887 passed, 1 skipped, 0 failed**. With the Tabletop Reef bonus PRs added (`local/studio-demo-reef`, not pushed): **907 passed, 1 skipped, 0 failed**. With every bonus as well (Learning Loop, fair answer cards, answer-key audit; `local/studio-demo-full`, not pushed, a demonstration only): **959 passed, 1 skipped, 0 failed**. That build also has two local-only changes that are in no PR: the answer statistics wired into the game, and six Learning Loop and audit tests limited to Q-001..Q-039, because Q-040..Q-045 have no explanation yet. The 39 Learning Loop explanations are AI-drafted and not yet reviewed by Mohamed. The skipped test is an opt-in check of the predefined password, which runs only when a team member provides it privately.
 
@@ -75,6 +79,12 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 - Change the administrator password.
 - New and changed questions are asked from the **next** game.
 
+The two figures are real-window captures (`java.awt.Robot`) of the locally integrated JAR of 14/12, a trial build, not the release candidate. That build had 42 questions; the trial added one test question, so the list says 43.
+
+![Figure M-1: the administrator login, opened from Question Management on the main menu (trial build, 14/12)](images/N3-05_AdminLogin.png)
+
+![Figure M-2: Question Management after login: the question list with the level filter, Add, Edit, Delete, Change Password and Log Out (trial build, 14/12)](images/N3-05_QuestionManagement.png)
+
 ## 3(e) How we tested it
 
 - **Design:** Mohamed's share of the White Box, Black Box and JUnit tests is in `Iteration3/docs/T3-03_TestDesign.md`: 3 WB, 2 BB, and 15 JUnit tests on `AdminAuthenticator`, each with its actual result.
@@ -91,9 +101,12 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 - **On screen:** the login screen, Question Management and the Change Password dialog were captured from the real window with `java.awt.Robot` and checked by eye (11/12).
 - **Real-window captures, 13/12:** 13 screens of the locally integrated JAR, taken with `java.awt.Robot` from a Hebrew-named folder and checked by eye.
 - **Start-up times and the SRS (checked 14/12 against SRS 3.3):** NFR-01 is "the main menu shall appear within 5 seconds of starting the program"; NFR-02 is "the game board shall appear within 2 seconds of starting a game". So:
-  - the time from starting the JAR to the game window belongs to **NFR-01**. T3-09's script (#175, under review) measured 0.81–1.67 s on computer 1 with a trial ZIP of 13/12, not the release candidate (Shafeek's figures);
+  - the time from starting the JAR to the game window belongs to **NFR-01**. T3-09's script (#175, merged 15/12) measured 0.81–1.67 s on computer 1 with a trial ZIP of 13/12. With trial ZIPs of `c19751c` (15/12): 1.18–1.29 s by double-click and 1.25–1.33 s with `run.bat` on computer 1 (Shafeek's), and 1.46–1.82 s on computer 2 (Rakan's, English Windows, code page 1252, Java 25; #146). These are Shafeek's figures from trial ZIPs, not the release candidate;
   - **NFR-02** is measured by the automated board-timing tests of Iteration 2 (T2-14), which still run in `test.sh`.
-- **Not yet done:** the release candidate, and the JAR on a second computer and on macOS (T3-09, Shafeek). Until then, NFR-10 and NFR-21 are reported as not verified for Iteration 3.
+- **Setup screen on other systems (15/12):** `GameSetupLayoutTest` checks the smallest window (1006×593) and the standard one with 2, 3 and 4 players, with the computer's own font and again with every wider font installed (Verdana, DejaVu Sans, Helvetica Neue). It found the Linux and macOS failures of #179 on Windows, with Verdana, before the fix.
+
+![Figure M-3: the setup screen at the smallest window, 1024x640, with 4 players: every number badge, name hint, counter and level card is whole (#179, 15/12)](images/N3-05_Setup_1024x640.png)
+- **Not yet done:** the release candidate, and the JAR on a second computer and on macOS (T3-09, Shafeek). A start-up trial on a second computer passed on 15/12 with a trial ZIP, which is not the release candidate. Until the release candidate is checked, NFR-10 and NFR-21 are reported as not verified for Iteration 3.
 
 ## Known limitations (Mohamed's features)
 - **The login lock** (3 failures → 30 s) is kept in memory: a restart of the program clears it. It uses a monotonic clock, so changing the computer's clock does not end it.
@@ -111,13 +124,13 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 
 # Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
 
-**Owner:** Rakan Ziyan. Every status below is factual **as of 14/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Rakan Ziyan. Every status below is factual **as of 16/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); Mohamed approved `37f051d` 13/12. The approval was dismissed when `iteration-3` moved; `iteration-3` merged in 14/12 (`810707d`), re-approval pending | no |
+| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); approved by Mohamed on `37f051d` (13/12) and again on `810707d` (14/12) after `iteration-3` was merged in; CI green on 3 systems | **yes**, 14/12 (`c19751c`) |
 | Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
-| Game History screen (Shafeek, T3-05) | yes, PR #165, stacked on #158 | Mohamed approved 13/12 | no (waits for #158) |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12, and again 15/12 after the retarget | **yes**, 15/12 (`076bde8`) |
 
 ## 3(a) How to run the system (Rakan's additions)
 
@@ -170,7 +183,7 @@ The header row is the staff template's, **character for character**, including i
 ## 3(d) What the user can do (Rakan's additions)
 
 - **Players:** every completed game is kept automatically. Nothing extra to do.
-- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165) reads this file through `HistoryStore`, newest first, with a level filter.
+- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165, merged 15/12) reads this file through `HistoryStore`, newest first, with a level filter.
 - **The file can be opened in Excel** or a text editor: it follows the course template exactly.
 
 ## 3(e) How we tested it (Rakan's additions)
@@ -189,12 +202,27 @@ The header row is the staff template's, **character for character**, including i
   - `tools/make_iteration3_zip.py` builds `iteration3_Sharks.zip` from a clean `git archive` of a commit;
   - it builds the JAR, checks it, runs all the tests in the staged copy and stops if any fails, then prints the file count and the SHA-256;
   - trial run on #159: 218 files, JAR 2,961,960 bytes.
+- **Manual playthrough (16/12, Rakan's computer):** a ZIP of `iteration-3` `2a902ac` (282 files, **891/892** in the staged copy, 1 opt-in skip), unzipped to a new folder:
+  - a game left early from the board: **nothing saved**, no `data/` folder was created (FR-03, FR-63);
+  - a full 2-player Easy game with Hebrew names, played to the end: Game History showed **1 game** (ID 1, Easy, 16/12/2026; 18:22:40, the two names, duration 00:13:00), and `data/Game.csv` had the template header and the row `1,easy,16/12/2026;18:22:40,עגכע,גכע,,,00:13:00`. The Hebrew letters are stored as UTF-8 (checked code point by code point);
+  - **started with `java -jar`, not `run.bat`:** on this computer Avast quarantined `run.bat` when it was double-clicked, and then blocked running it from any folder. On 15/12, before that, the same `run.bat` passed checks 3, 4a and 4c here (T3-09). The file only changes to its folder and starts `javaw -jar EducationalLudo.jar`; this is a false positive. It is listed under known limitations.
 - **Not yet done:**
-  - a manual playthrough with `run.bat` that checks the row in `data/Game.csv`;
   - the final ZIP, which is built **once**, from the merged `iteration-3`, at release (N3-06);
-  - the JAR on a second computer (T3-09, Shafeek). Part 1, the check script and a trial on computer 1, is in PR #175 (in review).
+  - the two-computer check on the release candidate (T3-09, 18/12), with the published SHA-256.
+- **Trial on computer 2 (15/12, not the release candidate):** Rakan's computer, Windows 11, en-US, ANSI code page **1252**, Java 25.0.1. A trial ZIP of `iteration-3` `c19751c` (248 files, **809/810** in the staged copy, 1 opt-in skip), checked with Shafeek's `tools/t3_09_check_windows.ps1` (#175, merged 15/12) and `-OtherLetters`; exit code 0:
+  - `run.bat` from a plain folder, from `משחק שרקים` and from `Тест_Ωμέγα`: **PASS**, the game window in 1.46–1.68 s, still running 3 s later;
+  - a double-click from a plain folder: **PASS**, 1.82 s;
+  - a double-click from `משחק שרקים` or `Тест_Ωμέγα`: "FAIL, as expected": Java's launcher can't open a JAR whose path has letters code page 1252 doesn't have. This is the known limitation from Iteration 2: on such a computer, start the game with `run.bat`.
+
+  The full table is on issue #146.
 
   These will be added here with their actual results.
+
+## Known limitations (Rakan's features)
+
+- **An antivirus can block `run.bat`.** On one team computer (Avast), `run.bat` was quarantined as soon as it was double-clicked. Then start the game with a double-click on `EducationalLudo.jar`, or with `java -jar EducationalLudo.jar` from the program's folder. Both use the same JAR and the same `data/` folder.
+- **A double-click on the JAR doesn't work from a folder whose name has letters the Windows code page lacks**, for example Hebrew letters on an English Windows (T3-09, row 4b). Then use `run.bat`, or a folder with an English name.
+- **`Game.csv` has no byte-order mark**, as in the staff template. Notepad shows the Hebrew names correctly. Excel opened by a double-click may not; use Data → From Text/CSV with UTF-8.
 
 _AI assistance: Rakan's sections were drafted with Claude Code for Rakan from the repository, the PRs and actual test runs; Rakan reviews them before they go into the Word report._
 

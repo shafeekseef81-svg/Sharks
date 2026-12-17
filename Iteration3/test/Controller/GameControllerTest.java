@@ -70,7 +70,7 @@ class GameControllerTest {
         assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: NavigationController owns a JFrame");
         Animations.instant = true;
         onEdt(() -> {
-            nav = new NavigationController();
+            nav = IsolatedNavigation.create();
             nav.setExitHandler(() -> { });
             history = new HistoryStore(temp.resolve("data").resolve("Game.csv"));
             nav.game().useHistory(history);
@@ -353,6 +353,21 @@ class GameControllerTest {
             assertEquals(List.of(m.ranking().get(0).name(), m.ranking().get(1).name(), "", ""), saved.places());
             assertEquals(GameClock.format(m.clock().elapsedMillis()), saved.duration());
             assertEquals(null, ModalOverlay.top(), "no warning after a successful save");
+        });
+    }
+
+    @Test
+    @DisplayName("T3-02, FR-48, FR-63 (#169): two games finished in the same window are both saved, once each")
+    void secondFinishedGameInTheSameWindowIsSavedToo() throws Exception {
+        // newGame resets the "saved" guard; without it the second game would never reach the history.
+        onEdt(() -> {
+            nav.startGame(twoPlayers(), new Random(11));
+            playToTheEnd();
+            nav.startGame(twoPlayers(), new Random(12));
+            playToTheEnd();
+            List<GameRecord> games = history.games();
+            assertEquals(2, games.size(), "one row for each completed game");
+            assertEquals(List.of(1, 2), List.of(games.get(0).gameId(), games.get(1).gameId()));
         });
     }
 

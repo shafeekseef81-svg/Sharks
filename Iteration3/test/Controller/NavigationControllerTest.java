@@ -58,7 +58,7 @@ class NavigationControllerTest {
     void setUp() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: NavigationController owns a JFrame");
         onEdt(() -> {
-            nav = new NavigationController();
+            nav = IsolatedNavigation.create();
             nav.setExitHandler(exits::incrementAndGet);
         });
     }
@@ -100,26 +100,6 @@ class NavigationControllerTest {
             click(nav.setupView(), "setup.back");
             assertEquals(NavigationController.MENU, nav.currentScreen());
         });
-    }
-
-    @Test
-    @DisplayName("FR-02 partial: Question Management shows an Iteration 3 notice and stays on the menu")
-    void laterIterationOptionsShowANotice() throws Exception {
-        // Game History opens its screen now (T3-05): see gameHistoryOpensItsScreen.
-        for (String option : new String[] {"menu.questions"}) {
-            onEdt(() -> {
-                click(nav.menuView(), option);
-                assertEquals(NavigationController.MENU, nav.currentScreen(), option);
-                assertEquals(1, ModalOverlay.openCount(), option);
-                ConfirmDialog notice = (ConfirmDialog) ModalOverlay.top().card();
-                assertNull(notice.cancelButton(), option + ": a notice has one button only");
-                assertTrue(texts(notice).contains("Iteration 3"), option);
-                notice.confirmButton().doClick();
-                assertEquals(0, ModalOverlay.openCount(), option);
-                assertSame(nav.menuView().defaultButton(), nav.frame().getRootPane().getDefaultButton(),
-                        option + ": Enter goes back to New Game once the notice is closed");
-            });
-        }
     }
 
     @Test

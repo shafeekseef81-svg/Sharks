@@ -45,7 +45,7 @@ OUT = ROOT / "iteration3_tests_Sharks.docx"
 ACCENT = RGBColor(0x1F, 0x38, 0x64)
 GRAPHS = DOCS / "images"          # fallback White Box graphs, named <test ID>_*.png
 PICTURE_WIDTH_CM = 15.0
-PICTURE_MAX_HEIGHT_CM = 21.0      # Letter page, 2.54 cm top and bottom margins: 22.9 cm of text height
+PICTURE_MAX_HEIGHT_CM = 21.0      # 2.54 cm top and bottom margins: 22.9 cm of text height on Letter, 24.6 cm on A4
 
 MEMBERS = [
     ("Mohamed Zereny", "T3-03_TestDesign.md", "AdminAuthenticator"),
@@ -76,6 +76,8 @@ def part_of(secs, pattern):
     return None, []
 
 
+# Without w:rtl, Word lays out a space between two Hebrew words left to right, so "משחק שרקים" reads reversed.
+HEBREW = re.compile(r"([\u0590-\u05FF]+(?: +[\u0590-\u05FF]+)*)")
 INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
 
 
@@ -90,12 +92,17 @@ def add_runs(par, text, size=10.5, bold=False, mono=False):
             m, t = True, piece[1:-1]
         elif piece.startswith("[") and "](" in piece:
             t = piece[1:piece.index("](")]
-        run = par.add_run(t)
-        run.bold = b
-        run.font.size = Pt(size)
-        if m:
-            run.font.name = "Consolas"
-            run._element.rPr.rFonts.set(qn("w:eastAsia"), "Consolas")
+        for part in HEBREW.split(t):      # a Hebrew phrase, inner spaces included, is one right-to-left run
+            if not part:
+                continue
+            run = par.add_run(part)
+            run.bold = b
+            run.font.size = Pt(size)
+            if m:
+                run.font.name = "Consolas"
+                run._element.rPr.rFonts.set(qn("w:eastAsia"), "Consolas")
+            if HEBREW.fullmatch(part):
+                run._element.get_or_add_rPr().append(OxmlElement("w:rtl"))
 
 
 def shade(cell, hex_fill):

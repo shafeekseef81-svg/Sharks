@@ -124,13 +124,13 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 
 # Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
 
-**Owner:** Rakan Ziyan. Every status below is factual **as of 14/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Rakan Ziyan. Every status below is factual **as of 16/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
-| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); Mohamed approved `37f051d` 13/12. The approval was dismissed when `iteration-3` moved; `iteration-3` merged in 14/12 (`810707d`), re-approval pending | no |
+| Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); approved by Mohamed on `37f051d` (13/12) and again on `810707d` (14/12) after `iteration-3` was merged in; CI green on 3 systems | **yes**, 14/12 (`c19751c`) |
 | Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
-| Game History screen (Shafeek, T3-05) | yes, PR #165, stacked on #158 | Mohamed approved 13/12 | no (waits for #158) |
+| Game History screen (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12, and again 15/12 after the retarget | **yes**, 15/12 (`076bde8`) |
 
 ## 3(a) How to run the system (Rakan's additions)
 
@@ -183,7 +183,7 @@ The header row is the staff template's, **character for character**, including i
 ## 3(d) What the user can do (Rakan's additions)
 
 - **Players:** every completed game is kept automatically. Nothing extra to do.
-- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165) reads this file through `HistoryStore`, newest first, with a level filter.
+- **Viewing the history:** the Game History screen (Shafeek, T3-05, PR #165, merged 15/12) reads this file through `HistoryStore`, newest first, with a level filter.
 - **The file can be opened in Excel** or a text editor: it follows the course template exactly.
 
 ## 3(e) How we tested it (Rakan's additions)
@@ -202,12 +202,27 @@ The header row is the staff template's, **character for character**, including i
   - `tools/make_iteration3_zip.py` builds `iteration3_Sharks.zip` from a clean `git archive` of a commit;
   - it builds the JAR, checks it, runs all the tests in the staged copy and stops if any fails, then prints the file count and the SHA-256;
   - trial run on #159: 218 files, JAR 2,961,960 bytes.
+- **Manual playthrough (16/12, Rakan's computer):** a ZIP of `iteration-3` `2a902ac` (282 files, **891/892** in the staged copy, 1 opt-in skip), unzipped to a new folder:
+  - a game left early from the board: **nothing saved**, no `data/` folder was created (FR-03, FR-63);
+  - a full 2-player Easy game with Hebrew names, played to the end: Game History showed **1 game** (ID 1, Easy, 16/12/2026; 18:22:40, the two names, duration 00:13:00), and `data/Game.csv` had the template header and the row `1,easy,16/12/2026;18:22:40,עגכע,גכע,,,00:13:00`. The Hebrew letters are stored as UTF-8 (checked code point by code point);
+  - **started with `java -jar`, not `run.bat`:** on this computer Avast quarantined `run.bat` when it was double-clicked, and then blocked running it from any folder. On 15/12, before that, the same `run.bat` passed checks 3, 4a and 4c here (T3-09). The file only changes to its folder and starts `javaw -jar EducationalLudo.jar`; this is a false positive. It is listed under known limitations.
 - **Not yet done:**
-  - a manual playthrough with `run.bat` that checks the row in `data/Game.csv`;
   - the final ZIP, which is built **once**, from the merged `iteration-3`, at release (N3-06);
-  - the JAR on a second computer (T3-09, Shafeek). Part 1, the check script and a trial on computer 1, is in PR #175 (in review).
+  - the two-computer check on the release candidate (T3-09, 18/12), with the published SHA-256.
+- **Trial on computer 2 (15/12, not the release candidate):** Rakan's computer, Windows 11, en-US, ANSI code page **1252**, Java 25.0.1. A trial ZIP of `iteration-3` `c19751c` (248 files, **809/810** in the staged copy, 1 opt-in skip), checked with Shafeek's `tools/t3_09_check_windows.ps1` (#175, merged 15/12) and `-OtherLetters`; exit code 0:
+  - `run.bat` from a plain folder, from `משחק שרקים` and from `Тест_Ωμέγα`: **PASS**, the game window in 1.46–1.68 s, still running 3 s later;
+  - a double-click from a plain folder: **PASS**, 1.82 s;
+  - a double-click from `משחק שרקים` or `Тест_Ωμέγα`: "FAIL, as expected": Java's launcher can't open a JAR whose path has letters code page 1252 doesn't have. This is the known limitation from Iteration 2: on such a computer, start the game with `run.bat`.
+
+  The full table is on issue #146.
 
   These will be added here with their actual results.
+
+## Known limitations (Rakan's features)
+
+- **An antivirus can block `run.bat`.** On one team computer (Avast), `run.bat` was quarantined as soon as it was double-clicked. Then start the game with a double-click on `EducationalLudo.jar`, or with `java -jar EducationalLudo.jar` from the program's folder. Both use the same JAR and the same `data/` folder.
+- **A double-click on the JAR doesn't work from a folder whose name has letters the Windows code page lacks**, for example Hebrew letters on an English Windows (T3-09, row 4b). Then use `run.bat`, or a folder with an English name.
+- **`Game.csv` has no byte-order mark**, as in the staff template. Notepad shows the Hebrew names correctly. Excel opened by a double-click may not; use Data → From Text/CSV with UTF-8.
 
 _AI assistance: Rakan's sections were drafted with Claude Code for Rakan from the repository, the PRs and actual test runs; Rakan reviews them before they go into the Word report._
 

@@ -144,6 +144,7 @@ def build(args, sections):
     st.font.name = "Calibri"
     st.font.size = Pt(10.5)
     for sec in doc.sections:
+        sec.page_width, sec.page_height = Cm(21), Cm(29.7)     # A4, like iteration2_report_Sharks.docx, which this file continues
         sec.left_margin = sec.right_margin = Cm(2)
         foot = sec.footer.paragraphs[0]
         foot.alignment = WD_ALIGN_PARAGRAPH.CENTER

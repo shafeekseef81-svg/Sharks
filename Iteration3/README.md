@@ -1,15 +1,13 @@
-# Educational Ludo – Iteration 2 (Team Sharks)
+# Educational Ludo – Iteration 3 (Team Sharks)
 
-Iteration 2 of the Educational Ludo Game, for Assignment 5 of *Software Engineering and Software Quality
-Assurance* at the University of Haifa (due 06/12/2026). The goal of this iteration is complete, unit-tested
-gameplay on all three levels (SDP 5.2.1, US-2.1 to US-2.4): Medium and Hard boards with Boost/UltraBoost
-dice, Double Blocks, question and surprise squares with chained effects, and the State pattern for turn
-phases.
+Iteration 3 of the Educational Ludo Game, for Assignment 6 of *Software Engineering and Software Quality
+Assurance* at the University of Haifa (due 20/12/2026). This iteration adds the persistent parts: a
+question database (H2, embedded), administrator login and question management, the game history file
+`data/Game.csv` with its Game History screen, and a question bank of at least 40 original course
+questions. It continues the final Iteration 2 code (complete gameplay on Easy, Medium and Hard), which stays
+frozen as submitted.
 
-**Current state: Iteration 2 is complete.** A full game can be played on Easy, Medium and Hard, with
-questions, surprises and chained effects. The production code is frozen for submission. The work started
-from the final Iteration 1 code (a full Easy game, 380 JUnit tests), which stays frozen as submitted.
-Tasks, owners and deadlines: [`docs/ITERATION2_PLAN.md`](docs/ITERATION2_PLAN.md) and the `iteration-2`
+Tasks, owners and deadlines: [`docs/ITERATION3_PLAN.md`](docs/ITERATION3_PLAN.md) and the `iteration-3`
 issues on GitHub.
 
 ## Build, test, run
@@ -31,6 +29,20 @@ issues on GitHub.
   jarfile*, and a first double-click on `run.bat` from that folder did not open the game. On Mohamed's
   computer (he-IL, code page 1255), both started the game from a Hebrew-letter path. From a path without
   Hebrew letters, both starts worked on both computers.
+- **If `run.bat` is blocked** (on 16/12, one team computer's antivirus quarantined it when it was
+  double-clicked; the file only changes to its own folder, checks for Java and starts the JAR), start the
+  game from a command prompt opened in the program's folder:
+
+  ```
+  cd /d <the unzipped iteration3_Sharks folder>
+  java -jar EducationalLudo.jar
+  ```
+
+  This starts the JAR by its relative name, as `run.bat` does, so it also works from a folder with Hebrew
+  letters. Checked on 17/12 with a trial ZIP of `iteration-3` (Windows 11, code page 1255, Java 17): the
+  game window opened from a plain folder and from `משחק שרקים`. It uses the same JAR and the same `data/`
+  folder as `run.bat`. We have not changed any antivirus setting, and we do not know whether every
+  antivirus product treats the file the same way.
 
 ## Tests
 
@@ -83,6 +95,21 @@ The interfaces (`Dice`, `MoveEngine`, `SquareRules`, `HomePathRules`, `RankingTr
 `GameListener`, `GameEvent`, `Move`, `GameModel`) are the **shared contracts**. Any change to them needs
 the agreement of all three members.
 
+New in Iteration 3:
+
+| File(s) | Owner | Task |
+|---|---|---|
+| `Model`: `SharksDatabase`, `DataFolder`, `DataStoreException`, `QuestionRepository`, `H2QuestionRepository`, `QuestionValidator` | Mohamed | T3-01 |
+| `Model`: `HistoryStore` (Singleton), `GameRecord` | Rakan | T3-02 |
+| `Model`: `AdminAccount`, `AdminAccountStore`, `H2AdminAccountStore`, `AdminAuthenticator`, `PasswordHasher`, `PasswordPolicy`; `View`: `AdminLoginView`, `ChangePasswordDialog`; `Controller`: `AdminLoginController` | Mohamed | T3-03 |
+| `View`: `QuestionManagementView`, `QuestionFormDialog`; `Controller`: `QuestionManagementController` | Mohamed | T3-04 |
+| `Model`: `GameHistoryQuery`; `View`: `GameHistoryView` | Shafeek | T3-05 |
+| Fat JAR with H2 in `build.*` and `test.*`; `tools/make_iteration3_zip.py` (in the repository) | Rakan | T3-07 |
+| New questions Q-037 to Q-045 in `CourseQuestions` | All | T3-08 |
+
+The encrypted database and `Game.csv` are kept in a `data/` folder next to `EducationalLudo.jar`, created
+when the program first needs it.
+
 ### How the parts talk to each other
 
 ```
@@ -113,9 +140,7 @@ Changes made in Phase A:
 Added in Iteration 2: Medium and Hard, Boost/UltraBoost dice, Double Blocks, question and surprise squares
 with their cards, and chained effects (see the tables above).
 
-Not part of Iteration 2, and kept out of this tree:
-- History, administrator and question management (Iteration 3).
-- `DemoData` and the prototype `devtools`.
+Kept out of this tree: `DemoData` and the prototype `devtools`.
 
 One rule question is still open with the course staff: D1, whether a Double Block forms on a start square
 at all (Q7/Q35, [`docs/T2-15_PO_Decisions.md`](docs/T2-15_PO_Decisions.md)).

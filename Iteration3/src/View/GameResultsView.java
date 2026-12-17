@@ -172,6 +172,7 @@ public class GameResultsView extends JPanel implements ScreenView {
     private void winnerLands() {
         winnerMoments++;
         confetti.start();
+        View.components.Sfx.play(View.components.Sfx.Sound.VICTORY);
     }
 
     /** For tests: how many times the winner's moment has happened. */

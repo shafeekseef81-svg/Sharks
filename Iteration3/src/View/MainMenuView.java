@@ -70,10 +70,9 @@ public class MainMenuView extends GradientBackground implements ScreenView {
         newGame.setFont(Theme.font(Font.BOLD, 18f));
         history = menuButton("Game History", Icons.Type.HISTORY, CustomButton.Variant.LIGHT, "menu.history");
         questions = menuButton("Question Management", Icons.Type.LOCK, CustomButton.Variant.LIGHT, "menu.questions");
-        // Both options are offered in full (FR-01) but their screens arrive in Iteration 3 (FR-02 partial).
-        // The old tip promised a login that does not exist in this iteration.
-        history.setToolTipText("The game history is part of Iteration 3 of the project.");
-        questions.setToolTipText("Question management with administrator login is part of Iteration 3.");
+        // Every option opens its screen (FR-01, FR-02): Game History (T3-05), Question Management (T3-03, T3-04).
+        history.setToolTipText("Completed games, newest first, with a level filter.");
+        questions.setToolTipText("Administrator login: add, edit and delete the questions of the game.");
         exit = menuButton("Exit", Icons.Type.EXIT, CustomButton.Variant.GHOST, "menu.exit");
 
         hero = new Hero(previewGame);
@@ -134,10 +133,7 @@ public class MainMenuView extends GradientBackground implements ScreenView {
             b.setAlignmentX(Component.LEFT_ALIGNMENT);
             b.setMaximumSize(new Dimension(390, b == newGame ? 60 : 54));
             b.setPreferredSize(new Dimension(390, b == newGame ? 60 : 54));
-            boolean laterIteration = b == history || b == questions;
-            JComponent option = laterIteration ? new Option(b, b.getName() + ".badge") : b;
-            option.setAlignmentX(Component.LEFT_ALIGNMENT);
-            col.add(option);
+            col.add(b);
             col.add(gap(12));
         }
         return col;
@@ -173,122 +169,6 @@ public class MainMenuView extends GradientBackground implements ScreenView {
     @Override
     public JButton defaultButton() {
         return newGame;
-    }
-
-    /**
-     * A menu option whose screen is only delivered in Iteration 3, with a small "Soon" tag at its right
-     * end. The option keeps its label, stays enabled and still opens its notice when clicked (FR-01); the
-     * tag only hints beforehand at what the notice will say (FR-02 is partial in Iteration 1). Which
-     * iteration brings the feature is spelled out in the tip of the option and in the notice itself.
-     *
-     * <p>The tag is painted on top of the button and lets every mouse event through, so hovering and
-     * clicking work exactly as they do on the other options.
-     */
-    private static final class Option extends JPanel {
-
-        /** Distance of the tag from the right edge of the button. */
-        private static final int RIGHT_MARGIN = 14;
-
-        private final JButton button;
-        private final ComingSoonTag tag;
-
-        Option(JButton button, String tagName) {
-            super(null);
-            this.button = button;
-            this.tag = new ComingSoonTag();
-            tag.setName(tagName);
-            setOpaque(false);
-            add(tag);        // added first, so it is painted on top of the button
-            add(button);
-        }
-
-        @Override
-        public void doLayout() {
-            button.setBounds(0, 0, getWidth(), getHeight());
-            Dimension size = tag.getPreferredSize();
-            int x = getWidth() - size.width - RIGHT_MARGIN;
-            if (x < 0) {
-                // No room for the tag on a very narrow button: show the option without it.
-                tag.setBounds(0, 0, 0, 0);
-            } else {
-                tag.setBounds(x, (getHeight() - size.height) / 2, size.width, size.height);
-            }
-        }
-
-        @Override
-        public boolean isOptimizedDrawingEnabled() {
-            return false;        // the tag overlaps the button
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            return button.getPreferredSize();
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            return button.getMinimumSize();
-        }
-
-        @Override
-        public Dimension getMaximumSize() {
-            return button.getMaximumSize();
-        }
-    }
-
-    /**
-     * Small translucent "Soon" tag. It is invisible to the mouse, see {@link #contains}.
-     *
-     * <p>The word is short on purpose. The label of an option is centred over the whole button, so a
-     * longer tag such as "Iteration 3" would run into "Question Management" at the 12pt that NFR-24 asks
-     * for. Which iteration brings the feature is in the tip of the option and in the notice it opens.
-     */
-    private static final class ComingSoonTag extends JComponent {
-
-        private static final String TEXT = "Soon";
-        /** NFR-24: no text below 12pt. */
-        private static final float FONT_SIZE = 12f;
-        private static final int PADDING_X = 9;
-        private static final int PADDING_Y = 3;
-
-        ComingSoonTag() {
-            setFont(Theme.font(Font.BOLD, FONT_SIZE).deriveFont(Map.of(TextAttribute.TRACKING, 0.08f)));
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            FontMetrics fm = getFontMetrics(getFont());
-            return new Dimension(fm.stringWidth(TEXT) + PADDING_X * 2,
-                    fm.getAscent() + fm.getDescent() + PADDING_Y * 2);
-        }
-
-        /**
-         * Always false, so the tag never swallows a mouse event: Swing looks for the deepest component
-         * that contains the point, skips this one and finds the button underneath. Hover and click on the
-         * option keep working (FR-01).
-         */
-        @Override
-        public boolean contains(int x, int y) {
-            return false;
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            Theme.antialias(g2);
-            int w = getWidth();
-            int h = getHeight();
-            g2.setColor(new Color(255, 255, 255, 28));
-            g2.fillRoundRect(0, 0, w, h, h, h);
-            g2.setColor(new Color(255, 255, 255, 70));
-            g2.drawRoundRect(0, 0, w - 1, h - 1, h, h);
-            g2.setFont(getFont());
-            FontMetrics fm = g2.getFontMetrics();
-            g2.setColor(Theme.TEXT_ON_DARK_MUTED);
-            g2.drawString(TEXT, (w - fm.stringWidth(TEXT)) / 2f,
-                    (h + fm.getAscent() - fm.getDescent()) / 2f);
-            g2.dispose();
-        }
     }
 
     /**

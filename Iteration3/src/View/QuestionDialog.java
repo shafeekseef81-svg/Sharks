@@ -261,6 +261,7 @@ public class QuestionDialog extends CustomPanel {
     }
 
     private void showFeedback(int chosenIndex, QuestionResult judged) {
+        View.components.Sfx.play(judged.correct() ? View.components.Sfx.Sound.CORRECT : View.components.Sfx.Sound.WRONG);
         Color accent = judged.correct() ? Theme.SUCCESS : Theme.DANGER;
         if (chosenIndex >= 0 && chosenIndex < answers.size()) {
             CustomButton chosen = answers.get(chosenIndex);

@@ -105,7 +105,21 @@ New in Iteration 3:
 | `View`: `QuestionManagementView`, `QuestionFormDialog`; `Controller`: `QuestionManagementController` | Mohamed | T3-04 |
 | `Model`: `GameHistoryQuery`; `View`: `GameHistoryView` | Shafeek | T3-05 |
 | Fat JAR with H2 in `build.*` and `test.*`; `tools/make_iteration3_zip.py` (in the repository) | Rakan | T3-07 |
-| New questions Q-037 to Q-045 in `CourseQuestions` | All | T3-08 |
+| New questions in `CourseQuestions`: Q-037 to Q-039 | Mohamed | T3-08 |
+| New questions in `CourseQuestions`: Q-040 to Q-042 | Shafeek | T3-08 |
+| New questions in `CourseQuestions`: Q-043 to Q-045 (PR #167) | Rakan | T3-08 |
+| `tools/t3_09_check_windows.ps1` and `tools/t3_09_selftest/` (in the repository): the start-up checks on two computers | Shafeek | T3-09 |
+
+Optional bonus features (not required by the assignment) belong to the member who wrote them, whatever
+package their files are in:
+- **Mohamed:** the "Tabletop Reef" look: 3D dice (B6, #171), piece motion (B7, #172), synthesised sounds
+  with a Sound switch (B8, #173, `View/components/Sfx`), reduced motion and accessibility (B9, #176), the
+  victory sequence (B10, #177); fair answer cards (B4, #163); smart question rotation (#184).
+- **Shafeek:** emojis and player chat (B11, #178): `Model/ChatLog`, `ChatMessage`, `Emoji`;
+  `View/ChatBar`, `EmojiPicker`, `components/EmojiIcons`, `components/ReactionLayer`;
+  `Controller/ChatController`.
+
+A bonus is in this tree only once its pull request is merged into `iteration-3`.
 
 The encrypted database and `Game.csv` are kept in a `data/` folder next to `EducationalLudo.jar`, created
 when the program first needs it.

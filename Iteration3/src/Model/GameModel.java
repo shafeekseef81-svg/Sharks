@@ -51,7 +51,16 @@ public final class GameModel {
      * @param random   random source for the board and the dice
      */
     public GameModel(GameSettings settings, Random random) {
-        this(settings, random, new RandomDice(random), System::currentTimeMillis);
+        this(settings, random, QuestionBank.ofCourseQuestions());
+    }
+
+    /**
+     * Creates a game that asks the questions of {@code bank}, e.g. the questions in the database (T3-01, FR-61).
+     *
+     * @param bank the questions of this game; each level needs at least one
+     */
+    public GameModel(GameSettings settings, Random random, QuestionBank bank) {
+        this(settings, random, new RandomDice(random), System::currentTimeMillis, StandardMoveEngine::new, bank);
     }
 
     /**
@@ -76,6 +85,11 @@ public final class GameModel {
      * Creates a game with an explicit move engine. Package-private: used by tests of the turn flow.
      */
     GameModel(GameSettings settings, Random random, Dice dice, LongSupplier timeSource, EngineFactory engines) {
+        this(settings, random, dice, timeSource, engines, QuestionBank.ofCourseQuestions());
+    }
+
+    private GameModel(GameSettings settings, Random random, Dice dice, LongSupplier timeSource,
+                      EngineFactory engines, QuestionBank bank) {
         this.settings = settings;
         this.board = BoardFactory.create(settings.difficulty(), random);
         List<Player> list = new ArrayList<>();
@@ -92,7 +106,7 @@ public final class GameModel {
         this.turns = new StandardTurnManager(players, settings.difficulty(), dice, moveEngine, ranking, effects);
         this.clock = new GameClock(timeSource);
         // Same random source as the board: a seeded game asks the same questions and surprises (NFR-13).
-        this.questions = QuestionFactory.forBank(QuestionBank.ofCourseQuestions(), random);
+        this.questions = QuestionFactory.forBank(bank, random);
         this.surprises = new SurpriseFactory(board, players, random);
     }
 

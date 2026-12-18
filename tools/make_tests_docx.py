@@ -302,6 +302,7 @@ def main():
     st.font.name = "Calibri"
     st.font.size = Pt(10.5)
     for sec in doc.sections:
+        sec.page_width, sec.page_height = Cm(21), Cm(29.7)     # A4, like the system report it is submitted with
         sec.left_margin = sec.right_margin = Cm(2)
 
     title = doc.add_paragraph()

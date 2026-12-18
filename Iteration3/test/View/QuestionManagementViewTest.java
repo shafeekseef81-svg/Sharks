@@ -26,7 +26,10 @@ class QuestionManagementViewTest {
     private static final Dimension[] WINDOWS = {new Dimension(1264, 681), new Dimension(1006, 593)};
     private static final String[] CONTROLS = {"questions.add", "questions.edit", "questions.delete",
         "questions.logout", "questions.changePassword", "questions.filter.all", "questions.filter.easy", "questions.filter.medium",
-        "questions.filter.hard", "questions.table"};
+        "questions.filter.hard", "questions.table", "questions.message"};
+    /** The longest message the controller can show (Shafeek's review on #157). */
+    private static final String LONGEST_MESSAGE =
+            "The questions could not be read. The game uses its built-in questions meanwhile.";
 
     @Test
     @DisplayName("NFR-23: every control is on screen and none overlaps another, at the normal and the smallest size")
@@ -34,6 +37,7 @@ class QuestionManagementViewTest {
         onEdt(() -> {
             QuestionManagementView view = new QuestionManagementView();
             view.showQuestions(CourseQuestions.all());
+            view.showProblem(LONGEST_MESSAGE);
             for (Dimension size : WINDOWS) {
                 view.setSize(size);
                 layOut(view);
@@ -48,12 +52,45 @@ class QuestionManagementViewTest {
                     boxes[i] = SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), view);
                     assertTrue(boxes[i].width > 0 && screen.contains(boxes[i]), CONTROLS[i] + " " + boxes[i] + " at " + size);
                 }
+                Component message = find(view, "questions.message");
+                assertTrue(message.getPreferredSize().width <= message.getWidth(),
+                        "the longest message is cut off at " + size + ": needs " + message.getPreferredSize().width
+                                + " px, has " + message.getWidth());
                 for (int i = 0; i < boxes.length; i++) {
                     for (int j = i + 1; j < boxes.length; j++) {
                         assertFalse(boxes[i].intersects(boxes[j]), CONTROLS[i] + " overlaps " + CONTROLS[j] + " at " + size);
                     }
                 }
             }
+        });
+    }
+
+    @Test
+    @DisplayName("NFR-11: the longest Change Password problem is shown whole, not cut off (Shafeek's review on #157)")
+    void thePasswordProblemIsShownWhole() throws Exception {
+        onEdt(() -> {
+            ChangePasswordDialog dialog = new ChangePasswordDialog(() -> { }, () -> { });
+            String text = "The new password could not be saved, so the old one is still in force. Try again.";
+            dialog.showProblem(text);
+            dialog.setSize(dialog.getPreferredSize());
+            layOut(dialog);
+            Component message = find(dialog, "password.message");
+            assertTrue(message.getPreferredSize().width <= message.getWidth(),
+                    "needs " + message.getPreferredSize().width + " px, has " + message.getWidth());
+            assertTrue(text.equals(dialog.problemText()), dialog.problemText());
+        });
+    }
+
+    @Test
+    @DisplayName("FR-62: setFilter also selects the matching chip, so the table and the chips agree")
+    void setFilterSelectsItsChip() throws Exception {
+        onEdt(() -> {
+            QuestionManagementView view = new QuestionManagementView();
+            view.showQuestions(CourseQuestions.all());
+            view.setFilter(Model.Difficulty.HARD);
+            assertTrue(((javax.swing.AbstractButton) find(view, "questions.filter.hard")).isSelected());
+            view.setFilter(null);
+            assertTrue(((javax.swing.AbstractButton) find(view, "questions.filter.all")).isSelected());
         });
     }
 

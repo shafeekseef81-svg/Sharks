@@ -15,6 +15,9 @@ import java.awt.GraphicsEnvironment;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -22,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.AbstractButton;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
@@ -29,9 +33,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import Model.Difficulty;
 import Model.GameSettings;
+import Model.HistoryStore;
 import Model.PlayerColor;
 import View.ConfirmDialog;
 import View.GameBoardView;
@@ -52,7 +58,7 @@ class NavigationControllerTest {
     void setUp() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: NavigationController owns a JFrame");
         onEdt(() -> {
-            nav = new NavigationController();
+            nav = IsolatedNavigation.create();
             nav.setExitHandler(exits::incrementAndGet);
         });
     }
@@ -97,22 +103,31 @@ class NavigationControllerTest {
     }
 
     @Test
-    @DisplayName("FR-02 partial: Game History and Question Management show an Iteration 3 notice and stay on the menu")
-    void laterIterationOptionsShowANotice() throws Exception {
-        for (String option : new String[] {"menu.history", "menu.questions"}) {
-            onEdt(() -> {
-                click(nav.menuView(), option);
-                assertEquals(NavigationController.MENU, nav.currentScreen(), option);
-                assertEquals(1, ModalOverlay.openCount(), option);
-                ConfirmDialog notice = (ConfirmDialog) ModalOverlay.top().card();
-                assertNull(notice.cancelButton(), option + ": a notice has one button only");
-                assertTrue(texts(notice).contains("Iteration 3"), option);
-                notice.confirmButton().doClick();
-                assertEquals(0, ModalOverlay.openCount(), option);
-                assertSame(nav.menuView().defaultButton(), nav.frame().getRootPane().getDefaultButton(),
-                        option + ": Enter goes back to New Game once the notice is closed");
-            });
-        }
+    @DisplayName("T3-05 FR-49, NFR-12: Game History opens its screen with the saved games, and Main Menu goes back")
+    void gameHistoryOpensItsScreen(@TempDir Path temp) throws Exception {
+        // The file the game saves to, in the staff template: two games and one damaged row (line 3).
+        Path file = temp.resolve("data").resolve("Game.csv");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, HistoryStore.HEADER + "\r\n"
+                + "1,easy,01/12/2026;10:00:00,Ann,Ben,,,00:12:00\r\n"
+                + "2,hard,02/12/2026;10:00:00,Ann,,Ben,,00:20:00\r\n"
+                + "3,medium,03/12/2026;10:00:00,Ben,Ann,,,00:15:00\r\n", StandardCharsets.UTF_8);
+        onEdt(() -> {
+            nav.game().useHistory(new HistoryStore(file));
+            click(nav.menuView(), "menu.history");
+            assertEquals(NavigationController.HISTORY, nav.currentScreen());
+            assertEquals(0, ModalOverlay.openCount(), "the screen opens, not the old notice");
+            JTable table = nav.historyView().table();
+            assertEquals(2, table.getRowCount(), "the two valid games");
+            assertEquals("3", table.getValueAt(0, 0), "newest first (FR-49)");
+            JLabel damaged = (JLabel) find(nav.historyView(), "history.damaged");
+            assertTrue(damaged.isVisible());
+            assertTrue(damaged.getText().contains("line 3"), damaged.getText());
+
+            click(nav.historyView(), "history.back");
+            assertEquals(NavigationController.MENU, nav.currentScreen());
+            assertSame(nav.menuView().defaultButton(), nav.frame().getRootPane().getDefaultButton());
+        });
     }
 
     @Test

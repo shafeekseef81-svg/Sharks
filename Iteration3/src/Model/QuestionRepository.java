@@ -12,13 +12,15 @@ public interface QuestionRepository {
 
     /**
      * @return every stored question, ordered by id
-     * @throws DataStoreException if the data file cannot be read
+     * @throws DataStoreException if the data file cannot be read, or a stored question is damaged
      */
     List<Question> loadAll();
 
     /**
      * Adds {@code question}, or replaces the stored one with the same id (FR-59). Saved at once (FR-61).
      *
+     * @throws IllegalStateException if the edit moves the last question of a level to another level (FR-34); the
+     *         stored question is then unchanged
      * @throws DataStoreException if the data file cannot be written
      */
     void save(Question question);

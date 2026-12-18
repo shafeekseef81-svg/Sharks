@@ -29,6 +29,10 @@ public final class InMemoryQuestionRepository implements QuestionRepository {
     @Override
     public void save(Question question) {
         failIfAsked();
+        Question old = stored.stream().filter(q -> q.id().equals(question.id())).findFirst().orElse(null);
+        if (old != null && old.level() != question.level()) {
+            refuseTheLastOfItsLevel(old);
+        }
         stored.removeIf(q -> q.id().equals(question.id()));
         stored.add(question);
     }
@@ -40,10 +44,8 @@ public final class InMemoryQuestionRepository implements QuestionRepository {
             throw new IllegalStateException("at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain");
         }
         Question target = stored.stream().filter(q -> q.id().equals(id)).findFirst().orElse(null);
-        if (target != null && stored.stream().filter(q -> q.level() == target.level()).count() <= 1) {
-            throw new IllegalStateException("Question " + id + " is the last " + target.level().label()
-                    + " question. Every level needs at least one; add another " + target.level().label()
-                    + " question first.");
+        if (target != null) {
+            refuseTheLastOfItsLevel(target);
         }
         if (!stored.removeIf(q -> q.id().equals(id))) {
             throw new IllegalArgumentException("no question " + id);
@@ -56,7 +58,16 @@ public final class InMemoryQuestionRepository implements QuestionRepository {
         return String.format("Q-%03d", highest + 1);
     }
 
-    private void failIfAsked() {
+    /** FR-34, as in H2QuestionRepository: the last question of a level may not leave it. */
+    private void refuseTheLastOfItsLevel(Question q) {
+        if (stored.stream().filter(other -> other.level() == q.level()).count() <= 1) {
+            throw new IllegalStateException("Question " + q.id() + " is the last " + q.level().label()
+                    + " question. Every level needs at least one; add another " + q.level().label()
+                    + " question first.");
+        }
+    }
+
+        private void failIfAsked() {
         if (failNext) {
             failNext = false;
             throw new DataStoreException("simulated", new java.io.IOException("disk full"));

@@ -36,6 +36,7 @@ import View.components.CustomPanel;
 import View.components.DiceComponent;
 import View.components.GradientBackground;
 import View.components.Icons;
+import View.components.ReactionLayer;
 import View.components.Theme;
 import View.components.UiKit;
 import Model.DiceRoll;
@@ -59,6 +60,10 @@ public class GameBoardView extends GradientBackground implements ScreenView {
     private static final int RIGHT_WIDTH = 328;
 
     private final BoardComponent board = new BoardComponent();
+    /** Bonus B11: emoji reactions float over the board in this layer. */
+    private final ReactionLayer reactions = new ReactionLayer(board);
+    /** Bonus B11: the players' chat row under the piece chat. */
+    private final ChatBar chatBar = new ChatBar();
     private final DiceComponent regularDie = new DiceComponent(DieType.REGULAR, 74);
     private final DiceComponent specialDie = new DiceComponent(DieType.BOOST, 74);
     private final JLabel times = UiKit.label("×", Theme.font(Font.BOLD, 26f), Theme.TEXT_ON_DARK_MUTED);
@@ -77,6 +82,7 @@ public class GameBoardView extends GradientBackground implements ScreenView {
     private final JLabel trackInfo = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED);
     private final JPanel playerList = new JPanel();
     private final JPanel legend = new JPanel();
+    private final View.components.ToggleChip sound = new View.components.ToggleChip("Sound", true);
     private final TurnCard turnCard = new TurnCard();
     private final JLabel statusIcon = new JLabel();
     private final JLabel statusText = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Color.WHITE);
@@ -88,12 +94,21 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         super(new BorderLayout(14, 0));
         setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         add(leftPanel(), BorderLayout.WEST);
-        add(board, BorderLayout.CENTER);
+        add(boardWithReactions(), BorderLayout.CENTER);
         add(rightPanel(), BorderLayout.EAST);
         roll.setName("game.roll");
         back.setName("game.back");
         roll.setToolTipText("Roll the dice (Space)");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "roll");
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "sound");
+        getActionMap().put("sound", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isShowing() && View.components.ModalOverlay.openCount() == 0) {
+                    sound.doClick();
+                }
+            }
+        });
         getActionMap().put("roll", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -157,7 +172,17 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         col.add(UiKit.vgap(10));
 
         CustomPanel legendCard = glass(new BorderLayout(0, 8));
-        legendCard.add(UiKit.label("BOARD LEGEND", eyebrow(), Theme.TEXT_ON_DARK_MUTED), BorderLayout.NORTH);
+        JPanel legendHead = new JPanel(new BorderLayout(8, 0));
+        legendHead.setOpaque(false);
+        legendHead.add(UiKit.label("BOARD LEGEND", eyebrow(), Theme.TEXT_ON_DARK_MUTED), BorderLayout.WEST);
+        // B8: sound on or off (also the M key). Sound only repeats what the screen shows.
+        sound.setName("game.sound");
+        sound.setSelected(!View.components.Sfx.isMuted());
+        sound.setToolTipText("Game sounds on or off (M)");
+        sound.getAccessibleContext().setAccessibleName("Game sounds");
+        sound.addActionListener(e -> View.components.Sfx.setMuted(!sound.isSelected()));
+        legendHead.add(sound, BorderLayout.EAST);
+        legendCard.add(legendHead, BorderLayout.NORTH);
         legend.setOpaque(false);
         legend.setLayout(new BoxLayout(legend, BoxLayout.Y_AXIS));
         legendCard.add(legend, BorderLayout.CENTER);
@@ -221,6 +246,11 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         chatCard.setPadding(12, 12, 12, 12);
         chatCard.add(UiKit.label("PIECE CHAT", eyebrow(), Theme.TEXT_ON_DARK_MUTED), BorderLayout.NORTH);
         chatCard.add(chat, BorderLayout.CENTER);
+        chatCard.add(chatBar, BorderLayout.SOUTH);                      // B11: the players' own messages
+        // B11 (R8): with the chat row the card is 42 px taller. At the smallest window the piece chat may shrink
+        // below its own 90 px minimum, so the column always fits and the row is never cut off: about 70 px with a
+        // short status, 35 px while a status needs three lines.
+        chat.setMinimumSize(new Dimension(120, 30));
         col.add(chatCard);
 
         for (Component c : col.getComponents()) {
@@ -434,6 +464,51 @@ public class GameBoardView extends GradientBackground implements ScreenView {
     /** @return the piece chat of this game */
     public PieceChatPanel chat() {
         return chat;
+    }
+
+    /** @return bonus B11: the players' chat row under the piece chat */
+    public ChatBar chatBar() {
+        return chatBar;
+    }
+
+    /** @return bonus B11: the layer over the board where emoji reactions float */
+    public ReactionLayer reactions() {
+        return reactions;
+    }
+
+    /**
+     * Bonus B11: the board with the reaction layer on top, both at the panel's full bounds. The panel does not
+     * use Swing's optimised drawing, which assumes children never overlap: a board repaint (an animation) must
+     * not paint over a floating emoji.
+     */
+    private JComponent boardWithReactions() {
+        JPanel stack = new JPanel(null) {
+            @Override
+            public void doLayout() {
+                for (Component c : getComponents()) {
+                    c.setBounds(0, 0, getWidth(), getHeight());
+                }
+            }
+
+            @Override
+            public boolean isOptimizedDrawingEnabled() {
+                return false;
+            }
+
+            @Override
+            public Dimension getPreferredSize() {
+                return board.getPreferredSize();
+            }
+
+            @Override
+            public Dimension getMinimumSize() {
+                return board.getMinimumSize();
+            }
+        };
+        stack.setOpaque(false);
+        stack.add(reactions);        // the first child is painted last, so it is on top
+        stack.add(board);
+        return stack;
     }
 
     @Override

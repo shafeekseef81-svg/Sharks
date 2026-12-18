@@ -141,33 +141,28 @@ class MainMenuViewTest {
             String questionsTip = button(menu, "menu.questions").getToolTipText();
             String historyTip = button(menu, "menu.history").getToolTipText();
             assertNotNull(questionsTip, "Question Management must explain why it cannot be used yet");
-            assertNotNull(historyTip, "Game History must explain why it cannot be used yet");
-            assertTrue(questionsTip.contains("Iteration 3"),
-                    "the Question Management tip must say the feature comes in Iteration 3, but it is: "
+            assertNotNull(historyTip, "Game History must say what its screen shows");
+            assertTrue(questionsTip.contains("Administrator login"),
+                    "Question Management works now (T3-03, T3-04): its tip names the login, but it is: "
                             + questionsTip);
-            assertTrue(historyTip.contains("Iteration 3"),
-                    "the Game History tip must say the feature comes in Iteration 3, but it is: "
-                            + historyTip);
+            // T3-05: Game History has its screen now, so its tip describes it instead of announcing it.
+            assertTrue(!historyTip.contains("Iteration 3") && historyTip.contains("newest first"),
+                    "the Game History tip must describe the screen (FR-49), but it is: " + historyTip);
             assertTrue(!questionsTip.contains("requires a login"),
                     "the tip must not promise a login, there is none in Iteration 1: " + questionsTip);
         });
     }
 
     @Test
-    @DisplayName("FR-01: the two Iteration 3 options are marked, but keep their label and still work")
-    void iterationThreeOptionsAreMarkedButStillWork() {
+    @DisplayName("FR-01: Game History and Question Management are enabled, keep their labels and run their actions")
+    void iterationThreeOptionsWork() {
         onEdt(() -> {
             MainMenuView menu = newMenu();
             List<String> fired = new ArrayList<>();
             menu.setActions(() -> fired.add("newGame"), () -> fired.add("history"),
                     () -> fired.add("questions"), () -> fired.add("exit"));
             for (String optionName : new String[] {"menu.history", "menu.questions"}) {
-                JButton b = button(menu, optionName);
-                Component badge = child(menu, optionName + ".badge");
-                assertTrue(b.isEnabled(), optionName + " must stay enabled (FR-01)");
-                assertTrue(badge.getFont().getSize2D() >= 12f,
-                        "NFR-24: the tag of " + optionName + " is set in "
-                                + badge.getFont().getSize2D() + "pt, below the 12pt minimum");
+                assertTrue(button(menu, optionName).isEnabled(), optionName + " must be enabled (FR-01)");
             }
             assertEquals("Game History", button(menu, "menu.history").getText(), "label must not change");
             assertEquals("Question Management", button(menu, "menu.questions").getText(),
@@ -175,67 +170,18 @@ class MainMenuViewTest {
             button(menu, "menu.history").doClick();
             button(menu, "menu.questions").doClick();
             assertEquals(List.of("history", "questions"), fired,
-                    "a marked option must still run its action when clicked");
+                    "both options run their action when clicked");
         });
     }
 
     @Test
-    @DisplayName("FR-01: the two options without a Soon tag are New Game and Exit")
-    void onlyTheUnavailableOptionsAreMarked() {
+    @DisplayName("FR-01: no option carries a Soon tag; every screen exists in Iteration 3")
+    void noOptionIsMarked() {
         onEdt(() -> {
             MainMenuView menu = newMenu();
-            for (String optionName : new String[] {"menu.newGame", "menu.exit"}) {
+            for (String optionName : new String[] {"menu.newGame", "menu.history", "menu.questions", "menu.exit"}) {
                 assertNull(find(menu, optionName + ".badge"),
-                        optionName + " works in Iteration 1 and must not be marked");
-            }
-        });
-    }
-
-    @Test
-    @DisplayName("FR-01: the Soon tag lets every click through to its option")
-    void theTagDoesNotSwallowClicks() {
-        onEdt(() -> {
-            MainMenuView menu = newMenu();
-            layoutAt(menu, NORMAL[0], NORMAL[1]);
-            for (String optionName : new String[] {"menu.history", "menu.questions"}) {
-                Component badge = child(menu, optionName + ".badge");
-                JButton b = button(menu, optionName);
-                assertTrue(badge.getWidth() > 0 && badge.getHeight() > 0,
-                        optionName + " tag was not laid out");
-                // The search has to start at the holder that contains both the tag and the button, the
-                // way Swing itself looks for the component under the mouse. Starting at the button would
-                // prove nothing: the button has no children, so it could only ever return itself.
-                Container option = badge.getParent();
-                assertSame(option, b.getParent(),
-                        "the tag and " + optionName + " must sit in the same holder");
-                Point middle = new Point(badge.getWidth() / 2, badge.getHeight() / 2);
-                Point inOption = SwingUtilities.convertPoint(badge, middle, option);
-                assertSame(b, SwingUtilities.getDeepestComponentAt(option, inOption.x, inOption.y),
-                        "the tag of " + optionName + " swallows mouse events meant for the option");
-            }
-        });
-    }
-
-    @Test
-    @DisplayName("FR-01: the Soon tag never covers the label of its option")
-    void theTagDoesNotCoverTheLabel() {
-        onEdt(() -> {
-            MainMenuView menu = newMenu();
-            for (int[] size : SUPPORTED_SIZES) {
-                layoutAt(menu, size[0], size[1]);
-                for (String optionName : new String[] {"menu.history", "menu.questions"}) {
-                    JButton b = button(menu, optionName);
-                    Component badge = child(menu, optionName + ".badge");
-                    if (badge.getWidth() == 0) {
-                        continue;        // no room for the tag; the option is shown without it
-                    }
-                    // CustomButton centres icon, gap and text over the whole width of the button.
-                    int labelRight = (b.getWidth() + labelWidth(b)) / 2;
-                    int badgeLeft = SwingUtilities.convertPoint(badge.getParent(),
-                            badge.getX(), badge.getY(), b).x;
-                    assertTrue(labelRight <= badgeLeft, "at " + name(size) + " the tag of " + optionName
-                            + " starts at " + badgeLeft + " but the label runs to " + labelRight);
-                }
+                        optionName + " has its screen and must not be marked");
             }
         });
     }

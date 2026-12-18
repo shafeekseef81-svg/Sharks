@@ -123,6 +123,9 @@ public class DiceComponent extends JComponent {
     /** Tumbles the cube and lands on {@code finalValue} (NFR-03: under one second). */
     public void roll(int finalValue, Runnable onDone) {
         dimmed = false;
+        if (type == DieType.REGULAR) {
+            Sfx.play(Sfx.Sound.ROLL);   // once per roll: the special die rolls together with this one
+        }
         Quat end = restingFor(faceShowing(finalValue));
         double[] axis = tumbleAxis(faceShowing(finalValue), random);
         double turns = Math.PI * 2 * (1.6 + random.nextDouble() * 0.6);

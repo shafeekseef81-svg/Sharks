@@ -203,8 +203,9 @@ class NoAnswerVisibilityTest {
     }
 
     /**
-     * Counts pixels close to {@link Theme#ACCENT}, the colour {@code CustomButton} draws a SECONDARY focus
-     * ring in. This isolates the <b>focus indicator itself</b>: the label is {@code Theme.TEXT} (dark navy)
+     * Counts pixels close to {@link Theme#FOCUS}, the colour {@code CustomButton} draws its focus ring in
+     * (amber inside a dark halo since bonus B9; before that, {@code Theme.ACCENT} on SECONDARY buttons).
+     * This isolates the <b>focus indicator itself</b>: the label is {@code Theme.TEXT} (dark navy)
      * and the border is {@code Theme.BORDER} (pale grey), so neither can satisfy this count. An earlier
      * version of this class measured peak contrast across the whole button, which the dark label alone
      * satisfied even with no ring painted at all.
@@ -215,9 +216,9 @@ class NoAnswerVisibilityTest {
         for (int y = clipped.y; y < clipped.y + clipped.height; y++) {
             for (int x = clipped.x; x < clipped.x + clipped.width; x++) {
                 Color c = new Color(image.getRGB(x, y));
-                if (Math.abs(c.getRed() - Theme.ACCENT.getRed()) <= 48
-                        && Math.abs(c.getGreen() - Theme.ACCENT.getGreen()) <= 48
-                        && Math.abs(c.getBlue() - Theme.ACCENT.getBlue()) <= 48) {
+                if (Math.abs(c.getRed() - Theme.FOCUS.getRed()) <= 48
+                        && Math.abs(c.getGreen() - Theme.FOCUS.getGreen()) <= 48
+                        && Math.abs(c.getBlue() - Theme.FOCUS.getBlue()) <= 48) {
                     count++;
                 }
             }
@@ -260,7 +261,7 @@ class NoAnswerVisibilityTest {
                 "an unfocused button must not paint a focus ring, but " + unfocused
                         + " accent pixels were found");
         assertTrue(focused >= 40,
-                "D3: the focused No Answer button must paint a focus ring in Theme.ACCENT that a player can"
+                "D3: the focused No Answer button must paint a focus ring in Theme.FOCUS that a player can"
                         + " see on the white card, but only " + focused + " accent pixels were painted."
                         + " GHOST draws its focus ring in white (255,255,255,200), which is invisible here.");
     }
@@ -351,7 +352,7 @@ class NoAnswerVisibilityTest {
             int accent = accentPixels(shot[0], area);
             assertTrue(accent >= 40,
                     "D3: with real keyboard focus the No Answer button must paint a visible focus ring, but"
-                            + " only " + accent + " Theme.ACCENT pixels were found inside " + area);
+                            + " only " + accent + " Theme.FOCUS pixels were found inside " + area);
         } finally {
             if (frame[0] != null) {
                 JFrame f = frame[0];

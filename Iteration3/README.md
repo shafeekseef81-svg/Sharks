@@ -24,11 +24,15 @@ issues on GitHub.
   double-clicking the JAR; no build is needed. In Git, `EducationalLudo.jar` and `build/` are not stored:
   build them with `build.bat` (`run.bat` also builds the JAR when it is missing).
 - **We recommend unzipping into a folder whose path has no Hebrew letters**, for example `C:\Sharks\`.
-  On the release check (N2-06, #118), on Rakan's computer (system locale en-US, ANSI code page 1252),
-  double-clicking `EducationalLudo.jar` from a path with Hebrew letters failed with *Unable to access
-  jarfile*, and a first double-click on `run.bat` from that folder did not open the game. On Mohamed's
-  computer (he-IL, code page 1255), both started the game from a Hebrew-letter path. From a path without
-  Hebrew letters, both starts worked on both computers.
+  On a Windows whose ANSI code page has no Hebrew letters (for example an English Windows, code page
+  1252), Java's launcher cannot open the JAR by a double-click from a path with Hebrew letters: it shows
+  *Unable to access jarfile* or a "Java Virtual Machine Launcher" window instead of the game. **Use
+  `run.bat` there**: it starts the JAR by its relative name. T3-09's check on 15/12 (a trial ZIP of
+  `iteration-3`, Rakan's computer, en-US, code page 1252, #146): `run.bat` opened the game from
+  `משחק שרקים` in 1.46 s, and the double-click from that folder failed as described. On a Hebrew Windows
+  (code page 1255), both starts work from such a folder. From a path without Hebrew letters, both starts
+  worked on both computers. (In Iteration 2, a first double-click on `run.bat` from a Hebrew folder did
+  not open the game on that computer; T3-09 did not reproduce it.)
 - **If `run.bat` is blocked** (on 16/12, one team computer's antivirus quarantined it when it was
   double-clicked; the file only changes to its own folder, checks for Java and starts the JAR), start the
   game from a command prompt opened in the program's folder:
@@ -40,8 +44,9 @@ issues on GitHub.
 
   This starts the JAR by its relative name, as `run.bat` does, so it also works from a folder with Hebrew
   letters. Checked on 17/12 with a trial ZIP of `iteration-3` (Windows 11, code page 1255, Java 17): the
-  game window opened from a plain folder and from `משחק שרקים`. It uses the same JAR and the same `data/`
-  folder as `run.bat`. We have not changed any antivirus setting, and we do not know whether every
+  game window opened from a plain folder and from `משחק שרקים`. On code page 1252 it is the same start
+  as `run.bat`'s (change to the folder, then the relative name), which passed there from `משחק שרקים`
+  (above). It uses the same JAR and the same `data/` folder as `run.bat`. We have not changed any antivirus setting, and we do not know whether every
   antivirus product treats the file the same way.
 
 ## Tests

@@ -119,7 +119,7 @@ The two figures are real-window captures (`java.awt.Robot`) of the locally integ
 
 ---
 
-_Section still to be written by its owner: the check on a second computer (Shafeek, T3-09). Rakan's sections (T3-02, T3-07) and Shafeek's (T3-05) follow Mohamed's._
+_Rakan's sections (T3-02, T3-07) and Shafeek's (T3-05, and the JAR on two computers, T3-09) follow Mohamed's._
 
 _AI assistance: this section was drafted with Claude Code for Mohamed from the repository, the PRs and actual test runs; Mohamed reviews it before it goes into the Word report._
 
@@ -231,14 +231,16 @@ _AI assistance: Rakan's sections were drafted with Claude Code for Rakan from th
 
 ---
 
-# Shafeek's section: the Game History screen (T3-05)
+# Shafeek's sections: the Game History screen (T3-05) and the JAR on two computers (T3-09)
 
-**Owner:** Shafeek Saif. Every status below is factual **as of 15/12/2026, evening**, from GitHub. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Shafeek Saif. Every status below is factual **as of 19/12/2026, evening**, from GitHub. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
 | Game History screen, newest first, level filter, damaged rows reported (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12 on `d65fcde`, after it was updated onto #158; retargeted to `iteration-3` after #158 merged, and approved again by Mohamed 15/12 on `662e07d`; CI green on 3 systems | **yes**, 15/12 |
 | Route from the main menu to the screen (Shafeek, T3-05, in Rakan's `NavigationController`, agreed on #158) | yes, in PR #165 | with #165 | **yes**, 15/12, with #165 |
+| JAR on two computers, part 1: start-up checks 0–4 as a script, with a self-test (Shafeek, T3-09) | yes, PR #175 | changes requested by Mohamed 14/12, fixed in `79260ed`; approved by Rakan and Mohamed; CI green on 3 systems | **yes**, 15/12 |
+| JAR on two computers, part 2: the release-candidate check on three computers (Shafeek, T3-09) | the procedure (`T3-09_TwoComputers.md`, section 4), this text and the README's start-up advice, in a docs-only PR opened 19/12 | in review (19/12) | before the release build, as #149 requires for anything in the ZIP. The check itself runs on the built ZIP; its results are on #146 and at the start of the final report (3(e) below) |
 
 ## 3(a) How to run the system (Shafeek's additions)
 
@@ -250,6 +252,12 @@ _AI assistance: Rakan's sections were drafted with Claude Code for Rakan from th
   - the JAR built from #165 was in a folder named `משחק שרקים` (Hebrew letters and a space). It was loaded from inside that folder by its relative name, as `run.bat` does, and a scratch driver clicked through the real menu;
   - `data/Game.csv` had 7 rows in the staff template;
   - the screens were captured from the screen with `java.awt.Robot` (Figures S-1 and S-2).
+- **Which way to start the game, by computer (T3-09).** The same JAR runs everywhere; only the way it is started can matter:
+  - **Windows with Hebrew (code page 1255):** a double-click on `EducationalLudo.jar`, `run.bat`, or `java -jar EducationalLudo.jar`, from any folder.
+  - **Windows without Hebrew** (for example English, code page 1252): `run.bat` from any folder. A double-click works only when the folder's path has no Hebrew letters (Rakan's 3(a); section 2 of `T3-09_TwoComputers.md`).
+  - **An antivirus blocks `run.bat`:** `java -jar EducationalLudo.jar` from a Command Prompt in the program's folder (Rakan's known limitations).
+  - **macOS:** `sh run.sh` or `java -jar EducationalLudo.jar` in Terminal. Not checked by hand: no Mac was available.
+- **Checking a copy of the program (T3-09):** `tools/t3_09_check_windows.ps1` in the repository (not in the ZIP) checks a release ZIP on any Windows computer. It checks the ZIP's SHA-256, unzips it into new folders, starts the game by double-click and with `run.bat`, and saves its results to `t3_09_results.md`. The command is in section 4 of `T3-09_TwoComputers.md`.
 
 ## 3(b) Inputs (Shafeek's additions)
 
@@ -300,20 +308,36 @@ The data shown is the history file described in Rakan's 3(b). The screen never w
   - after #165 merged, `iteration-3` at `7cbfa60` (15/12 evening, also with #160): **853 passed, 0 failed, 1 skipped**. The skipped test is the opt-in check of the predefined administrator password.
 - **Do the tests find faults?** On 12/12, 14 faults were put into the code one at a time, and every one made at least one test fail (the table is in the test design).
 - **NFR-06, end to end:** a `Game.csv` with 1,000 games was read, checked, sorted, laid out and painted in **267–300 ms** in 5 runs, each in a new JVM (Windows 11, JDK 23).
-- **In the real window (13/12):** the JAR from #165 was started from a Hebrew-named folder and driven by component names. Recorded results:
+- **In the real window (13/12):** the JAR from #165 was started from a Hebrew-named folder and driven by component names; Figures S-1 and S-2 are its captures. Recorded results:
   - All: "6 games", with "1 damaged row in the history file was skipped (line 5).";
   - Medium: "2 of 6 games";
   - Main Menu: the menu is shown again.
+- **T3-09, the JAR on two computers: checks 0–4 by a script.** The procedure is in `T3-09_TwoComputers.md`, section 4. `tools/t3_09_check_windows.ps1` (#175, merged 15/12) records the computer and compares the ZIP's SHA-256 with the published one. Then it starts the game in newly unzipped folders, by double-click and with `run.bat`: from a plain folder, from `משחק שרקים`, and with `-OtherLetters` from `Тест_Ωμέγα`.
+  - A start passes only if the window "Educational Ludo - Team Sharks" appears within 20 s and the game is still running 3 s later, with no other window.
+  - The script does not check the database: the program creates `data/sharks.mv.db` on first use (the first game or the administrator login), not at start-up. Checks 7–10 cover it by hand.
+  - The script closes only the processes it started.
+  - Its self-test (`tools/t3_09_selftest/`) checks 37 expectations on three stand-in releases: 0 failed, on Shafeek's computer and on Mohamed's (#175). The script's first version failed 24 of them, and those faults were fixed before it merged.
+- **T3-09, checks 5–10 by hand:** a game at each level to the results screen; this screen after it (the new game first, the level filter); a restart that keeps the history and the questions; the administrator lock and a question change; and deleting `data/`.
+- **T3-09 trials (15/12, a ZIP of `iteration-3` `c19751c`, not the release candidate):**
+  - computer 1 (Shafeek: Windows 11, he-IL, code page 1255, Java 23): every start passed in 1.18–1.33 s. Only the double-click from `Тест_Ωμέγα` failed, as expected;
+  - computer 2 (Rakan: Windows 11, en-US, code page 1252, Java 25): `run.bat` passed from all three folders in 1.46–1.68 s, and the double-click from the plain folder in 1.82 s. The double-click from `משחק שרקים` and from `Тест_Ωμέγα` failed, as expected (#146);
+  - all the times are far under NFR-01's 5 s. These trials checked the start only, not this screen.
+- **T3-09 rehearsal (19/12, computer 1, not the release candidate):** a ZIP of the planned release merge (`iteration-3` `442973c` with #176, #177 and #163; the same tree as `b7efe2b` with #177): 314 files, **995/996** tests in the staged copy (1 opt-in skip).
+  - The script's exit code was 0: every start passed in 0.98–1.06 s, and only the double-click from `Тест_Ωμέγα` failed, as expected.
+  - An earlier run the same evening with `-ExpectDatabase` failed checks 2–4, because the database is created on first use. So that option is not used for the release candidate (`T3-09_TwoComputers.md`, section 4a).
+- **T3-09 on the release candidate:** Rakan builds it once from `iteration-3` (T3-07) and publishes its commit and SHA-256 on #146. That same file is checked and submitted. If anything in `Iteration3/` changes after it is built, it is built and checked again (agreed on #149). Checks 0–4 run on three computers:
+  - 1, Shafeek's (code page 1255, Java 23);
+  - 2, Rakan's (code page 1252, Java 25). There the game is also started with `java -jar` from a Command Prompt, because Avast blocks `run.bat`;
+  - 3, Mohamed's (Java 17.0.17, the lower limit of NFR-21).
+- **Where the release candidate's results are:** this file is inside the ZIP, and the ZIP is fixed before the checks run, so the results are not written here.
+  - Each computer posts the table from its `t3_09_results.md` on #146.
+  - The final report (`tools/make_iteration3_report_docx.py --final`) puts those tables and checks 5–10 under "Which results are which", at its start. It refuses to build unless at least two computers confirm the published SHA-256 with no unexpected failure.
 
-  Figures S-1 and S-2 are those captures.
-- **Not yet done:** the screen on a second computer and on macOS (T3-09).
-  - Part 1 of T3-09, the start-up check script, is merged (#175, 15/12). Its trial runs on computer 1 (Shafeek) and computer 2 (Rakan, English Windows, code page 1252) checked only that the game starts and stays up, not this screen.
-  - The check on the release candidate (18/12) will be added here with its actual results.
-
-## Known limitations (Shafeek's feature)
+## Known limitations (Shafeek's features)
 
 - **One fixed order:** newest first. Clicking a column header does not sort by that column.
 - **No search and no paging:** every game is in one scrolling table. Up to 1,000 games, the screen opens within the 2 s of NFR-06. Beyond 1,000, no time is promised.
 - **The timestamp:** Date & Time is shown as `DD/MM/YYYY; HH:MM:SS`, for example `11/12/2026; 23:10:00`, as in the staff template's header. It is 24-hour time, read from the clock of the computer that saved the game, with no time zone. A history file copied from a computer in another time zone shows that computer's times. The file itself stores the same value without the space after ';' (`11/12/2026;23:10:00`).
+- **macOS was not checked by hand (NFR-21).** No team member has a Mac. CI builds the code and runs every test on `macos-latest` with Java 17 (#152), but the JAR from the ZIP was never started on macOS.
 
-_AI assistance: Shafeek's section was drafted with Claude Code for Shafeek from the repository, the PRs and actual test runs; Shafeek reviews it before it goes into the Word report._
+_AI assistance: Shafeek's sections were drafted with Claude Code for Shafeek from the repository, the PRs and actual test runs; Shafeek reviewed them before they went into the Word report._

@@ -1,4 +1,4 @@
-# T3-09: the JAR on two computers (plan, findings, and computer 1)
+# T3-09: the JAR on two computers (plan, findings, trials, and the release-candidate procedure)
 
 - **Task:** T3-09 (#146). Owner: Shafeek Saif. Reviewer: Rakan Ziyan (Iteration 3 plan, section 5).
 - **SRS IDs:** NFR-10 (a runnable JAR, tested on at least two computers), NFR-21 (the same JAR on Windows and macOS, Java 17 or later), NFR-22 (data files relative to the program folder), NFR-01 (the main menu within 5 seconds of starting the program: the start-up time the script measures).
@@ -20,6 +20,19 @@ This document is written early, on 09/12, for two reasons:
 - Its exit code is 1 when a check fails.
 - The start-up time is labelled NFR-01. Before, it was wrongly labelled NFR-02, which is the game board's 2 seconds.
 - A self-test of the script is in `tools/t3_09_selftest/`. The trial run was repeated on `c19751c` (section 4a).
+
+**Updated 19/12** (part 2):
+- **Checks 5–10 can run now.** The database (#160) was merged on 15/12, and its wiring into the game (#169) on 17/12. So a game, the history and the administrator can be checked by hand.
+- **A rehearsal on computer 1:** a trial ZIP of the planned release merge (`iteration-3` `442973c` with #176, #177 and #163) was checked on 19/12 with the script (section 4a). It is not the release candidate.
+- **`-ExpectDatabase` is not used for the release candidate.** The rehearsal showed that the program creates `data\sharks.mv.db` on first use: the first game, or the administrator login. It does not create it at start-up (`SharksDatabase.connect()`). So with `-ExpectDatabase`, checks 2–4 fail on a correct build. The database is checked by hand instead, in checks 7–10.
+- **The three computers for the release candidate** (section 5):
+  - computer 1, Shafeek's;
+  - computer 2, Rakan's (code page 1252);
+  - computer 3, Mohamed's, with Java 17.0.17 (agreed on #183).
+- **Build once, check that file, submit that file** (agreed on #149, as in Iteration 2's N2-06). Rakan builds the release candidate from one `iteration-3` commit and publishes the commit and the SHA-256 on #146. If anything in `Iteration3/` changes after that, the ZIP is built and checked again.
+- **Where the results are recorded:** not in this file. It is inside the ZIP, and the ZIP is fixed before the checks run.
+  - Each computer posts the table from its `t3_09_results.md` on #146.
+  - `tools/make_iteration3_report_docx.py --final` puts those tables and checks 5–10 at the start of the final report. It writes the report only with at least two results files whose row 1 is "PASS" for the published SHA-256 and that have no unexpected failure.
 
 ## 1. What Iteration 2 left open
 
@@ -61,17 +74,22 @@ Checked with a small probe JAR (not in the repository), started from the same Cy
 **Status 15/12:** points 2 and 3 are in the code on `iteration-3`.
 - `Model/DataFolder` (#156, merged 11/12) finds `data/` from the folder of the program's own classes, through `getCodeSource()`, not from the working directory.
 - `HistoryStore` (#158, merged 14/12) names UTF-8 for every read and write.
-- Point 4 was checked by Mohamed on 11/12 and 13/12 on the integrated JAR. `data/sharks.mv.db` was created in a folder named `משחק שרקים` (N3-05, 3(a)). It is checked again here on the release candidate.
+- Point 4 was checked by Mohamed on 11/12 and 13/12 on the integrated JAR. `data/sharks.mv.db` was created in a folder named `משחק שרקים` (N3-05, 3(a)). It is checked again on the release candidate, by hand, in checks 7 and 10.
 
 ## 4. Release-candidate check (after T3-07)
 
-The ZIP is built once and its SHA-256 is recorded. That same file is copied to each computer (retrospective action 8). Each cell is filled with PASS, FAIL or "not run", and the date. Nothing is marked as run unless it was run.
+The ZIP is built once and its SHA-256 is recorded. That same file is copied to each computer (retrospective action 8). Each check is recorded as PASS, FAIL or "not run", with the date, in that computer's results on #146, not in this file ("Updated 19/12" above). Nothing is marked as run unless it was run.
 
 **Checks 0–4 on Windows are run by a script.** It prints the table rows, with the time to the game window, and saves them in `t3_09_results.md` in the test folder:
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\t3_09_check_windows.ps1 -Zip <path to iteration3_Sharks.zip> -Sha256 <published SHA-256> -WorkDir C:\sharks-t309 -OtherLetters
 ```
+
+**On a computer with an antivirus:** Avast quarantined `run.bat` on computer 2 on 16/12, a false positive (N3-05, Rakan's known limitations).
+- If it blocks `run.bat` during the check, checks 3 and 4 fail, and they are recorded as they happened: on that computer the game did not start with `run.bat`.
+- `--final` accepts only results files without an unexpected failure, so the final report then uses the other two computers.
+- On that computer, also start the game with `java -jar EducationalLudo.jar` from a Command Prompt in the unzipped folder (`cd /d <folder>` first). This is what the README says to do when an antivirus blocks `run.bat`. Record the result on #146.
 
 - **The test folders:** every start gets its own newly unzipped folder under `-WorkDir`: plain, named `משחק שרקים`, or with `-OtherLetters` named `Тест_Ωμέγα`. So every start is a first start, with no `data\` folder yet.
   - Row 0 shows the test folder.
@@ -82,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File tools\t3_09_check_windows.ps1 -Zip <pat
 - **When a start passes:**
   - The window "Educational Ludo - Team Sharks" appears within 20 s. The time is measured until then.
   - For 3 more seconds, the game is still running and no other window of it opens, such as an error dialog. These 3 seconds are not part of the time.
-  - With `-ExpectDatabase`, `data\sharks.mv.db` must also exist next to the JAR. This is off by default, because a build without the H2 wiring (#169) does not create the file.
+  - With `-ExpectDatabase`, `data\sharks.mv.db` must also exist next to the JAR. This is off by default, and it stays off for the release candidate: the program creates the file on first use, not at start-up ("Updated 19/12" above).
 - **When it fails:** a start fails if another window opens instead of the game, such as the Java launcher's "Unable to access jarfile" message. It also fails if the game closes during the 3 seconds. The row gives the window's title or the exit code.
 - **The known limit:** a double-click is expected to show the launcher's message when the JAR's path has letters the ANSI code page lacks (section 2). That case alone is reported as "FAIL, as expected".
 - **Which processes it closes:**
@@ -95,19 +113,23 @@ powershell -ExecutionPolicy Bypass -File tools\t3_09_check_windows.ps1 -Zip <pat
 - **`-OtherLetters`:** on a Hebrew Windows, the `Тест_Ωμέγα` folders show what an English Windows does with a Hebrew folder name.
 - **Self-test:** `tools/t3_09_selftest/Run-SelfTest.ps1` (section 4a).
 
-| # | Check | Computer 1 | Computer 2 | macOS |
-|---|---|---|---|---|
-| 0 | Computer: OS, locale, ANSI code page, `java -version` | | | |
-| 1 | SHA-256 of the copied ZIP equals the published one | | | |
-| 2 | Unzip into a folder without Hebrew letters and double-click the JAR: the game window appears. The time runs until Windows reports the window with its title (NFR-01: within 5 s; our own target is 2 s) | | | |
-| 3 | Start with `run.bat` (Windows) or `sh run.sh` (macOS: the scripts are stored without the execute bit) | | | |
-| 4 | Folder with Hebrew letters: `run.bat`, then a double-click on the JAR (on a non-Hebrew code page the double-click is expected to fail: record what happens) | | | |
-| 5 | A full Easy, Medium and Hard game, to the results screen | | | |
-| 6 | Game History: the game just played is first; the level filter works; a game left before its end is not listed (FR-48..FR-50) | | | |
-| 7 | Close and start again: the history and the questions are still there (`data/` next to the JAR, NFR-22) | | | |
-| 8 | Administrator login: 3 wrong passwords lock it for 30 s; then the right password opens question management (NFR-17) | | | |
-| 9 | Add, edit and delete a question; the new question can appear in a game; the database file is not readable as text (NFR-18) | | | |
-| 10 | Delete `data/`: the game still starts and creates it again (NFR-11, NFR-12) | | | |
+The checks, the same on every computer (computer 1 Shafeek's, 2 Rakan's, 3 Mohamed's with Java 17; macOS if a Mac is available):
+
+| # | Check | How |
+|---|---|---|
+| 0 | Computer: OS, locale, ANSI code page, `java -version` | script |
+| 1 | SHA-256 of the copied ZIP equals the published one | script |
+| 2 | Unzip into a folder without Hebrew letters and double-click the JAR: the game window appears. The time runs until Windows reports the window with its title (NFR-01: within 5 s; our own target is 2 s) | script |
+| 3 | Start with `run.bat` (Windows) or `sh run.sh` (macOS: the scripts are stored without the execute bit) | script |
+| 4 | Folder with Hebrew letters: `run.bat`, then a double-click on the JAR (on a non-Hebrew code page the double-click is expected to fail: record what happens) | script |
+| 5 | A full Easy, Medium and Hard game, to the results screen | by hand |
+| 6 | Game History: the game just played is first; the level filter works; a game left before its end is not listed (FR-48..FR-50) | by hand |
+| 7 | Close and start again: the history and the questions are still there (`data/` next to the JAR, NFR-22) | by hand |
+| 8 | Administrator login: 3 wrong passwords lock it for 30 s; then the right password opens question management (NFR-17) | by hand |
+| 9 | Add, edit and delete a question; the new question can appear in a game; the database file is not readable as text (NFR-18) | by hand |
+| 10 | Delete `data/`: the game still starts and creates it again (NFR-11, NFR-12) | by hand |
+
+Checks 0–4 run on all three computers (the plan on #149). Checks 5–10 are done by hand on computer 1; anything the other computers check by hand is added on #146.
 
 On macOS, also record:
 - whether Java 17 or later had to be installed;
@@ -121,6 +143,33 @@ On macOS there is no script: the checks are done by hand in Terminal. The same Z
 - a double-click on the JAR in Finder.
 
 ## 4a. Trial runs on computer 1 (not the release candidate)
+
+### 19/12: a rehearsal on the planned release merge
+
+- **The trial ZIP:** `iteration-3` `442973c` with #176, #177 and #163, merged locally in the planned order (`ba0c0e7`, not pushed). It is the same tree as `iteration-3` `b7efe2b` with #177 (`00b53b3`). Built with `tools/make_iteration3_zip.py --ref ba0c0e7`:
+  - 314 files; the JAR is 3,108,879 bytes, a fat JAR with H2;
+  - 995 of 996 tests passed in the staged copy. The skipped one is the opt-in administrator-password test;
+  - SHA-256 `a495c7b9e8ef668304f72629485578a6692ad8df6777295f9f2ab5391aeaf021`.
+- **Run 1, with `-ExpectDatabase`** (20:30), exit code 1:
+  - every start opened the game window: the first double-click after 4.53 s, the others in 1.08–1.17 s;
+  - all five failed only because `data\sharks.mv.db` did not exist 3 s later;
+  - the 4d double-click failed as expected. No `data\` folder was created in any test folder.
+  - The cause is in the code: `SharksDatabase.connect()` creates the folder and the file on the first connection. That happens at the first game (`loadBank`) or at the administrator login, not at start-up. So the option was wrong for this build, not the build.
+- **Run 2, without it** (20:32), exit code 0, the command of section 4:
+
+| # | Check | Computer 1 (Shafeek), 19/12, trial ZIP `a495c7b9…f021` |
+|---|---|---|
+| 0 | Computer | Windows 11 Home, build 26300; locale he-IL; ANSI code page **1255**; Java 23.0.2; a `.jar` opens with `javaw.exe -jar "%1" %*` |
+| 1 | SHA-256 of the ZIP | PASS |
+| 2 | Double-click the JAR, folder without Hebrew letters | PASS: game window in 1.01 s; still running 3 s later, with no other window |
+| 3 | `run.bat`, folder without Hebrew letters | PASS: 1.06 s |
+| 4a | `run.bat`, folder `משחק שרקים` | PASS: 1.03 s |
+| 4b | Double-click the JAR, folder `משחק שרקים` | PASS: 0.98 s |
+| 4c | `run.bat`, folder `Тест_Ωμέγα` | PASS: 0.99 s |
+| 4d | Double-click the JAR, folder `Тест_Ωμέγα` | **FAIL, as expected**: "Java Virtual Machine Launcher" opened instead of the game (section 2) |
+
+- Every time is under NFR-01's 5 s. The 4.53 s of run 1 was the first start from this ZIP, and the slowest T3-09 start so far.
+- Checks 5–10 were not run on this trial. They are run by hand on the release candidate.
 
 ### 15/12: the script after the review on #175
 
@@ -176,10 +225,11 @@ It checks 37 expectations in six cases (A–F, listed at the top of the file). O
 - 6 runs gave the same PASS and FAIL results as on 15/12: double-click 0.81–1.03 s; `run.bat` 1.42–1.67 s.
 - That version had the four problems found in the review on #175 (see the self-test above). These results are kept only for comparison.
 
-## 5. Open questions for the team
+## 5. The team's answers (were open questions until 17/12)
 
-- **Computer 2: answered on #175 (14/12).**
-  - It is Rakan's computer: Windows 11, en-US, ANSI code page 1252, Java 25.0.1 (Temurin). This is the case that failed in Iteration 2.
-  - He runs the script with `-OtherLetters` on a trial ZIP after this fix, and again on the release candidate on 18/12.
-- **Who has a Mac?** Still open. If nobody does, the report says macOS was **not verified** by hand. The CI job on `macos-latest` (#152) only shows that the code builds and its tests pass on macOS.
-- **Java 17:** Rakan has only Java 25 and Shafeek only Java 23. Unless one of us installs Java 17 for the release-candidate check, the report says NFR-21's lower limit was checked only by CI (Java 17 on Windows, macOS and Linux).
+- **Computer 2: Rakan's** (answered on #175, 14/12).
+  - Windows 11, en-US, ANSI code page 1252, Java 25.0.1 (Temurin). This is the case that failed in Iteration 2.
+  - His trial run on 15/12 passed, with the expected double-click failure from the Hebrew-named folder (#146; N3-05, Rakan's 3(e)).
+  - Avast quarantined `run.bat` there on 16/12. See the note before the table in section 4.
+- **Computer 3: Mohamed's, with Java 17.0.17** (agreed on #183, 17/12). Rakan has only Java 25 and Shafeek only Java 23. So this computer is the one that checks NFR-21's lower limit, Java 17, by hand. CI runs every test with Java 17 on Windows, macOS and Linux (#152).
+- **macOS: no Mac was offered** (asked on #146, 13/12). The report says macOS was **not verified** by hand. The CI job on `macos-latest` only shows that the code builds and its tests pass on macOS with Java 17. It does not start the game from the release ZIP, with `sh run.sh` or a double-click in Finder.

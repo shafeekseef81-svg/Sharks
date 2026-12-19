@@ -47,7 +47,7 @@ Each owner writes their own section. This version holds Mohamed's sections: the 
 - **Data files:** the first time the questions or the administrator account are needed (the first game or the first login), the program creates `data/sharks.mv.db` **next to the JAR** (NFR-22). The file is encrypted with AES (NFR-18); the key is inside the program. It holds the questions and the administrator account (username, salt, PBKDF2 hash; never the password).
   - Checked on 11/12: the JAR was copied alone into a folder named `משחק שרקים`, which has Hebrew letters and a space. The database was created there, seeded with the questions, and survived a restart.
   - Checked again on 13/12 with the locally integrated JAR: `data/sharks.mv.db` is created next to it in the same kind of folder, and the menu, a Medium game, Game History, the login and Question Management open in the real window.
-  - **Known limit (Shafeek and Rakan, #161):** on a computer whose Windows code page has no Hebrew letters (for example 1252, en-US), a double-click or `java -jar` with the full path cannot start the JAR from a Hebrew-named folder; `run.bat` works, because it starts the JAR by its relative name. Our checks so far ran on code page 1255. The second computer is T3-09 (Shafeek).
+  - **Known limit (Shafeek and Rakan, #161):** on a computer whose Windows code page has no Hebrew letters (for example 1252, en-US), a double-click or `java -jar` with the full path cannot start the JAR from a Hebrew-named folder; `run.bat` works, because it starts the JAR by its relative name. On code page 1252, T3-09's trial on Rakan's computer (15/12, #146) confirmed it: `run.bat` started the game from `משחק שרקים`, and the double-click did not.
 - **Administrator account:** the predefined credentials are given to the course staff separately (FR-52). They are not printed in this report.
 
 ## 3(b) Inputs (Iteration 3 additions)
@@ -111,7 +111,7 @@ The two figures are real-window captures (`java.awt.Robot`) of the locally integ
 - **Setup screen on other systems (15/12):** `GameSetupLayoutTest` checks the smallest window (1006×593) and the standard one with 2, 3 and 4 players, with the computer's own font and again with every wider font installed (Verdana, DejaVu Sans, Helvetica Neue). It found the Linux and macOS failures of #179 on Windows, with Verdana, before the fix.
 
 ![Figure M-3: the setup screen at the smallest window, 1024x640, with 4 players: every number badge, name hint, counter and level card is whole (#179, 15/12)](images/N3-05_Setup_1024x640.png)
-- **Not yet done:** the release candidate, and the JAR on a second computer and on macOS (T3-09, Shafeek). A start-up trial on a second computer passed on 15/12 with a trial ZIP, which is not the release candidate. Until the release candidate is checked, NFR-10 and NFR-21 are reported as not verified for Iteration 3.
+- **On two computers and on macOS (T3-09, Shafeek):** start-up trials passed on computer 1 and computer 2 (code page 1252) on 15/12, and a rehearsal on the planned release merge on 19/12, all with trial ZIPs. This file is inside the ZIP, so the release candidate's checks are not written here: they are on #146 and in the release part of the Word report. macOS is not checked by hand (Shafeek's known limitations).
 
 ## Known limitations (Mohamed's features)
 - **The login lock** (3 failures → 30 s) is kept in memory: a restart of the program clears it. It uses a monotonic clock, so changing the computer's clock does not end it.

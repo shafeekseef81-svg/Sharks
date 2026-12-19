@@ -134,7 +134,7 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 | Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); approved by Mohamed on `37f051d` (13/12) and again on `810707d` (14/12) after `iteration-3` was merged in; CI green on 3 systems | **yes**, 14/12 (`c19751c`) |
 | Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
 | Game History screen (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12, and again 15/12 after the retarget | **yes**, 15/12 (`076bde8`) |
-| Course questions Q-043..Q-045 (Rakan, T3-08) | yes, PR #167 | approved by Mohamed; CI green on 3 systems | **yes**, 19/12 (`3543b4a`); the bank is 45 questions, 15 per level |
+| Course questions Q-043..Q-045 (Rakan, T3-08) | yes, PR #167 | approved by Mohamed 13/12; after the update and retarget, approved by Shafeek on `add70b1` (19/12); CI green on 3 systems | **yes**, 19/12 (`3543b4a`); the bank is 45 questions, 15 per level |
 
 ## 3(a) How to run the system (Rakan's additions)
 

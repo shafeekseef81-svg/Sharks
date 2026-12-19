@@ -127,7 +127,7 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 
 # Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
 
-**Owner:** Rakan Ziyan. Every status below is factual **as of 19/12/2026**, the day the release candidate was built. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Rakan Ziyan. Every status below is factual **as of 19/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
@@ -218,8 +218,6 @@ The header row is the staff template's, **character for character**, including i
   - a double-click from `משחק שרקים` or `Тест_Ωμέγα`: "FAIL, as expected": Java's launcher can't open a JAR whose path has letters code page 1252 doesn't have. This is the known limitation from Iteration 2: on such a computer, start the game with `run.bat`.
 
   The full table is on issue #146.
-
-  These will be added here with their actual results.
 
 ## Known limitations (Rakan's features)
 

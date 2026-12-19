@@ -82,6 +82,7 @@ public class GameBoardView extends GradientBackground implements ScreenView {
     private final JLabel trackInfo = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED);
     private final JPanel playerList = new JPanel();
     private final JPanel legend = new JPanel();
+    private final View.components.ToggleChip sound = new View.components.ToggleChip("Sound", true);
     private final TurnCard turnCard = new TurnCard();
     private final JLabel statusIcon = new JLabel();
     private final JLabel statusText = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Color.WHITE);
@@ -99,6 +100,15 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         back.setName("game.back");
         roll.setToolTipText("Roll the dice (Space)");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "roll");
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "sound");
+        getActionMap().put("sound", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isShowing() && View.components.ModalOverlay.openCount() == 0) {
+                    sound.doClick();
+                }
+            }
+        });
         getActionMap().put("roll", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -162,7 +172,17 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         col.add(UiKit.vgap(10));
 
         CustomPanel legendCard = glass(new BorderLayout(0, 8));
-        legendCard.add(UiKit.label("BOARD LEGEND", eyebrow(), Theme.TEXT_ON_DARK_MUTED), BorderLayout.NORTH);
+        JPanel legendHead = new JPanel(new BorderLayout(8, 0));
+        legendHead.setOpaque(false);
+        legendHead.add(UiKit.label("BOARD LEGEND", eyebrow(), Theme.TEXT_ON_DARK_MUTED), BorderLayout.WEST);
+        // B8: sound on or off (also the M key). Sound only repeats what the screen shows.
+        sound.setName("game.sound");
+        sound.setSelected(!View.components.Sfx.isMuted());
+        sound.setToolTipText("Game sounds on or off (M)");
+        sound.getAccessibleContext().setAccessibleName("Game sounds");
+        sound.addActionListener(e -> View.components.Sfx.setMuted(!sound.isSelected()));
+        legendHead.add(sound, BorderLayout.EAST);
+        legendCard.add(legendHead, BorderLayout.NORTH);
         legend.setOpaque(false);
         legend.setLayout(new BoxLayout(legend, BoxLayout.Y_AXIS));
         legendCard.add(legend, BorderLayout.CENTER);

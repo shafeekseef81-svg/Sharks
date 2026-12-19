@@ -13,7 +13,10 @@ import java.util.Random;
  * question of that level has been asked (SRS FR-37). Task T2-08, owner: Mohamed Zereny.
  *
  * <p>When the last question of the round has been dealt, the deck is shuffled again and a new round
- * begins, so a long game never runs out of questions.
+ * begins, so a long game never runs out of questions. A level with two or more questions never asks the same
+ * question twice in a row, not even across that boundary: if the new round would start with the question
+ * just asked, it is swapped with the last one of the new round. That costs no extra random number, so a
+ * seeded game rolls the same dice as before (smart rotation, 16/12). A level with one question repeats it.
  *
  * <p>The shuffling uses the {@link Random} it is given, so a game started with a fixed seed asks the same
  * questions in the same order, which is what makes the tests of this task repeatable.
@@ -31,6 +34,7 @@ public final class QuestionDeck {
     private final Random random;
     private final Deque<Question> remaining = new ArrayDeque<>();
     private int round;
+    private Question last;
 
     /**
      * @param level the level of every question in this deck
@@ -89,9 +93,14 @@ public final class QuestionDeck {
         if (remaining.isEmpty()) {
             List<Question> shuffled = new ArrayList<>(questions);
             Collections.shuffle(shuffled, random);
+            int end = shuffled.size() - 1;
+            if (end > 0 && shuffled.get(0) == last) {
+                Collections.swap(shuffled, 0, end);     // no immediate repeat across rounds; FR-37 still holds
+            }
             remaining.addAll(shuffled);
             round++;
         }
-        return remaining.poll();
+        last = remaining.poll();
+        return last;
     }
 }

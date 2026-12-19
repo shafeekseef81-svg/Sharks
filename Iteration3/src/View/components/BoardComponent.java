@@ -310,6 +310,7 @@ public class BoardComponent extends JComponent {
             if (i > landed[0]) {
                 landed[0] = i;
                 ripple(cellCenter(cells.get(i)), 0.45, dust);   // a light touch on every square passed
+                Sfx.play(Sfx.Sound.STEP);
             }
             // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
             double e = f * f * (3 - 2 * f);
@@ -324,6 +325,7 @@ public class BoardComponent extends JComponent {
             lifts.remove(piece);
             squash.remove(piece);
             ripple(cellCenter(cells.get(steps)), 1.0, dust);     // the final landing
+            Sfx.play(Sfx.Sound.LAND);
             repaint();
             done.run();
         });
@@ -339,6 +341,11 @@ public class BoardComponent extends JComponent {
         double dist = from.distance(to);
         int duration = jumpMillis(dist);
         double height = Math.min(2.2, 0.6 + dist * 0.12);
+        // The Model has already moved the piece: one sent home from the track was captured (FR-29).
+        boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
+        if (knockedHome) {
+            Sfx.play(Sfx.Sound.CAPTURE);
+        }
         Color dust = Theme.player(piece.color());
         ripple(from, 0.7, dust);                                  // take-off, e.g. a captured piece knocked away
         Animations.animate(duration, t -> {
@@ -352,6 +359,7 @@ public class BoardComponent extends JComponent {
             lifts.remove(piece);
             squash.remove(piece);
             ripple(to, 1.0, dust);
+            Sfx.play(piece.finished() ? Sfx.Sound.FINISH : Sfx.Sound.LAND);
             repaint();
             done.run();
         });

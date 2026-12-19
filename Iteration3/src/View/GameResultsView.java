@@ -145,6 +145,7 @@ public class GameResultsView extends JPanel implements ScreenView {
     @Override
     public void onShow() {
         confetti.start();
+        View.components.Sfx.play(View.components.Sfx.Sound.VICTORY);
     }
 
     @Override

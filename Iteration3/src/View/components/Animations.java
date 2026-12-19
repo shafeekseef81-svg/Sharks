@@ -10,6 +10,16 @@ public final class Animations {
     /** When true, animations jump to their end and delays run immediately. */
     public static volatile boolean instant = false;
 
+    /**
+     * The player's "Reduced motion" choice (bonus B9, accessibility): things no longer travel, bounce or
+     * spin. Each animation shows its last frame at once and the game goes on after a short, calm pause, so
+     * every result is still seen. Unlike {@link #instant}, it is a player setting, not a test switch.
+     */
+    public static volatile boolean reducedMotion = false;
+
+    /** The pause after an animation's last frame in reduced motion (ms): short, but long enough to see it. */
+    public static final int REDUCED_MILLIS = 140;
+
     /** Delay between two frames of the Swing timer that drives an animation. */
     public static final int FRAME_MILLIS = 15;
 
@@ -27,6 +37,17 @@ public final class Animations {
                 onDone.run();
             }
             return null;
+        }
+        if (reducedMotion) {
+            onFrame.accept(1.0);
+            Timer pause = new Timer(Math.min(durationMs, REDUCED_MILLIS), e -> {
+                if (onDone != null) {
+                    onDone.run();
+                }
+            });
+            pause.setRepeats(false);
+            pause.start();
+            return pause;
         }
         Animation animation = new Animation(durationMs, System.nanoTime(), onFrame, onDone);
         Timer timer = new Timer(FRAME_MILLIS, null);

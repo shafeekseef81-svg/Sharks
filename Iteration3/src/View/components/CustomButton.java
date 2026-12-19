@@ -257,10 +257,8 @@ public class CustomButton extends JButton {
             g2.draw(shape);
         }
         if (isFocusOwner() && enabled) {
-            g2.setColor(variant == Variant.SECONDARY ? Theme.ACCENT : new Color(255, 255, 255, 200));
-            g2.setStroke(new BasicStroke(2f));
-            g2.draw(new RoundRectangle2D.Double(inset + 2, inset + 2 + (pressed ? 1 : 0), w - inset * 2 - 4,
-                    h - inset * 2 - shadow - 4, radius - 3, radius - 3));
+            Theme.paintFocusRing(g2, new RoundRectangle2D.Double(inset + 2.5, inset + 2.5 + (pressed ? 1 : 0),
+                    w - inset * 2 - 5, h - inset * 2 - shadow - 5, radius - 3, radius - 3));
         }
 
         Color text = textColor();

@@ -38,8 +38,8 @@ public class Confetti extends JComponent {
     public void start() {
         stop();
         particles.clear();
-        if (Animations.instant) {
-            return;
+        if (Animations.instant || Animations.reducedMotion) {
+            return;                                           // B9: no falling confetti in reduced motion
         }
         Color[] colors = {
                 Theme.player(PlayerColor.RED), Theme.player(PlayerColor.GREEN), Theme.player(PlayerColor.YELLOW),

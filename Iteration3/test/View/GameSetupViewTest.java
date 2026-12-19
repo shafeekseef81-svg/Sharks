@@ -72,6 +72,129 @@ class GameSetupViewTest {
         }
     }
 
+    // ------------------------------------------------------------------ B9: reduced motion
+
+    @Test
+    @DisplayName("B9: the Motion chips switch reduced motion on and off, and show the current choice")
+    void theMotionChipsSwitchReducedMotion() {
+        boolean before = View.components.Animations.reducedMotion;
+        try {
+            onEdt(() -> {
+                View.components.Animations.reducedMotion = false;
+                GameSetupView view = new GameSetupView();
+                assertTrue(toggle(view, "setup.motion.full").isSelected(), "full motion is the default");
+                toggle(view, "setup.motion.reduced").doClick();
+                assertTrue(View.components.Animations.reducedMotion);
+                assertTrue(toggle(new GameSetupView(), "setup.motion.reduced").isSelected(),
+                        "a new setup screen shows the choice already made");
+                toggle(view, "setup.motion.full").doClick();
+                assertFalse(View.components.Animations.reducedMotion);
+            });
+        } finally {
+            View.components.Animations.reducedMotion = before;
+        }
+    }
+
+    /**
+     * The content sizes of the window: the minimum (1024x640), the size Shafeek found the Motion chips cut off
+     * (1264x681), and Main's default (1280x760), each without the window frame (review of #176).
+     */
+    private static final int[][] CONTENT_SIZES = {{1010, 603}, {1250, 644}, {1266, 723}};
+
+    @Test
+    @DisplayName("B9 (review of #176): with 2, 3 or 4 players, every setup control is fully visible at the "
+            + "minimum and the standard window size")
+    void everySetupControlIsFullyVisibleAtEverySupportedSize() {
+        onEdt(() -> {
+            for (int[] size : CONTENT_SIZES) {
+                for (int players = 2; players <= 4; players++) {
+                    GameSetupView view = new GameSetupView();
+                    view.setPlayerCount(players);
+                    layOut(view, size[0], size[1]);
+                    List<Component> controls = new ArrayList<>();
+                    collectShownControls(view, controls);
+                    for (String name : new String[] {"setup.motion.full", "setup.motion.reduced", "setup.start",
+                            "setup.back", "setup.level.hard"}) {
+                        assertTrue(controls.contains(child(view, name)), name + " is shown");
+                    }
+                    for (javax.swing.JLabel label : headerLabels(view)) {
+                        assertTrue(label.getWidth() >= label.getPreferredSize().width,
+                                "\"" + label.getText() + "\" is not shortened at " + size[0] + "x" + size[1]);
+                    }
+                    for (Component c : controls) {
+                        java.awt.Rectangle seen = visiblePart(c, view);
+                        assertEquals(new java.awt.Rectangle(0, 0, c.getWidth(), c.getHeight()), seen,
+                                c.getName() + " must be fully visible at " + size[0] + "x" + size[1] + " with "
+                                        + players + " players");
+                    }
+                }
+            }
+        });
+    }
+
+    /** The title, the subtitle and the Motion label: every label in the screen's header row. */
+    private static List<javax.swing.JLabel> headerLabels(GameSetupView view) {
+        List<javax.swing.JLabel> out = new ArrayList<>();
+        Component header = ((java.awt.BorderLayout) view.getLayout()).getLayoutComponent(java.awt.BorderLayout.NORTH);
+        collectLabels((Container) header, out);
+        assertTrue(out.size() >= 3, "title, subtitle and Motion");
+        return out;
+    }
+
+    private static void collectLabels(Container c, List<javax.swing.JLabel> out) {
+        for (Component child : c.getComponents()) {
+            if (child instanceof javax.swing.JLabel && child.isVisible()) {
+                out.add((javax.swing.JLabel) child);
+            } else if (child instanceof Container) {
+                collectLabels((Container) child, out);
+            }
+        }
+    }
+
+    /** Sets the size and lays out the whole tree, as the window would, without a JFrame (headless). */
+    private static void layOut(Container c, int width, int height) {
+        c.setSize(width, height);
+        layOutTree(c);
+    }
+
+    private static void layOutTree(Container c) {
+        c.doLayout();
+        for (Component child : c.getComponents()) {
+            if (child instanceof Container) {
+                layOutTree((Container) child);
+            }
+        }
+    }
+
+    /** The named setup controls whose whole chain of parents is visible. */
+    private static void collectShownControls(Container c, List<Component> out) {
+        for (Component child : c.getComponents()) {
+            if (!child.isVisible()) {
+                continue;
+            }
+            if (child.getName() != null && child.getName().startsWith("setup.") && child instanceof AbstractButton) {
+                out.add(child);
+            }
+            if (child instanceof Container) {
+                collectShownControls((Container) child, out);
+            }
+        }
+    }
+
+    /** The part of {@code c} (in its own coordinates) that every parent up to {@code root} leaves on screen. */
+    private static java.awt.Rectangle visiblePart(Component c, Component root) {
+        java.awt.Rectangle seen = new java.awt.Rectangle(0, 0, c.getWidth(), c.getHeight());
+        int dx = 0;
+        int dy = 0;
+        for (Component p = c; p != root; p = p.getParent()) {
+            dx += p.getX();
+            dy += p.getY();
+            Container parent = p.getParent();
+            seen = seen.intersection(new java.awt.Rectangle(-dx, -dy, parent.getWidth(), parent.getHeight()));
+        }
+        return seen.isEmpty() ? new java.awt.Rectangle() : seen;
+    }
+
     // ------------------------------------------------------------------ FR-04: 2 to 4 players
 
     @Test

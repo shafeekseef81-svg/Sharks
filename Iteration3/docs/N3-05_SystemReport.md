@@ -127,13 +127,14 @@ _AI assistance: this section was drafted with Claude Code for Mohamed from the r
 
 # Rakan's sections: the game history (T3-02) and the fat JAR and release (T3-07)
 
-**Owner:** Rakan Ziyan. Every status below is factual **as of 16/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
+**Owner:** Rakan Ziyan. Every status below is factual **as of 19/12/2026**. The terms (implemented, in review, merged) are the ones defined at the top of this report.
 
 | Feature (owner) | Implemented | Reviewed | Merged |
 |---|---|---|---|
 | Game history CSV, saved at game over (Rakan, T3-02) | yes, PR #158 | changes requested 11/12; fixed 13/12 (`6c3ea29`); approved by Mohamed on `37f051d` (13/12) and again on `810707d` (14/12) after `iteration-3` was merged in; CI green on 3 systems | **yes**, 14/12 (`c19751c`) |
 | Fat JAR with H2, release script (Rakan, T3-07) | yes, PR #159 | Mohamed approved 11/12 | **yes**, 13/12 |
 | Game History screen (Shafeek, T3-05) | yes, PR #165 | approved by Mohamed 13/12, and again 15/12 after the retarget | **yes**, 15/12 (`076bde8`) |
+| Course questions Q-043..Q-045 (Rakan, T3-08) | yes, PR #167 | approved by Mohamed 13/12; after the update and retarget, approved by Shafeek on `add70b1` (19/12); CI green on 3 systems | **yes**, 19/12 (`3543b4a`); the bank is 45 questions, 15 per level |
 
 ## 3(a) How to run the system (Rakan's additions)
 
@@ -209,17 +210,14 @@ The header row is the staff template's, **character for character**, including i
   - a game left early from the board: **nothing saved**, no `data/` folder was created (FR-03, FR-63);
   - a full 2-player Easy game with Hebrew names, played to the end: Game History showed **1 game** (ID 1, Easy, 16/12/2026; 18:22:40, the two names, duration 00:13:00), and `data/Game.csv` had the template header and the row `1,easy,16/12/2026;18:22:40,עגכע,גכע,,,00:13:00`. The Hebrew letters are stored as UTF-8 (checked code point by code point);
   - **started with `java -jar`, not `run.bat`:** on this computer Avast quarantined `run.bat` when it was double-clicked, and then blocked running it from any folder. On 15/12, before that, the same `run.bat` passed checks 3, 4a and 4c here (T3-09). The file only changes to its folder and starts `javaw -jar EducationalLudo.jar`; this is a false positive. It is listed under known limitations.
-- **Not yet done:**
-  - the final ZIP, which is built **once**, from the merged `iteration-3`, at release (N3-06);
-  - the two-computer check on the release candidate (T3-09, 18/12), with the published SHA-256.
+- **Trial build before the cut-off (19/12):** `tools/make_iteration3_zip.py` on `iteration-3` `442973c` (after #167 and #186): 310 files, fat JAR with H2, Java 17 class files, **967/968** tests in the staged copy (1 opt-in skip), 0 failed.
+- **The release candidate** is built **once**, from the last `iteration-3` commit before the release PR, and that same file is checked and submitted (rule on #149). Its commit, SHA-256 and the T3-09 results of every computer are in the release part of this report, which is generated after the checks, and on issue #146. This file is inside the ZIP, so it cannot name its own SHA-256.
 - **Trial on computer 2 (15/12, not the release candidate):** Rakan's computer, Windows 11, en-US, ANSI code page **1252**, Java 25.0.1. A trial ZIP of `iteration-3` `c19751c` (248 files, **809/810** in the staged copy, 1 opt-in skip), checked with Shafeek's `tools/t3_09_check_windows.ps1` (#175, merged 15/12) and `-OtherLetters`; exit code 0:
   - `run.bat` from a plain folder, from `משחק שרקים` and from `Тест_Ωμέγα`: **PASS**, the game window in 1.46–1.68 s, still running 3 s later;
   - a double-click from a plain folder: **PASS**, 1.82 s;
   - a double-click from `משחק שרקים` or `Тест_Ωμέγα`: "FAIL, as expected": Java's launcher can't open a JAR whose path has letters code page 1252 doesn't have. This is the known limitation from Iteration 2: on such a computer, start the game with `run.bat`.
 
   The full table is on issue #146.
-
-  These will be added here with their actual results.
 
 ## Known limitations (Rakan's features)
 

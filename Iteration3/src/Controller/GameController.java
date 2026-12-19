@@ -94,6 +94,7 @@ public final class GameController {
         view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
         view.board().setPieceListener(this::pieceSelected);
         view.bind(model);
+        ChatController.attach(model, view);     // bonus B11: the players' chat; it never changes the game
         model.addListener(this::onModelEvent);
         model.clock().start();
         clockTimer = new Timer(1000, e -> showClock());

@@ -1,0 +1,435 @@
+package Controller;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import javax.swing.Timer;
+
+import Model.DiceRoll;
+import Model.EffectQueue;
+import Model.GameClock;
+import Model.GameEvent;
+import Model.GameModel;
+import Model.GameSettings;
+import Model.HistoryStore;
+import Model.Move;
+import Model.MoveResult;
+import Model.Piece;
+import Model.Player;
+import Model.SquareType;
+import Model.TurnPhase;
+import View.GameBoardView;
+import View.GameBoardView.StatusKind;
+import View.QuestionDialog;
+import View.SurpriseDialog;
+import View.components.Animations;
+import View.components.BoardComponent;
+import View.components.Icons;
+import View.components.ModalOverlay;
+import View.components.Theme;
+
+/**
+ * Connects the game board screen to the game model (task N02, integration). It calls the model, runs the dice
+ * and piece animations in order, and shows the model's messages. It contains no game rules: legal moves,
+ * extra rolls, the rule of 6, captures, finishing and ranking are all decided in the {@code Model} package
+ * (NFR-08). The model also ends turns by itself and reports it with {@link GameEvent.Type#TURN_PASSED}.
+ *
+ * <p>Owner: Rakan Ziyan. All methods run on the Swing event thread.
+ */
+public final class GameController {
+
+    /** Pause that lets the players read a "turn passes" message before the next turn starts. */
+    static final int PASS_DELAY_MS = 1800;
+    /** Pause after the last move before the results screen. */
+    static final int GAME_OVER_DELAY_MS = 1000;
+
+    private final NavigationController nav;
+    private GameModel model;
+    private GameBoardView view;
+    private Timer clockTimer;
+    /** True while the dice or a piece are animated, so clicks and rolls are ignored (FR-15, FR-20). */
+    private boolean busy;
+    /** Message of the last {@link GameEvent.Type#TURN_PASSED} event (FR-22, FR-23), or null. */
+    private String passMessage;
+    /** Players passed over by the surprise "skip the next turn" (Q56), announced when the next turn starts. */
+    private String skipNews = "";
+    /** Increases with every new game, so delayed actions of an old game do nothing. */
+    private int generation;
+    /** Where completed games are saved (T3-02); tests replace it with a temporary file. */
+    private HistoryStore history = HistoryStore.getInstance();
+    /** True once the current game is in the history, so a game is saved at most once (FR-63). */
+    private boolean saved;
+
+    /** @param nav the navigation controller (screens and dialogs) */
+    public GameController(NavigationController nav) {
+        this.nav = nav;
+    }
+
+    /**
+     * Creates a new game and its board screen. The settings are already validated (FR-08) and cannot change
+     * from now on (FR-09).
+     *
+     * @param settings validated settings
+     * @param random   random source for the board and the dice
+     * @return the board screen of the new game
+     */
+    public GameBoardView newGame(GameSettings settings, Random random) {
+        return newGame(settings, random, Model.QuestionBank.ofCourseQuestions());
+    }
+
+    /** Starts a game that asks the questions of {@code bank} (the database's, T3-01). */
+    public GameBoardView newGame(GameSettings settings, Random random, Model.QuestionBank bank) {
+        stop();
+        generation++;
+        busy = false;
+        passMessage = null;
+        skipNews = "";
+        saved = false;
+        model = new GameModel(settings, random, bank);
+        view = new GameBoardView();
+        view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
+        view.board().setPieceListener(this::pieceSelected);
+        view.bind(model);
+        ChatController.attach(model, view);     // bonus B11: the players' chat; it never changes the game
+        model.addListener(this::onModelEvent);
+        model.clock().start();
+        clockTimer = new Timer(1000, e -> showClock());
+        clockTimer.start();
+        showClock();
+        startTurn();
+        return view;
+    }
+
+    /** Stops the running game: the clock and any pending delayed action. */
+    public void stop() {
+        generation++;
+        stopClock();
+    }
+
+    /** Stops the game time and its display, without cancelling pending actions. */
+    private void stopClock() {
+        if (clockTimer != null) {
+            clockTimer.stop();
+            clockTimer = null;
+        }
+        if (model != null) {
+            model.clock().stop();
+        }
+    }
+
+    private void onModelEvent(GameEvent event) {
+        if (event.type() == GameEvent.Type.TURN_PASSED) {
+            passMessage = event.message();
+        }
+        if (event.type() == GameEvent.Type.TURN_SKIPPED) {
+            skipNews += event.message() + " "; // shown when the next turn starts (Q56)
+        }
+        view.refresh();
+    }
+
+    private void showClock() {
+        if (model != null && view != null) {
+            view.setElapsed(GameClock.format(model.clock().elapsedMillis()));
+        }
+    }
+
+    // ------------------------------------------------------------------ roll (FR-15..FR-17, FR-21..FR-23)
+
+    /** Roll button or Space key (FR-15). Ignored while busy, after the game, or while a move must be chosen. */
+    void roll() {
+        if (busy || model.isGameOver() || !model.legalMoves().isEmpty()) {
+            return;
+        }
+        busy = true;
+        view.setControls(false, true);
+        Player roller = model.currentPlayer();
+        passMessage = null;
+        DiceRoll roll = model.roll(); // every level has its dice since T2-04
+        int game = generation;
+        view.regularDie().roll(roll.regular(), () -> {
+            if (game == generation) {
+                afterRoll(roller, roll);
+            }
+        });
+    }
+
+    private void afterRoll(Player roller, DiceRoll roll) {
+        view.showRoll(roll);
+        if (passMessage != null) {
+            // The model already ended the turn: a cancelled third 6 (FR-22) or no legal move (FR-23).
+            if (roll.cancelled()) {
+                view.board().showBanner("Roll cancelled", Theme.WARNING);
+            }
+            view.setStatus(passMessage + " Next: " + model.currentPlayer().name() + ".", StatusKind.WARNING);
+            later(PASS_DELAY_MS, this::startTurn);
+            return;
+        }
+        Map<Piece, Move> moves = model.legalMoves();
+        if (moves.isEmpty()) {
+            // A 6 without a legal move still gives another roll (FR-21).
+            busy = false;
+            view.setControls(true, true);
+            view.setStatus(roller.name() + ": no piece can move, but you rolled a 6. Roll again!",
+                    StatusKind.WARNING);
+            return;
+        }
+        Map<Piece, Integer> targets = new LinkedHashMap<>();
+        for (Map.Entry<Piece, Move> e : moves.entrySet()) {
+            targets.put(e.getKey(), e.getValue().targetProgress());
+        }
+        view.board().setTargets(targets);
+        view.board().setInteractive(true);
+        busy = false;
+        boolean canExit = targets.keySet().stream().anyMatch(Piece::inCastle);
+        view.setStatus(roller.name() + (canExit
+                ? ": you rolled a 6. Click a glowing piece: bring one out, or move one on the board."
+                : ": click a glowing piece to move it."), StatusKind.INFO);
+    }
+
+    // ------------------------------------------------------------------ move (FR-20, FR-24, FR-26, FR-31)
+
+    /** A highlighted piece was clicked (FR-20, FR-24). Pieces without a legal move are ignored. */
+    void pieceSelected(Piece piece) {
+        if (busy || model.isGameOver() || !model.legalMoves().containsKey(piece)) {
+            return;
+        }
+        busy = true;
+        BoardComponent board = view.board();
+        board.clearTargets();
+        board.setInteractive(false);
+        Player mover = model.currentPlayer();
+        MoveResult result = model.move(piece);
+        int game = generation;
+        animate(result, () -> {
+            if (game == generation) {
+                afterMove(mover, result);
+            }
+        });
+    }
+
+    private void animate(MoveResult r, Runnable done) {
+        BoardComponent board = view.board();
+        Piece p = r.piece();
+        for (MoveResult.Capture c : r.captures()) {
+            board.holdPiece(c.piece(), board.cellCenter(c.from()));
+        }
+        Runnable afterMain = () -> animateCaptures(r, done);
+        switch (r.kind()) {
+            case STEPS -> board.animateAlong(p, r.cells(), afterMain);
+            case EXIT_CASTLE -> board.animateJump(p, board.castleSpot(p), board.cellCenter(r.cells().get(0)),
+                    afterMain);
+            case TO_CASTLE -> board.animateJump(p, board.cellCenter(r.fromCell()), board.castleSpot(p), afterMain);
+            case TO_FINISH -> board.animateJump(p, board.cellCenter(r.fromCell()), board.finishSpot(p), afterMain);
+            default -> afterMain.run();
+        }
+    }
+
+    private void animateCaptures(MoveResult r, Runnable done) {
+        if (r.captures().isEmpty()) {
+            done.run();
+            return;
+        }
+        BoardComponent board = view.board();
+        int[] left = {r.captures().size()};
+        for (MoveResult.Capture c : r.captures()) {
+            board.animateJump(c.piece(), board.cellCenter(c.from()), board.castleSpot(c.piece()), () -> {
+                if (--left[0] == 0) {
+                    done.run();
+                }
+            });
+        }
+    }
+
+    /**
+     * After a dice move or an effect move ({@code r} is null when an effect moved no piece): the end of the game,
+     * the next special square (T2-10), another roll, or the next turn.
+     */
+    private void afterMove(Player mover, MoveResult r) {
+        view.refresh();
+        // The piece's owner made the capture or the finish; after an effect it may be an opponent (FR-42).
+        String news = r == null ? "" : announce(model.playerOf(r.piece().color()), r);
+        if ((r != null && r.gameOver()) || model.isGameOver()) {
+            view.setStatus(news + "Game over!", StatusKind.SUCCESS);
+            gameOver();
+            return;
+        }
+        if (model.phase() == TurnPhase.RESOLVING) {
+            resolveEffect(mover, news);
+            return;
+        }
+        if (model.currentPlayer() == mover) {
+            // Same player again: the move was made with a 6 (FR-21), or a surprise gave an extra roll (Q27).
+            DiceRoll last = model.lastRoll();
+            boolean six = last != null && last.regular() == 6 && !last.surpriseRoll();
+            view.board().showBanner("Roll again!", Theme.player(mover.color()));
+            startTurn(news + mover.name() + (six ? " rolled a 6: roll again!" : " has an extra roll: roll again!"),
+                    StatusKind.SUCCESS);
+        } else {
+            startTurn(news, news.isEmpty() ? StatusKind.INFO : StatusKind.SUCCESS);
+        }
+    }
+
+    // ------------------------------------------------------------------ special squares (T2-10, T2-11)
+
+    /**
+     * Shows the card of the waiting question or surprise square over the board (FR-34, FR-39, NFR-05). The active
+     * player answers or chooses, whoever owns the piece that reached the square (FR-34, FR-40). The card has no
+     * Escape action, so the turn cannot go on before the square is resolved.
+     */
+    private void resolveEffect(Player turnPlayer, String news) {
+        busy = true;
+        view.board().clearTargets();
+        view.board().setInteractive(false);
+        view.setControls(false, true);
+        EffectQueue.Activation waiting = model.pendingEffect();
+        String active = model.currentPlayer().name();
+        ModalOverlay[] holder = new ModalOverlay[1];
+        if (waiting.square().type() == SquareType.QUESTION) {
+            view.setStatus(news + active + " answers a question.", StatusKind.INFO);
+            QuestionDialog card = new QuestionDialog(model.pendingQuestion(), active, model::judgeAnswer,
+                    result -> {
+                        holder[0].close();
+                        afterEffect(turnPlayer, model.applyAnswer(result));
+                    });
+            holder[0] = nav.overlay(card);
+        } else {
+            view.setStatus(news + "Surprise for " + active + "!", StatusKind.INFO);
+            SurpriseDialog card = new SurpriseDialog(model.pendingSurprise(), color -> model.playerOf(color).name(),
+                    model::resolveSurprise, result -> {
+                        holder[0].close();
+                        afterEffect(turnPlayer, model.applySurprise(result));
+                    });
+            holder[0] = nav.overlay(card);
+        }
+    }
+
+    /** Animates the move of an effect, if it moved a piece, then goes on as after a dice move (FR-42). */
+    private void afterEffect(Player turnPlayer, MoveResult r) {
+        int game = generation;
+        Runnable next = () -> {
+            if (game == generation) {
+                afterMove(turnPlayer, r);
+            }
+        };
+        if (r == null) {
+            next.run();
+        } else {
+            animate(r, next);
+        }
+    }
+
+    /** Banner and text for a capture or a finish; the decision itself was made by the model. */
+    private String announce(Player mover, MoveResult r) {
+        StringBuilder text = new StringBuilder();
+        if (!r.captures().isEmpty()) {
+            view.board().showBanner("Captured!", Theme.DANGER);
+            text.append(mover.name()).append(" captured a piece; it goes back to its castle. ");
+        }
+        if (r.playerFinished()) {
+            view.board().showBanner(mover.name() + " finished in place " + mover.rank() + "!", Theme.GOLD);
+            text.append(mover.name()).append(" brought all four pieces home (place ").append(mover.rank())
+                    .append("). ");
+        } else if (r.pieceFinished()) {
+            view.board().showBanner("Piece home!", Theme.SUCCESS);
+            text.append(mover.name()).append(" brought a piece home (").append(mover.finishedCount())
+                    .append("/4). ");
+        }
+        return text.toString();
+    }
+
+    // ------------------------------------------------------------------ turns and end of game
+
+    private void startTurn() {
+        startTurn("", StatusKind.INFO);
+    }
+
+    private void startTurn(String prefix, StatusKind kind) {
+        busy = false;
+        passMessage = null;
+        view.board().clearTargets();
+        view.board().setInteractive(false);
+        view.resetDice();
+        view.setControls(true, true);
+        String skipped = skipNews;
+        skipNews = "";
+        view.setStatus(prefix + skipped + model.currentPlayer().name() + ", roll the dice.", kind);
+        view.refresh();
+    }
+
+    /**
+     * Game over (FR-44): the clock stops and the game is saved to the history at once (FR-48, FR-63); the results
+     * follow after {@link #GAME_OVER_DELAY_MS} (FR-47). Saving first means a completed game is kept even if the
+     * players leave the board or close the window during that pause (review of #158). A game is saved at most
+     * once. Leaving a game early never gets here, so unfinished games are not saved.
+     */
+    private void gameOver() {
+        stopClock();
+        String duration = GameClock.format(model.clock().elapsedMillis());
+        String failure = saved ? null : saveToHistory(duration);
+        saved = true;
+        later(GAME_OVER_DELAY_MS, () -> finishGame(duration, failure));
+    }
+
+    /**
+     * Shows the results (FR-47). If the save failed, a warning follows them (NFR-11).
+     *
+     * @param failure {@code null} if the game was saved, otherwise the reason it was not
+     */
+    private void finishGame(String duration, String failure) {
+        stop();
+        nav.showResults(model.ranking(), model.difficulty(), duration);
+        if (failure != null) {
+            nav.info("Game History", "The game could not be saved to the game history (" + failure + ").",
+                    Icons.Type.WARNING);
+        }
+    }
+
+    /** @return {@code null} when the game was saved, otherwise the reason it was not */
+    private String saveToHistory(String duration) {
+        List<String> names = model.ranking().stream().map(Player::name).toList();
+        try {
+            history.save(model.difficulty(), LocalDateTime.now(), names, duration);
+            return null;
+        } catch (IOException | RuntimeException e) {
+            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        }
+    }
+
+    /** Tests only: saves completed games to another history file. */
+    void useHistory(HistoryStore store) {
+        history = store;
+    }
+
+    /** @return where completed games are saved; the Game History screen reads the same store (T3-05) */
+    HistoryStore history() {
+        return history;
+    }
+
+    private void later(int delayMs, Runnable action) {
+        int game = generation;
+        Animations.later(delayMs, () -> {
+            if (game == generation) {
+                action.run();
+            }
+        });
+    }
+
+    /** @return the model of the current game, or {@code null} before the first game */
+    public GameModel model() {
+        return model;
+    }
+
+    /** @return the board screen of the current game, or {@code null} before the first game */
+    public GameBoardView view() {
+        return view;
+    }
+
+    /** @return {@code true} while the dice or a piece are being animated */
+    boolean isBusy() {
+        return busy;
+    }
+}

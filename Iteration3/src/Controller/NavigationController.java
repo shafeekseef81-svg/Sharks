@@ -49,6 +49,7 @@ import View.GameBoardView;
 import View.GameHistoryView;
 import View.GameResultsView;
 import View.GameSetupView;
+import View.HowToPlayView;
 import View.MainMenuView;
 import View.ScreenView;
 
@@ -57,6 +58,7 @@ import View.ScreenView;
  *
  * <p>Owner: Rakan Ziyan (Task 02). In Iteration 3 every menu option opens its screen (FR-01, FR-02): Game
  * History (T3-05, Shafeek), and Question Management through the administrator login (T3-03, T3-04, Mohamed).
+ * Assignment 7 adds How to Play (bonus B12, Rakan).
  */
 public final class NavigationController {
 
@@ -67,6 +69,8 @@ public final class NavigationController {
     public static final String HISTORY = "history";
     public static final String ADMIN_LOGIN = "adminLogin";
     public static final String QUESTIONS = "questions";
+    /** Bonus B12: the rules screen. */
+    public static final String HOW_TO_PLAY = "howToPlay";
 
     private final JFrame frame = new JFrame("Educational Ludo - Team Sharks");
     private final CardLayout cardLayout = new CardLayout();
@@ -76,6 +80,7 @@ public final class NavigationController {
     private final GameSetupView setupView;
     private final GameResultsView resultsView;
     private final GameHistoryView historyView;
+    private final HowToPlayView howToPlayView;
     private final GameController game;
     private final QuestionRepository questionStore;
     private final AdminAccountStore accountStore;
@@ -141,11 +146,15 @@ public final class NavigationController {
         historyView.setBackAction(this::showMainMenu);
         // The screen reads the store that completed games are saved to, every time it opens (FR-49).
         historyView.setSource(() -> game.history().load());
+        menuView.setHowToPlayAction(this::showHowToPlay);
+        howToPlayView = new HowToPlayView();
+        howToPlayView.setBackAction(this::showMainMenu);
 
         register(MENU, menuView);
         register(SETUP, setupView);
         register(RESULTS, resultsView);
         register(HISTORY, historyView);
+        register(HOW_TO_PLAY, howToPlayView);
 
         frame.setContentPane(cards);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -204,6 +213,11 @@ public final class NavigationController {
     /** Game History (FR-49, FR-50): the completed games, newest first, with a level filter (T3-05). */
     public void showHistory() {
         show(HISTORY);
+    }
+
+    /** Bonus B12: the goal, a turn, the squares, the dice of each level and the keys. */
+    public void showHowToPlay() {
+        show(HOW_TO_PLAY);
     }
 
     /**
@@ -411,6 +425,10 @@ public final class NavigationController {
 
     public GameHistoryView historyView() {
         return historyView;
+    }
+
+    public HowToPlayView howToPlayView() {
+        return howToPlayView;
     }
 
     // ------------------------------------------------------------------ helpers

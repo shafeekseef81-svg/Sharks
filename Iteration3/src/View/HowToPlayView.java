@@ -1,0 +1,421 @@
+package View;
+
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.Rectangle;
+import java.awt.Shape;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
+import java.util.List;
+import java.util.Objects;
+
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
+
+import Model.Difficulty;
+import Model.DieType;
+import Model.LevelConfig;
+import Model.PlayerColor;
+import Model.SquareType;
+import View.components.CustomButton;
+import View.components.CustomPanel;
+import View.components.GradientBackground;
+import View.components.Icons;
+import View.components.SlimScrollBarUI;
+import View.components.Theme;
+import View.components.UiKit;
+
+/**
+ * Bonus B12: the How to Play screen. It explains the goal, a turn, every kind of square, the dice of each level
+ * and the keyboard keys, so a new player (or a grader) can start without reading the documents.
+ *
+ * <p>Nothing on this screen is typed in twice. The legend has one line per {@link SquareType}, chosen by an
+ * exhaustive {@code switch}: a new square type does not compile until it has a line here. The level cards read
+ * their numbers (track squares, question and surprise squares, the special die and the question steps) from
+ * {@link LevelConfig}, the same object the board is built from. The small square pictures use the colours and
+ * shapes of {@code BoardComponent.drawSquare}, so the legend looks like the board.
+ *
+ * <p>The page is in a scroll pane, so it fits the smallest supported window (NFR-23). The rules part is also
+ * available on its own through {@link #rulesContent()}, for a card that shows the rules over a running game.
+ *
+ * <p>Owner: Rakan Ziyan (Assignment 7 bonus B12).
+ */
+public class HowToPlayView extends GradientBackground implements ScreenView {
+
+    /** Width at which the text of a legend line wraps (the pictures take up to 150px on its left). */
+    static final int LEGEND_TEXT_WIDTH = 600;
+    /** Width at which the text of a full-width line wraps. */
+    static final int LINE_TEXT_WIDTH = 760;
+    /** Side of a square picture in the legend. */
+    static final int TILE = 44;
+
+    private final CustomButton back = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
+            CustomButton.Variant.LIGHT);
+    private final JScrollPane scroller;
+    private Runnable backAction = () -> { };
+
+    public HowToPlayView() {
+        super(new BorderLayout(0, 16));
+        setName("howto.screen");
+        setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
+        back.setName("howto.back");
+        back.addActionListener(e -> backAction.run());
+        add(UiKit.header(back, "How to Play", "The goal, a turn, the squares, the dice and the keys", null),
+                BorderLayout.NORTH);
+        scroller = scrollable(rulesContent());
+        add(scroller, BorderLayout.CENTER);
+    }
+
+    /** @param action what the Main Menu button does */
+    public void setBackAction(Runnable action) {
+        this.backAction = Objects.requireNonNull(action, "action");
+    }
+
+    /** Every visit starts at the top of the page. */
+    @Override
+    public void onShow() {
+        scroller.getVerticalScrollBar().setValue(0);
+    }
+
+    @Override
+    public JButton defaultButton() {
+        return back;
+    }
+
+    // ------------------------------------------------------------------ content
+
+    /**
+     * The rules as one column of cards on the dark background: goal, turn, squares, levels and keys.
+     *
+     * @return a new panel; each call builds its own, so it can be placed in more than one container
+     */
+    public static JComponent rulesContent() {
+        Column col = new Column();
+        col.setName("howto.content");
+        col.add(section("The goal", Icons.Type.TROPHY, goalLines()));
+        col.add(UiKit.vgap(14));
+        col.add(section("Your turn", Icons.Type.DICE, turnLines()));
+        col.add(UiKit.vgap(14));
+        col.add(legendSection());
+        col.add(UiKit.vgap(14));
+        col.add(levelSection());
+        col.add(UiKit.vgap(14));
+        col.add(section("Keys", Icons.Type.INFO, keyLines()));
+        return col;
+    }
+
+    static List<String> goalLines() {
+        return List.of(
+                "Bring all " + Model.Player.PIECES_PER_PLAYER + " of your pieces out of your castle, once around "
+                        + "the board, and up your home path to the centre.",
+                "Players finish in the order they bring their last piece home. When only one player is left, "
+                        + "the game ends and the podium shows the ranking. The game is then saved to Game History.");
+    }
+
+    static List<String> turnLines() {
+        return List.of(
+                "Roll the dice with the Roll button or the Space key. Only the player whose turn it is can roll.",
+                "A piece leaves its castle only on a 6 of the Regular die, onto its start square.",
+                "Move one piece by the number shown. The pieces that can move are highlighted; point at one to "
+                        + "see where it will land. If a piece can move, you must move one.",
+                "A Regular 6 gives you another roll. The third 6 in a row is cancelled and your turn ends.",
+                "Land on a single opponent piece on a square that is not protected, and it goes back to its castle.",
+                "Two of your pieces on one square make a Double Block: opponent pieces cannot pass it until one of "
+                        + "them moves. Your own pieces can.",
+                "A piece must reach the centre with the exact number; a larger roll cannot move it.");
+    }
+
+    static List<String> keyLines() {
+        return List.of(
+                "Space: roll the dice.",
+                "M: sound on or off.",
+                "A, B, C, D or 1, 2, 3, 4: choose an answer on a question card.",
+                "Enter: press the highlighted button of the screen or card.");
+    }
+
+    /**
+     * What a square does, in one or two sentences. The {@code switch} has no default on purpose: a new square
+     * type is a compile error until it is explained here.
+     */
+    static String describe(SquareType type) {
+        return switch (type) {
+            case TRACK -> "Track: an ordinary square. A piece alone here can be captured.";
+            case START -> "Start: where a piece comes in after a 6. Protected: no capture here.";
+            case ARROW -> "Arrow: the arrow of your colour turns your piece onto your home path. "
+                    + "Other colours' arrows are passed like track squares.";
+            case PROTECTION -> "Protection (star): a safe square. No piece is captured here.";
+            case QUESTION -> "Question (Medium and Hard): stop here to answer a course question. Right: move "
+                    + "forward 1, 2 or 3 steps (green Easy, yellow Medium, red Hard question). Wrong or No Answer: "
+                    + "the same number of steps back.";
+            case SURPRISE -> "Surprise (Medium and Hard): something random happens: jump to the finish, push an "
+                    + "opponent back, back to the castle, 3 steps back, skip a turn, or an extra roll. Protected.";
+            case HOME_PATH -> "Home path: the last six squares in your colour. Only your pieces enter it.";
+        };
+    }
+
+    private static JComponent legendSection() {
+        JPanel grid = new JPanel(new GridLayout(0, 1, 0, 12));
+        grid.setOpaque(false);
+        for (SquareType type : SquareType.values()) {
+            JPanel row = new JPanel(new BorderLayout(12, 0));
+            row.setOpaque(false);
+            row.setName("howto.square." + type.name().toLowerCase());
+            row.add(tiles(type), BorderLayout.WEST);
+            row.add(UiKit.wrap(describe(type), LEGEND_TEXT_WIDTH, Theme.font(Font.PLAIN, 14f), Theme.TEXT),
+                    BorderLayout.CENTER);
+            grid.add(row);
+        }
+        return card("The squares", Icons.Type.BOARD, grid);
+    }
+
+    /** A question square has a colour per question level, so it gets one picture per level. */
+    private static JComponent tiles(SquareType type) {
+        JPanel holder = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        holder.setOpaque(false);
+        if (type == SquareType.QUESTION) {
+            for (Difficulty d : Difficulty.values()) {
+                holder.add(new SquareTile(type, d));
+            }
+        } else {
+            holder.add(new SquareTile(type, null));
+        }
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(holder, BorderLayout.NORTH);
+        return top;
+    }
+
+    private static JComponent levelSection() {
+        JPanel grid = new JPanel(new GridLayout(1, 0, 14, 0));
+        grid.setOpaque(false);
+        for (Difficulty d : Difficulty.values()) {
+            grid.add(levelCard(d));
+        }
+        return card("The levels and their dice", Icons.Type.ROCKET, grid);
+    }
+
+    /** One level, with every number taken from {@link LevelConfig}. */
+    static List<String> levelLines(Difficulty d) {
+        LevelConfig c = LevelConfig.of(d);
+        DieType special = c.specialDie();
+        String dice = special == DieType.NONE
+                ? "Regular die (1-6). You move what it shows."
+                : "Regular die (1-6) and " + special.label() + " die (1-" + special.faces() + "). You move "
+                        + "Regular x (" + special.label() + " - 1), so a " + special.label() + " 1 moves nothing.";
+        String squares = c.questionSquares() == 0 && c.surpriseSquares() == 0
+                ? "No question or surprise squares."
+                : c.questionSquares() + " question squares (" + c.questionsPerLevel() + " of each colour), "
+                        + c.surpriseSquares() + " surprise squares.";
+        return List.of(
+                "Track: " + c.trackFormula() + " squares, " + c.protectionSquares() + " stars.",
+                dice,
+                squares);
+    }
+
+    private static JComponent levelCard(Difficulty d) {
+        CustomPanel card = new CustomPanel(null, CustomPanel.Style.SOLID);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setFill(Theme.levelLight(d));
+        card.setPadding(12);
+        card.setName("howto.level." + d.name().toLowerCase());
+        JLabel name = UiKit.label(d.label(), Theme.font(Font.BOLD, 17f), Theme.level(d).darker());
+        name.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(name);
+        for (String line : levelLines(d)) {
+            card.add(UiKit.vgap(6));
+            JLabel l = UiKit.wrap(line, 230, Theme.font(Font.PLAIN, 13f), Theme.TEXT);
+            l.setAlignmentX(Component.LEFT_ALIGNMENT);
+            card.add(l);
+        }
+        return card;
+    }
+
+    private static JComponent section(String title, Icons.Type icon, List<String> lines) {
+        JPanel list = new JPanel();
+        list.setOpaque(false);
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) {
+                list.add(UiKit.vgap(6));
+            }
+            JLabel l = UiKit.wrap(lines.get(i), LINE_TEXT_WIDTH, Theme.font(Font.PLAIN, 14f), Theme.TEXT);
+            l.setIcon(Icons.get(Icons.Type.ARROW_RIGHT, 12, Theme.PRIMARY));
+            l.setIconTextGap(8);
+            l.setVerticalTextPosition(SwingConstants.TOP);
+            l.setAlignmentX(Component.LEFT_ALIGNMENT);
+            list.add(l);
+        }
+        return card(title, icon, list);
+    }
+
+    private static JComponent card(String title, Icons.Type icon, JComponent body) {
+        CustomPanel card = new CustomPanel(new BorderLayout(0, 10), CustomPanel.Style.CARD);
+        card.setPadding(14, 18, 14, 18);
+        JLabel heading = UiKit.label(title, Theme.font(Font.BOLD, 18f), Theme.TEXT);
+        heading.setIcon(Icons.get(icon, 20, Theme.PRIMARY));
+        heading.setIconTextGap(8);
+        card.add(heading, BorderLayout.NORTH);
+        card.add(body, BorderLayout.CENTER);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return card;
+    }
+
+    private static JScrollPane scrollable(JComponent content) {
+        JScrollPane sp = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        sp.setName("howto.scroll");
+        sp.setBorder(BorderFactory.createEmptyBorder());
+        sp.setOpaque(false);
+        sp.getViewport().setOpaque(false);
+        SlimScrollBarUI.apply(sp.getVerticalScrollBar());
+        sp.getVerticalScrollBar().setUnitIncrement(18);
+        return sp;
+    }
+
+    /** A column that follows the width of the scroll pane, so only vertical scrolling is ever needed. */
+    private static final class Column extends JPanel implements Scrollable {
+        Column() {
+            setOpaque(false);
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+            setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 18;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return Math.max(18, visible.height - 40);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
+    /**
+     * A small picture of one square, drawn like {@code BoardComponent.drawSquare}: the same fill colours, the
+     * same "#" of a start square, star, "?", gift and arrow. Player-coloured squares use red.
+     */
+    static final class SquareTile extends JComponent {
+        private static final PlayerColor SAMPLE = PlayerColor.RED;
+        private final SquareType type;
+        private final Difficulty questionLevel;
+
+        SquareTile(SquareType type, Difficulty questionLevel) {
+            this.type = type;
+            this.questionLevel = questionLevel;
+            setName("howto.tile." + type.name().toLowerCase()
+                    + (questionLevel == null ? "" : "." + questionLevel.name().toLowerCase()));
+            Dimension size = new Dimension(TILE, TILE);
+            setPreferredSize(size);
+            setMinimumSize(size);
+            setMaximumSize(size);
+        }
+
+        SquareType type() {
+            return type;
+        }
+
+        /** The fill colour of the square on the board. */
+        Color fill() {
+            return switch (type) {
+                case HOME_PATH, START -> Theme.player(SAMPLE);
+                case QUESTION -> Theme.levelLight(questionLevel == null ? Difficulty.EASY : questionLevel);
+                default -> Color.WHITE;
+            };
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            Theme.antialias(g);
+            double cell = Math.min(getWidth(), getHeight()) - 2;
+            Rectangle2D r = new Rectangle2D.Double(1, 1, cell, cell);
+            Color fill = fill();
+            g.setPaint(new GradientPaint((float) r.getX(), (float) r.getY(), Theme.mix(fill, Color.WHITE, 0.18),
+                    (float) r.getX(), (float) r.getMaxY(), Theme.mix(fill, Color.BLACK, 0.06)));
+            g.fill(r);
+            g.setColor(Theme.BOARD_LINE);
+            g.setStroke(new BasicStroke((float) Math.max(1.0, cell * 0.045)));
+            g.draw(r);
+            double cx = r.getCenterX();
+            double cy = r.getCenterY();
+            switch (type) {
+                case START -> {
+                    Shape hash = Icons.glyph("#", Theme.font(Font.BOLD, 40f), cx, cy, cell * 0.58);
+                    g.setColor(Theme.alpha(Theme.playerDark(SAMPLE), 150));
+                    g.setStroke(new BasicStroke((float) (cell * 0.07)));
+                    g.draw(hash);
+                    g.setColor(Color.WHITE);
+                    g.fill(hash);
+                }
+                case ARROW -> {
+                    Path2D arrow = new Path2D.Double();
+                    arrow.moveTo(-0.32, -0.08);
+                    arrow.lineTo(0.06, -0.08);
+                    arrow.lineTo(0.06, -0.24);
+                    arrow.lineTo(0.34, 0.0);
+                    arrow.lineTo(0.06, 0.24);
+                    arrow.lineTo(0.06, 0.08);
+                    arrow.lineTo(-0.32, 0.08);
+                    arrow.closePath();
+                    AffineTransform at = new AffineTransform();
+                    at.translate(cx, cy);
+                    at.scale(cell, cell);
+                    g.setColor(Theme.player(SAMPLE));
+                    g.fill(at.createTransformedShape(arrow));
+                }
+                case PROTECTION -> {
+                    Shape star = Icons.star(cx, cy + cell * 0.03, cell * 0.36, cell * 0.155, 5);
+                    g.setColor(Color.WHITE);
+                    g.fill(star);
+                    g.setColor(Theme.STAR);
+                    g.setStroke(new BasicStroke((float) Math.max(1.0, cell * 0.055), BasicStroke.CAP_ROUND,
+                            BasicStroke.JOIN_ROUND));
+                    g.draw(star);
+                }
+                case QUESTION -> {
+                    g.setColor(Theme.level(questionLevel == null ? Difficulty.EASY : questionLevel));
+                    g.fill(Icons.glyph("?", Theme.font(Font.BOLD, 40f), cx, cy, cell * 0.6));
+                }
+                case SURPRISE -> Icons.gift(g, r.getX() + cell * 0.17, r.getY() + cell * 0.13, cell * 0.66,
+                        Theme.SURPRISE);
+                case TRACK, HOME_PATH -> {
+                    // plain square, as on the board
+                }
+            }
+            g.dispose();
+        }
+    }
+}

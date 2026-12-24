@@ -252,4 +252,90 @@ class HistoryStoreTest {
         assertTrue(saveMs < 1000, "save took " + saveMs + " ms");
         assertTrue(loadMs < 2000, "load took " + loadMs + " ms");
     }
+
+    // ------------------------------------------------------------------ B16: tests added for surviving mutants
+    // Each test below was written because a PIT mutant of HistoryStore survived the earlier tests
+    // (docs/B16_QA_Report.md, part 3). The line in the comment is the mutated line.
+
+    @Test
+    @DisplayName("B16 (line 136): more than four players is refused with its own message")
+    void moreThanFourPlayersIsRefused() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> store.save(Difficulty.HARD,
+                END, List.of("A", "B", "C", "D", "E"), "00:01:00"));
+        assertEquals("at most 4 players: 5", e.getMessage());
+    }
+
+    @Test
+    @DisplayName("B16 (line 172): a file saved by Excel with a byte order mark keeps its header and all rows")
+    void byteOrderMarkBeforeTheHeader() throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "\uFEFF" + HistoryStore.HEADER + CRLF + "1,easy,01/12/2026;10:00:00,Ann,Ben,,,00:12:00"
+                + CRLF, StandardCharsets.UTF_8);
+        HistoryStore.Contents c = store.load();
+        assertEquals(List.of(), c.damagedLines(), "the header after the BOM is not a damaged row");
+        assertEquals(1, c.games().size());
+    }
+
+    @Test
+    @DisplayName("B16 (line 172): a byte order mark before a first data row (no header) is not part of the ID")
+    void byteOrderMarkBeforeAFirstRow() throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "\uFEFF1,easy,01/12/2026;10:00:00,Ann,Ben,,,00:12:00" + CRLF, StandardCharsets.UTF_8);
+        HistoryStore.Contents c = store.load();
+        assertEquals(1, c.games().size());
+        assertEquals(1, c.games().get(0).gameId());
+    }
+
+    @Test
+    @DisplayName("B16 (line 190): a damaged row with no comma still counts its number for the next game ID")
+    void damagedRowWithoutComma() throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, HistoryStore.HEADER + CRLF + "41" + CRLF, StandardCharsets.UTF_8);
+        HistoryStore.Contents c = store.load();
+        assertEquals(List.of(2), c.damagedLines());
+        assertEquals(42, c.nextId(), "a new game must not reuse the number of the damaged row");
+    }
+
+    @Test
+    @DisplayName("B16 (line 231): a file ending with LF only, or with CR only, gets the new row on a line of its own")
+    void fileEndingWithLfOrCr() throws IOException {
+        for (String end : new String[] {"\n", "\r"}) {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, HistoryStore.HEADER + end + "1,easy,01/12/2026;10:00:00,Ann,Ben,,,00:12:00" + end,
+                    StandardCharsets.UTF_8);
+            store.save(Difficulty.EASY, END, List.of("Cid", "Dan"), "00:05:00");
+            HistoryStore.Contents c = store.load();
+            assertEquals(List.of(), c.damagedLines(), "line end " + (end.equals("\n") ? "LF" : "CR"));
+            assertEquals(2, c.games().size());
+            assertFalse(content().contains(end + CRLF), "no empty line is put before the new row");
+            assertTrue(content().endsWith(end + "2,easy,11/12/2026;09:05:07,Cid,Dan,,,00:05:00" + CRLF), content());
+        }
+    }
+
+    @Test
+    @DisplayName("B16 (line 255): a name that starts with a comma or a quote is quoted and read back unchanged")
+    void nameStartingWithCommaOrQuote() throws IOException {
+        store.save(Difficulty.EASY, END, List.of(",Ann", "\"Ben"), "00:05:00");
+        assertTrue(content().contains(",\",Ann\",\"\"\"Ben\","), content());
+        assertEquals(List.of(",Ann", "\"Ben", "", ""), store.games().get(0).places());
+    }
+
+    @Test
+    @DisplayName("B16 (lines 286-308): split() follows RFC 4180 and refuses broken quoting with its own message")
+    void splitRules() {
+        assertEquals(List.of("a", ""), HistoryStore.split("a,"), "a trailing comma is an empty last field");
+        assertEquals(List.of("a"), HistoryStore.split("\"a\""), "a quoted last field");
+        assertEquals(List.of("a\"b", "c"), HistoryStore.split("\"a\"\"b\",c"));
+        assertEquals(List.of("", ""), HistoryStore.split(","));
+        assertEquals("unclosed quote",
+                assertThrows(IllegalArgumentException.class, () -> HistoryStore.split("\"abc")).getMessage());
+        assertEquals("unclosed quote",
+                assertThrows(IllegalArgumentException.class, () -> HistoryStore.split("x,\"")).getMessage());
+        assertEquals("text after a closing quote",
+                assertThrows(IllegalArgumentException.class, () -> HistoryStore.split("\"a\"b,c")).getMessage());
+        assertEquals("text after a closing quote",
+                assertThrows(IllegalArgumentException.class, () -> HistoryStore.split("\"a\"b")).getMessage());
+        assertEquals("quote inside an unquoted field",
+                assertThrows(IllegalArgumentException.class, () -> HistoryStore.split("a\"b,c")).getMessage());
+    }
 }

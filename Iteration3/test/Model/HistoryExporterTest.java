@@ -88,6 +88,7 @@ class HistoryExporterTest {
         assertEquals("\"say \"\"hi\"\"\"", HistoryExporter.cell("say \"hi\""));
         assertEquals("\"two\nlines\"", HistoryExporter.cell("two\nlines"));
         assertEquals("\" pad\"", HistoryExporter.cell(" pad"));
+        assertEquals("\"pad \"", HistoryExporter.cell("pad "), "B16 (line 114): a trailing space is kept by quoting");
         assertEquals("", HistoryExporter.cell(""));
         assertEquals("", HistoryExporter.cell(null));
     }

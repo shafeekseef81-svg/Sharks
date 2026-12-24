@@ -51,12 +51,14 @@ import View.GameResultsView;
 import View.GameSetupView;
 import View.MainMenuView;
 import View.ScreenView;
+import View.StatisticsView;
 
 /**
  * Owns the window and moves between screens (FR-01..FR-03), and shows modal dialogs.
  *
  * <p>Owner: Rakan Ziyan (Task 02). In Iteration 3 every menu option opens its screen (FR-01, FR-02): Game
  * History (T3-05, Shafeek), and Question Management through the administrator login (T3-03, T3-04, Mohamed).
+ * Assignment 7 adds Statistics, opened from Game History (bonus B14, Rakan).
  */
 public final class NavigationController {
 
@@ -67,6 +69,8 @@ public final class NavigationController {
     public static final String HISTORY = "history";
     public static final String ADMIN_LOGIN = "adminLogin";
     public static final String QUESTIONS = "questions";
+    /** Bonus B14: the Statistics screen, opened from Game History. */
+    public static final String STATISTICS = "statistics";
 
     private final JFrame frame = new JFrame("Educational Ludo - Team Sharks");
     private final CardLayout cardLayout = new CardLayout();
@@ -76,6 +80,7 @@ public final class NavigationController {
     private final GameSetupView setupView;
     private final GameResultsView resultsView;
     private final GameHistoryView historyView;
+    private final StatisticsView statisticsView;
     private final GameController game;
     private final QuestionRepository questionStore;
     private final AdminAccountStore accountStore;
@@ -141,11 +146,17 @@ public final class NavigationController {
         historyView.setBackAction(this::showMainMenu);
         // The screen reads the store that completed games are saved to, every time it opens (FR-49).
         historyView.setSource(() -> game.history().load());
+        // B14: the statistics count the same history; Back returns to Game History.
+        statisticsView = new StatisticsView();
+        statisticsView.setSource(() -> game.history().load());
+        statisticsView.setBackAction(this::showHistory);
+        historyView.setStatisticsAction(this::showStatistics);
 
         register(MENU, menuView);
         register(SETUP, setupView);
         register(RESULTS, resultsView);
         register(HISTORY, historyView);
+        register(STATISTICS, statisticsView);
 
         frame.setContentPane(cards);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -204,6 +215,11 @@ public final class NavigationController {
     /** Game History (FR-49, FR-50): the completed games, newest first, with a level filter (T3-05). */
     public void showHistory() {
         show(HISTORY);
+    }
+
+    /** Bonus B14: the Hall of Fame and the level records of the game history. */
+    public void showStatistics() {
+        show(STATISTICS);
     }
 
     /**
@@ -411,6 +427,10 @@ public final class NavigationController {
 
     public GameHistoryView historyView() {
         return historyView;
+    }
+
+    public StatisticsView statisticsView() {
+        return statisticsView;
     }
 
     // ------------------------------------------------------------------ helpers

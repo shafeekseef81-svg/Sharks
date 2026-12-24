@@ -103,6 +103,29 @@ class NavigationControllerTest {
     }
 
     @Test
+    @DisplayName("B14: Game History -> Statistics counts the saved games, and its button goes back to Game History")
+    void statisticsFromGameHistory(@TempDir Path temp) throws Exception {
+        Path file = temp.resolve("data").resolve("Game.csv");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, HistoryStore.HEADER + "\r\n"
+                + "1,easy,01/12/2026;10:00:00,Ann,Ben,,,00:12:00\r\n"
+                + "2,hard,02/12/2026;10:00:00,Ann,Ben,,,00:20:00\r\n", StandardCharsets.UTF_8);
+        onEdt(() -> {
+            nav.game().useHistory(new HistoryStore(file));
+            click(nav.menuView(), "menu.history");
+            click(nav.historyView(), "history.statistics");
+            assertEquals(NavigationController.STATISTICS, nav.currentScreen());
+            assertSame(nav.statisticsView().defaultButton(), nav.frame().getRootPane().getDefaultButton());
+            JTable table = nav.statisticsView().table();
+            assertEquals(2, table.getRowCount());
+            assertEquals("Ann", table.getValueAt(0, 1));
+            assertEquals("2", table.getValueAt(0, 3), "Ann won both games");
+            click(nav.statisticsView(), "stats.back");
+            assertEquals(NavigationController.HISTORY, nav.currentScreen());
+        });
+    }
+
+    @Test
     @DisplayName("T3-05 FR-49, NFR-12: Game History opens its screen with the saved games, and Main Menu goes back")
     void gameHistoryOpensItsScreen(@TempDir Path temp) throws Exception {
         // The file the game saves to, in the staff template: two games and one damaged row (line 3).

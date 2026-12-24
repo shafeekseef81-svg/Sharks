@@ -88,6 +88,8 @@ class HowToPlayViewTest {
         assertTrue(HowToPlayView.describe(SquareType.START).contains("after a 6"));
         assertTrue(HowToPlayView.describe(SquareType.ARROW).contains("home path"));
         assertTrue(HowToPlayView.describe(SquareType.HOME_PATH).contains("six squares"));
+        assertTrue(HowToPlayView.describe(SquareType.TRACK).contains("old start"),
+                "the board legend's \"Old start (no effect)\" square is explained too");
         String question = HowToPlayView.describe(SquareType.QUESTION);
         for (Difficulty d : Difficulty.values()) {
             assertTrue(question.contains(String.valueOf(d.questionSteps())),
@@ -174,6 +176,8 @@ class HowToPlayViewTest {
         assertEquals(Theme.player(PlayerColor.RED), new HowToPlayView.SquareTile(SquareType.START, null).fill());
         assertEquals(Theme.player(PlayerColor.RED), new HowToPlayView.SquareTile(SquareType.HOME_PATH, null).fill());
         assertEquals(Color.WHITE, new HowToPlayView.SquareTile(SquareType.TRACK, null).fill());
+        assertEquals(Theme.player(PlayerColor.RED), new HowToPlayView.SquareTile(SquareType.TRACK, null, true).fill(),
+                "the old start square of Medium and Hard is a track square in a player colour");
         assertEquals(Theme.levelLight(Difficulty.HARD),
                 new HowToPlayView.SquareTile(SquareType.QUESTION, Difficulty.HARD).fill());
     }

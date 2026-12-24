@@ -156,7 +156,8 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
      */
     static String describe(SquareType type) {
         return switch (type) {
-            case TRACK -> "Track: an ordinary square. A piece alone here can be captured.";
+            case TRACK -> "Track: an ordinary square. A piece alone here can be captured. On Medium and Hard "
+                    + "a coloured track square is the old start of the classic board: it works like any track square.";
             case START -> "Start: where a piece comes in after a 6. Protected: no capture here.";
             case ARROW -> "Arrow: the arrow of your colour turns your piece onto your home path. "
                     + "Other colours' arrows are passed like track squares.";
@@ -193,6 +194,9 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
             for (Difficulty d : Difficulty.values()) {
                 holder.add(new SquareTile(type, d));
             }
+        } else if (type == SquareType.TRACK) {
+            holder.add(new SquareTile(type, null));
+            holder.add(new SquareTile(type, null, true));   // the old start square of Medium and Hard
         } else {
             holder.add(new SquareTile(type, null));
         }
@@ -331,12 +335,20 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
         private static final PlayerColor SAMPLE = PlayerColor.RED;
         private final SquareType type;
         private final Difficulty questionLevel;
+        /** A track square drawn in a player colour: the old start square of Medium and Hard. */
+        private final boolean tinted;
 
         SquareTile(SquareType type, Difficulty questionLevel) {
+            this(type, questionLevel, false);
+        }
+
+        SquareTile(SquareType type, Difficulty questionLevel, boolean tinted) {
             this.type = type;
             this.questionLevel = questionLevel;
+            this.tinted = tinted;
             setName("howto.tile." + type.name().toLowerCase()
-                    + (questionLevel == null ? "" : "." + questionLevel.name().toLowerCase()));
+                    + (questionLevel == null ? "" : "." + questionLevel.name().toLowerCase())
+                    + (tinted ? ".tinted" : ""));
             Dimension size = new Dimension(TILE, TILE);
             setPreferredSize(size);
             setMinimumSize(size);
@@ -352,7 +364,7 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
             return switch (type) {
                 case HOME_PATH, START -> Theme.player(SAMPLE);
                 case QUESTION -> Theme.levelLight(questionLevel == null ? Difficulty.EASY : questionLevel);
-                default -> Color.WHITE;
+                default -> tinted ? Theme.player(SAMPLE) : Color.WHITE;
             };
         }
 

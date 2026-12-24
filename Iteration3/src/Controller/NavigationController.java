@@ -11,17 +11,26 @@ import java.awt.event.WindowEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Function;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import View.components.Icons;
 import View.components.ModalOverlay;
@@ -31,6 +40,8 @@ import Model.AdminAccountStore;
 import Model.AdminAuthenticator;
 import Model.CourseQuestions;
 import Model.DataStoreException;
+import Model.GameRecord;
+import Model.HistoryExporter;
 import Model.Difficulty;
 import Model.H2AdminAccountStore;
 import Model.H2QuestionRepository;
@@ -58,7 +69,7 @@ import View.StatisticsView;
  *
  * <p>Owner: Rakan Ziyan (Task 02). In Iteration 3 every menu option opens its screen (FR-01, FR-02): Game
  * History (T3-05, Shafeek), and Question Management through the administrator login (T3-03, T3-04, Mohamed).
- * Assignment 7 adds Statistics, opened from Game History (bonus B14, Rakan).
+ * Assignment 7 adds Statistics, opened from Game History (bonus B14, Rakan), and Export to Excel there (B15).
  */
 public final class NavigationController {
 
@@ -94,6 +105,8 @@ public final class NavigationController {
     private GameBoardView gameView;
     private GameSettings lastSettings;
     private String current;
+    /** B15: asks where to save the export; null means cancelled. Tests replace it. */
+    private Function<String, Path> exportChooser = this::chooseExportFile;
     private Runnable exitHandler = () -> {
         frame.dispose();
         System.exit(0);
@@ -151,6 +164,7 @@ public final class NavigationController {
         statisticsView.setSource(() -> game.history().load());
         statisticsView.setBackAction(this::showHistory);
         historyView.setStatisticsAction(this::showStatistics);
+        historyView.setExportAction(this::exportHistory);
 
         register(MENU, menuView);
         register(SETUP, setupView);
@@ -220,6 +234,57 @@ public final class NavigationController {
     /** Bonus B14: the Hall of Fame and the level records of the game history. */
     public void showStatistics() {
         show(STATISTICS);
+    }
+
+    /**
+     * Bonus B15: saves the games the Game History screen shows (its level filter applies) to a CSV file that
+     * Excel opens with Hebrew names intact. Asks where to save it, asks before replacing a file, and says what
+     * happened. A file that cannot be written is reported; the program goes on (NFR-11).
+     */
+    public void exportHistory() {
+        List<GameRecord> games = historyView.shownGames();
+        if (games.isEmpty()) {
+            info("Export to Excel", "There are no games to export.", Icons.Type.INFO);
+            return;
+        }
+        Path chosen = exportChooser.apply(HistoryExporter.defaultFileName(LocalDate.now()));
+        if (chosen == null) {
+            return;
+        }
+        Path target = chosen.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv")
+                ? chosen : chosen.resolveSibling(chosen.getFileName() + ".csv");
+        if (Files.exists(target)) {
+            confirm("Replace the file?", target.getFileName() + " already exists. Replace it with the games "
+                    + "shown now?", "Replace", "Cancel", false, Icons.Type.WARNING, () -> writeExport(target, games));
+        } else {
+            writeExport(target, games);
+        }
+    }
+
+    private void writeExport(Path target, List<GameRecord> games) {
+        try {
+            HistoryExporter.write(target, games);
+            info("Export to Excel", (games.size() == 1 ? "1 game was" : games.size() + " games were")
+                    + " saved to " + target.toAbsolutePath() + ". Open it with Excel.", Icons.Type.CHECK);
+        } catch (IOException | RuntimeException e) {
+            String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            info("Export to Excel", "The file could not be saved (" + reason + "). If it is open in Excel, close "
+                    + "it, or choose another folder, and try again.", Icons.Type.WARNING);
+        }
+    }
+
+    /** The save dialog of the export, in the user's documents folder with the suggested name. */
+    private Path chooseExportFile(String suggestedName) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Export the game history for Excel");
+        chooser.setFileFilter(new FileNameExtensionFilter("CSV for Excel (*.csv)", "csv"));
+        chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), suggestedName));
+        return chooser.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION ? chooser.getSelectedFile().toPath() : null;
+    }
+
+    /** Tests only: answers the save dialog of the export (null = cancel). */
+    void setExportChooser(Function<String, Path> chooser) {
+        this.exportChooser = chooser;
     }
 
     /**

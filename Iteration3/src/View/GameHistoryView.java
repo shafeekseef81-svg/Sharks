@@ -88,6 +88,10 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
     private final CustomButton statistics = new CustomButton("Statistics",
             Icons.get(Icons.Type.TROPHY, 18, Color.WHITE), CustomButton.Variant.LIGHT);
     private Runnable statisticsAction = () -> { };
+    /** Bonus B15 (Rakan): writes the games shown to a CSV file for Excel. */
+    private final CustomButton export = new CustomButton("Export to Excel",
+            Icons.get(Icons.Type.LIST, 18, Color.WHITE), CustomButton.Variant.LIGHT);
+    private Runnable exportAction = () -> { };
 
     public GameHistoryView() {
         super(new BorderLayout(0, 16));
@@ -153,6 +157,11 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
         statistics.setToolTipText("Hall of Fame: wins, podiums and the time of the games of each level");
         statistics.addActionListener(e -> statisticsAction.run());
         right.add(statistics);
+        // B15: export the games shown (the level filter applies) to a file Excel opens with Hebrew intact.
+        export.setName("history.export");
+        export.setToolTipText("Save the games shown to a CSV file that Excel opens correctly, Hebrew names included");
+        export.addActionListener(e -> exportAction.run());
+        right.add(export);
         bar.add(right, BorderLayout.EAST);
         return bar;
     }
@@ -201,6 +210,16 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
     /** @param action what the Statistics button does (bonus B14) */
     public void setStatisticsAction(Runnable action) {
         this.statisticsAction = Objects.requireNonNull(action, "action");
+    }
+
+    /** @param action what the Export to Excel button does (bonus B15) */
+    public void setExportAction(Runnable action) {
+        this.exportAction = Objects.requireNonNull(action, "action");
+    }
+
+    /** @return the games the table shows now, in its order: the chosen level, newest first (B15 exports these) */
+    public List<GameRecord> shownGames() {
+        return query.games(filter);
     }
 
     /** Reads the games again and shows them; the chosen level stays (FR-49, FR-50). */
@@ -256,6 +275,7 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
         count.setText(filter == null ? games(all) : rows.size() + " of " + games(all));
         emptyText.setText(emptyMessage());
         cards.show(tableArea, rows.isEmpty() ? EMPTY : TABLE);
+        export.setEnabled(!rows.isEmpty());     // B15: nothing to export
         damagedText.setText(damagedMessage(damagedLines));
         damagedText.setVisible(!damagedLines.isEmpty());
     }

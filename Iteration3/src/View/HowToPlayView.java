@@ -146,6 +146,7 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
         return List.of(
                 "Space: roll the dice.",
                 "M: sound on or off.",
+                "Esc: pause the game (the game clock stops), and Esc again to go on.",
                 "A, B, C, D or 1, 2, 3, 4: choose an answer on a question card.",
                 "Enter: press the highlighted button of the screen or card.");
     }

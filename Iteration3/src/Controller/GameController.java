@@ -24,6 +24,7 @@ import Model.SquareType;
 import Model.TurnPhase;
 import View.GameBoardView;
 import View.GameBoardView.StatusKind;
+import View.PauseMenu;
 import View.QuestionDialog;
 import View.SurpriseDialog;
 import View.components.Animations;
@@ -37,6 +38,12 @@ import View.components.Theme;
  * and piece animations in order, and shows the model's messages. It contains no game rules: legal moves,
  * extra rolls, the rule of 6, captures, finishing and ranking are all decided in the {@code Model} package
  * (NFR-08). The model also ends turns by itself and reports it with {@link GameEvent.Type#TURN_PASSED}.
+ *
+ * <p><b>Pause (bonus B13).</b> Esc or the pause button opens {@link PauseMenu} over the board, stops the game
+ * clock and its display, and the paused time is not counted (so the duration in the game history is the time
+ * played). A pause is opened only when nothing is moving: asked for during a roll or a move, it opens as soon
+ * as the move is over; asked for while a question or another card is open, it is ignored. While paused, the
+ * overlay blocks the board, and rolling and moving are refused here as well.
  *
  * <p>Owner: Rakan Ziyan. All methods run on the Swing event thread.
  */
@@ -63,6 +70,12 @@ public final class GameController {
     private HistoryStore history = HistoryStore.getInstance();
     /** True once the current game is in the history, so a game is saved at most once (FR-63). */
     private boolean saved;
+    /** B13: true while the pause menu is open. */
+    private boolean paused;
+    /** B13: a pause was asked for while the dice or a piece moved; it opens when the move is over. */
+    private boolean pauseWanted;
+    /** B13: the overlay of the pause menu while it is open. */
+    private ModalOverlay pauseOverlay;
 
     /** @param nav the navigation controller (screens and dialogs) */
     public GameController(NavigationController nav) {
@@ -89,9 +102,13 @@ public final class GameController {
         passMessage = null;
         skipNews = "";
         saved = false;
+        paused = false;
+        pauseWanted = false;
+        pauseOverlay = null;
         model = new GameModel(settings, random, bank);
         view = new GameBoardView();
         view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
+        view.setPauseAction(this::togglePause);
         view.board().setPieceListener(this::pieceSelected);
         view.bind(model);
         ChatController.attach(model, view);     // bonus B11: the players' chat; it never changes the game
@@ -107,7 +124,90 @@ public final class GameController {
     /** Stops the running game: the clock and any pending delayed action. */
     public void stop() {
         generation++;
+        paused = false;
+        pauseWanted = false;
+        pauseOverlay = null;
         stopClock();
+    }
+
+    // ------------------------------------------------------------------ pause (bonus B13)
+
+    /**
+     * Esc or the pause button: pauses the game, or resumes it when the pause menu is the card on top. Esc on
+     * another card (a question, a confirmation) is left to that card.
+     */
+    void togglePause() {
+        if (model == null || view == null || model.isGameOver()) {
+            return;
+        }
+        if (paused) {
+            if (ModalOverlay.top() == pauseOverlay) {
+                resume();
+            }
+            return;
+        }
+        if (ModalOverlay.openCount() > 0) {
+            return;
+        }
+        if (busy) {
+            pauseWanted = true;
+            return;
+        }
+        pause();
+    }
+
+    /** Opens the pause menu and stops the game clock (B13). */
+    private void pause() {
+        pauseWanted = false;
+        paused = true;
+        model.clock().pause();
+        if (clockTimer != null) {
+            clockTimer.stop();
+        }
+        showClock();
+        String elapsed = GameClock.format(model.clock().elapsedMillis());
+        PauseMenu menu = new PauseMenu(elapsed, this::resume, this::showRules,
+                () -> nav.confirmLeaveGame(nav::showMainMenu));
+        pauseOverlay = nav.overlay(menu);
+        pauseOverlay.setOnEscape(this::resume);
+    }
+
+    /** Closes the pause menu and lets the clock count on from where it stopped (B13). */
+    void resume() {
+        if (!paused) {
+            return;
+        }
+        paused = false;
+        ModalOverlay overlay = pauseOverlay;
+        pauseOverlay = null;
+        if (overlay != null) {
+            overlay.close();
+        }
+        model.clock().resume();
+        if (clockTimer != null) {
+            clockTimer.start();
+        }
+        showClock();
+        view.syncSound();
+    }
+
+    /** The rules of B12 over the paused game; Back or Esc returns to the pause menu. */
+    private void showRules() {
+        ModalOverlay[] holder = new ModalOverlay[1];
+        holder[0] = nav.overlay(PauseMenu.rulesCard(() -> holder[0].close()));
+        holder[0].setOnEscape(() -> holder[0].close());
+    }
+
+    /** Called whenever the game waits for the player again: opens a pause asked for during a move. */
+    private void idle() {
+        if (pauseWanted && !busy && !paused && !model.isGameOver() && ModalOverlay.openCount() == 0) {
+            pause();
+        }
+    }
+
+    /** @return {@code true} while the pause menu is open (B13) */
+    boolean isPaused() {
+        return paused;
     }
 
     /** Stops the game time and its display, without cancelling pending actions. */
@@ -141,7 +241,7 @@ public final class GameController {
 
     /** Roll button or Space key (FR-15). Ignored while busy, after the game, or while a move must be chosen. */
     void roll() {
-        if (busy || model.isGameOver() || !model.legalMoves().isEmpty()) {
+        if (busy || paused || model.isGameOver() || !model.legalMoves().isEmpty()) {
             return;
         }
         busy = true;
@@ -175,6 +275,7 @@ public final class GameController {
             view.setControls(true, true);
             view.setStatus(roller.name() + ": no piece can move, but you rolled a 6. Roll again!",
                     StatusKind.WARNING);
+            idle();
             return;
         }
         Map<Piece, Integer> targets = new LinkedHashMap<>();
@@ -188,13 +289,14 @@ public final class GameController {
         view.setStatus(roller.name() + (canExit
                 ? ": you rolled a 6. Click a glowing piece: bring one out, or move one on the board."
                 : ": click a glowing piece to move it."), StatusKind.INFO);
+        idle();
     }
 
     // ------------------------------------------------------------------ move (FR-20, FR-24, FR-26, FR-31)
 
     /** A highlighted piece was clicked (FR-20, FR-24). Pieces without a legal move are ignored. */
     void pieceSelected(Piece piece) {
-        if (busy || model.isGameOver() || !model.legalMoves().containsKey(piece)) {
+        if (busy || paused || model.isGameOver() || !model.legalMoves().containsKey(piece)) {
             return;
         }
         busy = true;
@@ -358,6 +460,7 @@ public final class GameController {
         skipNews = "";
         view.setStatus(prefix + skipped + model.currentPlayer().name() + ", roll the dice.", kind);
         view.refresh();
+        idle();
     }
 
     /**

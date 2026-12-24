@@ -76,6 +76,9 @@ public class GameBoardView extends GradientBackground implements ScreenView {
             CustomButton.Variant.PRIMARY);
     private final CustomButton back = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
             CustomButton.Variant.LIGHT);
+    /** Bonus B13: pauses the game; Esc does the same. */
+    private final CustomButton pause = new CustomButton("", new PauseGlyph(16, Color.WHITE), CustomButton.Variant.LIGHT);
+    private Runnable pauseAction;
     private final JLabel timer = UiKit.label("00:00:00", Theme.mono(Font.BOLD, 27f), Color.WHITE);
     private final UiKit.Pill levelPill = (UiKit.Pill) UiKit.pill("EASY", Color.WHITE, Theme.TEXT);
     private final JLabel boardSize = UiKit.label(" ", Theme.font(Font.BOLD, 14f), Color.WHITE);
@@ -98,6 +101,9 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         add(rightPanel(), BorderLayout.EAST);
         roll.setName("game.roll");
         back.setName("game.back");
+        pause.setName("game.pause");
+        pause.setToolTipText("Pause the game (Esc)");
+        pause.getAccessibleContext().setAccessibleName("Pause the game");
         roll.setToolTipText("Roll the dice (Space)");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "roll");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "sound");
@@ -106,6 +112,17 @@ public class GameBoardView extends GradientBackground implements ScreenView {
             public void actionPerformed(ActionEvent e) {
                 if (isShowing() && View.components.ModalOverlay.openCount() == 0) {
                     sound.doClick();
+                }
+            }
+        });
+        // B13: Esc pauses and resumes. A focused chat field uses Esc itself (it consumes the key), and the
+        // controller ignores Esc while a question or other card is open.
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "pause");
+        getActionMap().put("pause", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isShowing() && pauseAction != null) {
+                    pauseAction.run();
                 }
             }
         });
@@ -138,9 +155,15 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         col.setLayout(new BoxLayout(col, BoxLayout.Y_AXIS));
         col.setPreferredSize(new Dimension(LEFT_WIDTH, 100));
 
-        back.setAlignmentX(Component.LEFT_ALIGNMENT);
-        back.setMaximumSize(new Dimension(LEFT_WIDTH, 42));
-        col.add(back);
+        // B13: the pause button shares the row of Main Menu, so the column is no taller than before.
+        JPanel topRow = new JPanel(new BorderLayout(8, 0));
+        topRow.setOpaque(false);
+        topRow.add(back, BorderLayout.CENTER);
+        pause.setPreferredSize(new Dimension(46, 42));
+        topRow.add(pause, BorderLayout.EAST);
+        topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        topRow.setMaximumSize(new Dimension(LEFT_WIDTH, 42));
+        col.add(topRow);
         col.add(UiKit.vgap(10));
 
         CustomPanel info = glass(new BorderLayout(0, 6));
@@ -286,6 +309,21 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         this.rollAction = onRoll;
         roll.addActionListener(e -> onRoll.run());
         back.addActionListener(e -> onBack.run());
+    }
+
+    /**
+     * Bonus B13: what the pause button and the Esc key do (the controller pauses or resumes the game).
+     *
+     * @param onPause pause, or resume when the game is paused
+     */
+    public void setPauseAction(Runnable onPause) {
+        this.pauseAction = onPause;
+        pause.addActionListener(e -> onPause.run());
+    }
+
+    /** B13: the Sound switch can also be changed in the pause menu; the board's switch follows it. */
+    public void syncSound() {
+        sound.setSelected(!View.components.Sfx.isMuted());
     }
 
     public void bind(GameModel state) {
@@ -692,6 +730,39 @@ public class GameBoardView extends GradientBackground implements ScreenView {
         @Override
         public int getIconHeight() {
             return 23;
+        }
+    }
+
+    /** B13: the usual pause sign, two rounded bars (the icon set has none). */
+    static final class PauseGlyph implements javax.swing.Icon {
+        private final int size;
+        private final Color color;
+
+        PauseGlyph(int size, Color color) {
+            this.size = size;
+            this.color = color;
+        }
+
+        @Override
+        public void paintIcon(Component c, java.awt.Graphics g0, int x, int y) {
+            java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+            Theme.antialias(g);
+            g.setColor(color);
+            double w = size * 0.3;
+            double r = size * 0.12;
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(x + size * 0.12, y, w, size, r, r));
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(x + size * 0.58, y, w, size, r, r));
+            g.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return size;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return size;
         }
     }
 }

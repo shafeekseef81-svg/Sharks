@@ -158,6 +158,7 @@ class HowToPlayViewTest {
         assertTrue(keys.contains("Space: roll"));
         assertTrue(keys.contains("M: sound"));
         assertTrue(keys.contains("A, B, C, D or 1, 2, 3, 4"));
+        assertTrue(keys.contains("Esc: pause the game"), "B13");
     }
 
     @Test

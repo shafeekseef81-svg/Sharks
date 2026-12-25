@@ -83,8 +83,10 @@ class MainMenuViewTest {
         NORMAL, {1120, 660}, MINIMUM, {980, 570}, {940, 545}, {900, 540}, {860, 520},
     };
 
-    private static final String[] OPTION_NAMES = {"menu.newGame", "menu.history", "menu.questions", "menu.exit"};
-    private static final String[] OPTION_LABELS = {"New Game", "Game History", "Question Management", "Exit"};
+    private static final String[] OPTION_NAMES = {"menu.newGame", "menu.history", "menu.questions", "menu.howToPlay",
+            "menu.exit"};
+    private static final String[] OPTION_LABELS = {"New Game", "Game History", "Question Management", "How to Play",
+            "Exit"};
     private static final String[] TEXT_NAMES = {"menu.eyebrow", "menu.subtitle"};
     /** Smallest board preview that still reads as a Ludo board rather than a coloured smudge. */
     private static final int READABLE_BOARD = 150;
@@ -92,7 +94,7 @@ class MainMenuViewTest {
     // ------------------------------------------------------------------ FR-01: the four menu options
 
     @Test
-    @DisplayName("FR-01: the menu shows New Game, Game History, Question Management and Exit, all enabled")
+    @DisplayName("FR-01, B12: the menu shows New Game, Game History, Question Management, How to Play and Exit, all enabled")
     void menuShowsTheFourOptions() {
         onEdt(() -> {
             MainMenuView menu = newMenu();
@@ -113,10 +115,11 @@ class MainMenuViewTest {
             List<String> fired = new ArrayList<>();
             menu.setActions(() -> fired.add("newGame"), () -> fired.add("history"),
                     () -> fired.add("questions"), () -> fired.add("exit"));
+            menu.setHowToPlayAction(() -> fired.add("howToPlay"));
             for (String name : OPTION_NAMES) {
                 button(menu, name).doClick();
             }
-            assertEquals(List.of("newGame", "history", "questions", "exit"), fired,
+            assertEquals(List.of("newGame", "history", "questions", "howToPlay", "exit"), fired,
                     "each option must run exactly its own action, in order");
         });
     }
@@ -179,7 +182,7 @@ class MainMenuViewTest {
     void noOptionIsMarked() {
         onEdt(() -> {
             MainMenuView menu = newMenu();
-            for (String optionName : new String[] {"menu.newGame", "menu.history", "menu.questions", "menu.exit"}) {
+            for (String optionName : OPTION_NAMES) {
                 assertNull(find(menu, optionName + ".badge"),
                         optionName + " has its screen and must not be marked");
             }
@@ -227,7 +230,7 @@ class MainMenuViewTest {
     }
 
     @Test
-    @DisplayName("FR-01: the title and the four options are really on the screen at any supported size")
+    @DisplayName("FR-01: the title and the five options are really on the screen at any supported size")
     void titleAndOptionsStayOnScreen() {
         onEdt(() -> {
             MainMenuView menu = newMenu();

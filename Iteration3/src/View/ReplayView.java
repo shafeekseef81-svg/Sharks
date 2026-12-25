@@ -99,19 +99,19 @@ public class ReplayView extends JPanel implements ScreenView {
     private static final int TEXT_WIDTH = 320;
 
     private final CustomButton back = button("Back", "replay.back", "Back to the results", CustomButton.Variant.LIGHT);
-    private final CustomButton prevMoment = button("Prev moment", "replay.prevMoment", "Previous key moment (P)",
+    private final CustomButton prevMoment = button("Prev key", "replay.prevMoment", "Previous key moment (P)",
             CustomButton.Variant.LIGHT);
-    private final CustomButton stepBack = button("Step back", "replay.stepBack", "One step back (Left)",
+    private final CustomButton stepBack = button("\u22121 step", "replay.stepBack", "One step back (Left)",
             CustomButton.Variant.LIGHT);
     private final CustomButton play = button("Play", "replay.play", "Play or pause (Space)",
             CustomButton.Variant.PRIMARY);
-    private final CustomButton stepForward = button("Step forward", "replay.stepForward", "One step forward (Right)",
+    private final CustomButton stepForward = button("+1 step", "replay.stepForward", "One step forward (Right)",
             CustomButton.Variant.LIGHT);
-    private final CustomButton nextMoment = button("Next moment", "replay.nextMoment", "Next key moment (N)",
+    private final CustomButton nextMoment = button("Next key", "replay.nextMoment", "Next key moment (N)",
             CustomButton.Variant.LIGHT);
     private final ToggleChip[] speeds = {new ToggleChip("1x", true), new ToggleChip("2x", true),
             new ToggleChip("4x", true)};
-    private final ToggleChip wrongOnly = new ToggleChip("Wrong answers only", true);
+    private final ToggleChip wrongOnly = new ToggleChip("Wrong only", true);
     private final ToggleChip highlights = new ToggleChip("Highlights", true);
     private final ToggleChip fullMatch = new ToggleChip("Full match", true);
     private final CustomButton again = button("Watch again", "replay.again", "Watch the highlights again",
@@ -129,8 +129,8 @@ public class ReplayView extends JPanel implements ScreenView {
     private final JLabel counter = UiKit.label(" ", Theme.font(Font.BOLD, 14f), Theme.TEXT_ON_DARK_MUTED);
     private final JLabel turn = UiKit.label(" ", Theme.font(Font.BOLD, 18f), Color.WHITE);
     private final JLabel next = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED);
-    private final DiceComponent regularDie = new DiceComponent(DieType.REGULAR, 46);
-    private final DiceComponent specialDie = new DiceComponent(DieType.BOOST, 46);
+    private final DiceComponent regularDie = new DiceComponent(DieType.REGULAR, 36);
+    private final DiceComponent specialDie = new DiceComponent(DieType.BOOST, 36);
     private final JLabel diceText = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED);
     private final JLabel description = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Color.WHITE);
     private final CustomPanel card = new CustomPanel(new BorderLayout(0, 4), CustomPanel.Style.GLASS);
@@ -208,6 +208,7 @@ public class ReplayView extends JPanel implements ScreenView {
         add(info, caption);
         turn.setName("replay.turn");
         next.setName("replay.next");
+        next.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12)); // as for the dice text below
         counter.setName("replay.counter");
         add(info, turn);
         JPanel where = clear(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -224,9 +225,9 @@ public class ReplayView extends JPanel implements ScreenView {
         dice.add(diceText);
         add(info, dice);
         description.setName("replay.description");
-        description.setBorder(BorderFactory.createEmptyBorder(2, 0, 4, 0));
+        description.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
         add(info, description);
-        card.setPadding(6, 10, 6, 10);
+        card.setPadding(4, 10, 4, 10);
         card.setName("replay.question");
         question.setName("replay.question.text");
         chosen.setName("replay.question.chosen");
@@ -268,7 +269,7 @@ public class ReplayView extends JPanel implements ScreenView {
         scroll.getVerticalScrollBar().setUI(new SlimScrollBarUI());
         scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
 
-        JPanel under = clear(new BorderLayout(0, 6));
+        JPanel under = clear(new BorderLayout(0, 4));
         timeline.setName("replay.timeline");
         timeline.getAccessibleContext().setAccessibleName("Replay timeline");
         under.add(timeline, BorderLayout.CENTER);
@@ -280,7 +281,7 @@ public class ReplayView extends JPanel implements ScreenView {
         }
         under.add(controls, BorderLayout.SOUTH);
 
-        JPanel side = clear(new BorderLayout(0, 6));
+        JPanel side = clear(new BorderLayout(0, 4));
         side.add(info, BorderLayout.NORTH);
         side.add(scroll, BorderLayout.CENTER);
         side.add(under, BorderLayout.SOUTH);
@@ -523,13 +524,21 @@ public class ReplayView extends JPanel implements ScreenView {
     /** Which mode is on, and how long each would take at speed 1x. */
     public void setMode(boolean highlightsOn, String highlightsTime, String fullTime) {
         highlights.setText("Highlights " + highlightsTime);
-        fullMatch.setText("Full match " + fullTime);
+        fullMatch.setText("Full " + fullTime);
         (highlightsOn ? highlights : fullMatch).setSelected(true);
     }
 
     /** The line above the board. */
     public void setCaption(String text) {
-        caption.setText(text.isEmpty() ? " " : UiKit.ltr(text));
+        if (text.isEmpty()) {
+            caption.setText(" ");
+        } else {
+            UiKit.setWrapped(caption, text, TEXT_WIDTH); // a long one takes two lines, whatever the font
+        }
+        validate(); // a second caption line makes the list lower: keep the current moment in view
+        if (momentList.getSelectedIndex() >= 0 && !momentList.isFocusOwner()) {
+            momentList.ensureIndexIsVisible(momentList.getSelectedIndex());
+        }
     }
 
     /** Before a highlight: nothing of the step may give away what is coming. */
@@ -718,7 +727,7 @@ public class ReplayView extends JPanel implements ScreenView {
      */
     private final class Timeline extends JSlider {
         private static final int LABELS = 102;
-        private static final int LANE = 14;
+        private static final int LANE = 11;
         private final List<KeyMoment> marks = new ArrayList<>();
 
         Timeline() {

@@ -58,6 +58,7 @@ import Model.SquareType;
 import Model.SurprisePrompt;
 import Model.TurnPhase;
 import View.QuestionDialog;
+import View.ReplayView;
 import View.SurpriseDialog;
 import View.components.Animations;
 import View.components.BoardComponent;
@@ -353,20 +354,27 @@ class ReplayScreenTest {
         playMatch(Difficulty.HARD, 4, 3);
         openReplay();
         onEdt(() -> {
-            KeyMoment wrong = replay().keyMoments().stream()
-                    .filter(m -> m.type() == KeyMoment.Type.ANSWER_WRONG).findFirst().orElseThrow();
-            slider().setValue(wrong.step());
+            ReplayView view = nav.replayController().view();
+            List<KeyMoment> moments = replay().keyMoments();
             for (int[] size : new int[][] {{1024, 640}, {1600, 950}}) {
                 nav.frame().setSize(size[0], size[1]);
                 nav.frame().validate();
-                assertFits((Container) nav.replayController().view());
-                slider().setValue(0);
-                slider().setValue(wrong.step());
-                JList<?> list = (JList<?>) named("replay.moments");
-                assertTrue(list.getVisibleRect().contains(list.getCellBounds(list.getSelectedIndex(),
-                        list.getSelectedIndex())), "the current moment is scrolled into view");
-                assertTrue(named("replay.board").getHeight() >= 450, "the board is large");
-                assertTrue(named("replay.moments").getParent().getHeight() >= 72, "three key moments or more");
+                int lowest = Integer.MAX_VALUE;
+                for (KeyMoment moment : moments) {
+                    slider().setValue(0);
+                    slider().setValue(moment.step());
+                    view.setCaption("14 of 14 - Twelve chars captured Twelve chars's piece");
+                    nav.frame().validate();
+                    assertFits((Container) view);
+                    lowest = Math.min(lowest, named("replay.moments").getParent().getHeight());
+                    JList<?> list = (JList<?>) named("replay.moments");
+                    assertTrue(list.getVisibleRect().contains(list.getCellBounds(list.getSelectedIndex(),
+                            list.getSelectedIndex())), "the current moment is scrolled into view");
+                }
+                int board = named("replay.board").getHeight();
+                assertTrue(board >= 450, "the board is large: " + board);
+                assertTrue(lowest >= 72, "three key moments or more: " + lowest + " px at " + size[0]);
+                System.out.println("B17 layout " + size[0] + ": board " + board + ", list at least " + lowest);
             }
         });
     }

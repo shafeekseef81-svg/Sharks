@@ -84,6 +84,10 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
     private boolean readFailed;
     private Difficulty filter;
     private Runnable backAction = () -> { };
+    /** Bonus B14 (Rakan): opens the Statistics screen. */
+    private final CustomButton statistics = new CustomButton("Statistics",
+            Icons.get(Icons.Type.TROPHY, 18, Color.WHITE), CustomButton.Variant.LIGHT);
+    private Runnable statisticsAction = () -> { };
 
     public GameHistoryView() {
         super(new BorderLayout(0, 16));
@@ -141,7 +145,15 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
         allChip.setSelected(true);
         bar.add(filters, BorderLayout.WEST);
         count.setName("history.count");
-        bar.add(count, BorderLayout.EAST);
+        // B14: the Statistics button sits after the game count.
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
+        right.setOpaque(false);
+        right.add(count);
+        statistics.setName("history.statistics");
+        statistics.setToolTipText("Hall of Fame: wins, podiums and the time of the games of each level");
+        statistics.addActionListener(e -> statisticsAction.run());
+        right.add(statistics);
+        bar.add(right, BorderLayout.EAST);
         return bar;
     }
 
@@ -184,6 +196,11 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
     /** @param action what the Main Menu button does */
     public void setBackAction(Runnable action) {
         this.backAction = Objects.requireNonNull(action, "action");
+    }
+
+    /** @param action what the Statistics button does (bonus B14) */
+    public void setStatisticsAction(Runnable action) {
+        this.statisticsAction = Objects.requireNonNull(action, "action");
     }
 
     /** Reads the games again and shows them; the chosen level stays (FR-49, FR-50). */

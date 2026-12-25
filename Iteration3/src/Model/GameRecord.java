@@ -37,7 +37,12 @@ public record GameRecord(int gameId, Difficulty difficulty, LocalDateTime finish
     public static final DateTimeFormatter TIMESTAMP_TEXT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy; HH:mm:ss", Locale.ROOT);
 
-    private static final Pattern DURATION = Pattern.compile("\\d{2,}:[0-5]\\d:[0-5]\\d");
+    /**
+     * HH:MM:SS with 2 to 6 hour digits. Six digits (999,999 hours) is far more than any real game, and the limit
+     * keeps a hand-edited value from overflowing when durations are added up (B14 statistics); a longer value
+     * makes the row damaged (NFR-12), on Game History and on Statistics alike.
+     */
+    private static final Pattern DURATION = Pattern.compile("\\d{2,6}:[0-5]\\d:[0-5]\\d");
 
     /**
      * @throws IllegalArgumentException if a field is out of range: an ID below 1, not exactly four places, fewer

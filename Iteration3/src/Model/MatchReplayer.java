@@ -32,8 +32,23 @@ public final class MatchReplayer {
         }
     }
 
+    /**
+     * What one step did.
+     *
+     * @param description one short English line
+     * @param player      who made the decision, or {@code null} at the start
+     * @param answer      the question, the chosen and the correct answer if the step answered one, else {@code null}
+     * @param move        the movement, or {@code null}; its pieces belong to another copy of the game, so match them
+     *                    by colour and index
+     * @param dice        the latest roll up to this step, also after its turn ended; {@code null} before the first
+     */
+    public record Step(String description, PlayerColor player, QuestionResult answer, MoveResult move,
+                       DiceRoll dice) {
+    }
+
     private final MatchRecord record;
     private final List<KeyMoment> keyMoments;
+    private final List<Step> steps = new ArrayList<>();
     private GameModel model;
     private int position;
 
@@ -59,6 +74,11 @@ public final class MatchReplayer {
     /** @return the game as it was at {@link #position()}; only for reading */
     public GameModel model() {
         return model;
+    }
+
+    /** @return what step {@code number} did; 0 is the start of the match */
+    public Step step(int number) {
+        return steps.get(number);
     }
 
     /** @return the key moments of the whole match, in order */
@@ -112,8 +132,12 @@ public final class MatchReplayer {
         MatchRecord.Decision decision = record.decisions().get(index);
         try {
             Object outcome = null;
-            if (decision instanceof MatchRecord.Roll) {
-                game.roll();
+            if (decision instanceof MatchRecord.Roll roll) {
+                DiceRoll rolled = game.roll();
+                if (!rolled.equals(roll.dice())) {
+                    throw new IllegalStateException("the dice show " + rolled + ", the record has " + roll.dice());
+                }
+                outcome = rolled;
             } else if (decision instanceof MatchRecord.Move move) {
                 game.move(piece(game, move.piece()));
             } else if (decision instanceof MatchRecord.Answer answer) {
@@ -157,6 +181,7 @@ public final class MatchReplayer {
         GameModel game = newModel();
         List<GameEvent> events = new ArrayList<>();
         game.addListener(events::add);
+        steps.add(new Step("Start of the match", null, null, null, null));
         for (int i = 0; i < stepCount(); i++) {
             int step = i + 1;
             events.clear();
@@ -174,8 +199,58 @@ public final class MatchReplayer {
             for (GameEvent event : events) {
                 addMoments(moments, step, game, event);
             }
+            DiceRoll dice = outcome instanceof DiceRoll rolled ? rolled : steps.get(step - 1).dice();
+            steps.add(describe(game, active, outcome, events, dice));
         }
         return List.copyOf(moments);
+    }
+
+    private static Step describe(GameModel game, PlayerColor active, Object outcome, List<GameEvent> events,
+                                 DiceRoll dice) {
+        String name = game.playerOf(active).name();
+        MoveResult move = null;
+        StringBuilder after = new StringBuilder();
+        for (GameEvent event : events) {
+            if (event.type() == GameEvent.Type.MOVED) {
+                move = event.move();
+            } else if (event.type() == GameEvent.Type.TURN_PASSED || event.type() == GameEvent.Type.TURN_SKIPPED) {
+                after.append(' ').append(event.message());
+            }
+        }
+        String text;
+        QuestionResult answer = null;
+        if (outcome instanceof DiceRoll roll) {
+            text = name + " rolled " + roll.regular() + (roll.hasSpecial()
+                    ? " with " + roll.specialType().label() + " " + roll.special() + ": " + roll.movement() + " steps."
+                    : ".");
+        } else if (outcome instanceof QuestionResult result) {
+            answer = result;
+            text = name + (result.chosenIndex() == QuestionResult.NO_ANSWER ? " did not answer"
+                    : result.correct() ? " answered correctly" : " answered wrong") + " ("
+                    + (result.steps() > 0 ? "+" : "") + result.steps() + " steps).";
+        } else if (outcome instanceof SurpriseResult surprise) {
+            text = name + "'s surprise: " + surprise.outcome().title() + ".";
+        } else {
+            text = name + " moved " + (move == null ? "a piece" : "piece " + (move.piece().index() + 1));
+            if (move != null && move.kind() == MoveResult.Kind.STEPS) {
+                int squares = move.toProgress() - move.fromProgress();
+                text += " by " + squares + (squares == 1 ? " square" : " squares");
+                if (dice != null && dice.hasSpecial() && squares == dice.regular() && squares != dice.movement()) {
+                    text += " (home path: Regular die only)";
+                }
+            }
+            text += ".";
+        }
+        if (move != null) {
+            for (MoveResult.Capture capture : move.captures()) {
+                text += " Captured " + game.playerOf(capture.piece().color()).name() + "'s piece "
+                        + (capture.piece().index() + 1) + ", which returns to its castle.";
+            }
+        }
+        if (move != null && move.pieceFinished()) {
+            text += " A piece is home.";
+        }
+        return new Step(text + after, active, answer, move, dice);
     }
 
     private static void addMoments(List<KeyMoment> moments, int step, GameModel game, GameEvent event) {

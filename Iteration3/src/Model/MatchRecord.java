@@ -27,8 +27,12 @@ public record MatchRecord(GameSettings settings, long seed, QuestionBank bank, L
     /** One decision of a player. */
     public sealed interface Decision { }
 
-    /** The dice were rolled. */
-    public record Roll() implements Decision { }
+    /** The dice were rolled. The values are kept so that a replay which rolls differently fails. */
+    public record Roll(DiceRoll dice) implements Decision {
+        public Roll {
+            Objects.requireNonNull(dice, "dice");
+        }
+    }
 
     /** A piece was moved. */
     public record Move(PieceRef piece) implements Decision {

@@ -247,15 +247,21 @@ class MatchReplayTest {
         assertFailsAt(record, move, new MatchRecord.Move(new MatchRecord.PieceRef(PlayerColor.values()[0], 7)));
         assertFailsAt(record, move, new MatchRecord.Move(new MatchRecord.PieceRef(PlayerColor.values()[3], 0)));
         assertFailsAt(record, move, new MatchRecord.Answer(0));
-        assertFailsAt(record, move, new MatchRecord.Roll());
+        assertFailsAt(record, move, new MatchRecord.Roll(DiceRoll.regularOnly(3)));
         assertFailsAt(record, answer, new MatchRecord.Answer(4));
         // The first piece of the active player is never a legal target.
         GameModel at = at(record, surprise);
         assertFailsAt(record, surprise,
                 new MatchRecord.Surprise(new MatchRecord.PieceRef(at.currentPlayer().color(), 0)));
         List<MatchRecord.Decision> extra = new ArrayList<>(record.decisions());
-        extra.add(new MatchRecord.Roll());
+        extra.add(new MatchRecord.Roll(DiceRoll.regularOnly(1)));
         assertFails(record, extra, extra.size());
+        // B17: a roll whose dice differ from the recorded ones must not pass silently.
+        int roll = first(record, MatchRecord.Roll.class);
+        DiceRoll real = ((MatchRecord.Roll) record.decisions().get(roll)).dice();
+        int other = real.regular() % 6 + 1;
+        assertFailsAt(record, roll, new MatchRecord.Roll(new DiceRoll(other, real.specialType(), real.special(),
+                real.hasSpecial() ? other * (real.special() - 1) : other, real.surpriseRoll(), real.cancelled())));
     }
 
     private static int first(MatchRecord record, Class<?> type) {
@@ -284,6 +290,32 @@ class MatchReplayTest {
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> new MatchReplayer(tampered));
         assertTrue(e.getMessage().startsWith("Replay step " + step + " of " + decisions.size() + " ("),
                 e.getMessage());
+    }
+
+    @Test
+    @DisplayName("B17: every step is described; an answer step carries the question and both answers")
+    void stepDetails() {
+        Played original = play(Difficulty.MEDIUM, 2, 4);
+        MatchReplayer replay = new MatchReplayer(original.record());
+        assertEquals("Start of the match", replay.step(0).description());
+        int answers = 0;
+        for (int n = 1; n <= replay.stepCount(); n++) {
+            MatchReplayer.Step step = replay.step(n);
+            assertFalse(step.description().isBlank());
+            if (original.record().decisions().get(n - 1) instanceof MatchRecord.Roll roll) {
+                assertEquals(roll.dice(), step.dice());
+            } else {
+                assertEquals(replay.step(n - 1).dice(), step.dice(), "the roll stays shown after the turn ends");
+            }
+            if (original.record().decisions().get(n - 1) instanceof MatchRecord.Answer answer) {
+                assertEquals(answer.option(), step.answer().chosenIndex());
+                assertTrue(original.states().get(n - 1).contains(step.answer().question().toString()));
+                answers++;
+            } else {
+                assertEquals(null, step.answer());
+            }
+        }
+        assertTrue(answers > 0);
     }
 
     @Test

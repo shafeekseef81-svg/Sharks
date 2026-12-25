@@ -300,17 +300,19 @@ public class BoardComponent extends JComponent {
             return;
         }
         int steps = cells.size() - 1;
-        int duration = moveMillis(steps);
+        int duration = paced(moveMillis(steps));
         int[] landed = {0};
         Color dust = Theme.player(piece.color());
-        Animations.animate(duration, t -> {
+        track(Animations.animate(duration, t -> {
             double pos = t * steps;
             int i = Math.min((int) pos, steps - 1);
             double f = pos - i;
             if (i > landed[0]) {
                 landed[0] = i;
                 ripple(cellCenter(cells.get(i)), 0.45, dust);   // a light touch on every square passed
-                Sfx.play(Sfx.Sound.STEP);
+                if (pace <= 1) {
+                    Sfx.play(Sfx.Sound.STEP);   // B17: faster than the game, the step sounds would pile up
+                }
             }
             // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
             double e = f * f * (3 - 2 * f);
@@ -328,7 +330,7 @@ public class BoardComponent extends JComponent {
             Sfx.play(Sfx.Sound.LAND);
             repaint();
             done.run();
-        });
+        }));
     }
 
     /** Duration of a jump of {@code dist} cells: out of or back to the castle, or to the finish (ms). */
@@ -339,7 +341,7 @@ public class BoardComponent extends JComponent {
     /** Moves a piece in one arc, e.g. out of the castle or back to it. */
     public void animateJump(Piece piece, Point2D.Double from, Point2D.Double to, Runnable done) {
         double dist = from.distance(to);
-        int duration = jumpMillis(dist);
+        int duration = paced(jumpMillis(dist));
         double height = Math.min(2.2, 0.6 + dist * 0.12);
         // The Model has already moved the piece: one sent home from the track was captured (FR-29).
         boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
@@ -348,7 +350,7 @@ public class BoardComponent extends JComponent {
         }
         Color dust = Theme.player(piece.color());
         ripple(from, 0.7, dust);                                  // take-off, e.g. a captured piece knocked away
-        Animations.animate(duration, t -> {
+        track(Animations.animate(duration, t -> {
             double e = Animations.easeInOut(t);
             overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e));
             lifts.put(piece, Math.sin(t * Math.PI) * height);
@@ -362,7 +364,46 @@ public class BoardComponent extends JComponent {
             Sfx.play(piece.finished() ? Sfx.Sound.FINISH : Sfx.Sound.LAND);
             repaint();
             done.run();
-        });
+        }));
+    }
+
+    // B17: the replay plays faster than the game, and can stop a movement half way.
+
+    /** Timers of the movements that may still be running. */
+    private final java.util.List<Timer> moving = new java.util.ArrayList<>();
+    private double pace = 1;
+
+    /** Plays movements {@code factor} times as fast; 1 (the default) is the speed of the game. */
+    public void setPace(double factor) {
+        pace = factor;
+    }
+
+    private int paced(int millis) {
+        return (int) (millis / pace);
+    }
+
+    private void track(Timer timer) {
+        moving.removeIf(t -> !t.isRunning());
+        if (timer != null) {
+            moving.add(timer);
+        }
+    }
+
+    /** @return {@code true} while a piece is moving */
+    public boolean animating() {
+        return moving.stream().anyMatch(Timer::isRunning);
+    }
+
+    /** Stops every movement at once; the pieces are drawn where the model has them, and no callback runs. */
+    public void cancelAnimations() {
+        moving.forEach(Timer::stop);
+        moving.clear();
+        overrides.clear();
+        lifts.clear();
+        squash.clear();
+        ripples.clear();
+        updatePulse();
+        repaint();
     }
 
     /** How long a dust ring lasts (ms). */

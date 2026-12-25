@@ -35,7 +35,7 @@ public final class MatchRecorder {
     /** {@link GameModel#roll()}, recorded. */
     public DiceRoll roll() {
         DiceRoll roll = model.roll();
-        decisions.add(new MatchRecord.Roll());
+        decisions.add(new MatchRecord.Roll(roll));
         return roll;
     }
 

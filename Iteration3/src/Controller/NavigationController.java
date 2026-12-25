@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Function;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -74,6 +75,8 @@ public final class NavigationController {
     public static final String HOW_TO_PLAY = "howToPlay";
     /** Bonus B14: the Statistics screen, opened from Game History. */
     public static final String STATISTICS = "statistics";
+    /** Bonus B17: Match Replay, opened from the results. */
+    public static final String REPLAY = "replay";
 
     private final JFrame frame = new JFrame("Educational Ludo - Team Sharks");
     private final CardLayout cardLayout = new CardLayout();
@@ -86,6 +89,7 @@ public final class NavigationController {
     private final HowToPlayView howToPlayView;
     private final StatisticsView statisticsView;
     private final GameController game;
+    private final ReplayController replay = new ReplayController(this::closeReplay);
     private final QuestionRepository questionStore;
     private final AdminAccountStore accountStore;
     /** The one database both stores use, or null when the stores were given (tests); see {@link #reportRecovery}. */
@@ -146,6 +150,7 @@ public final class NavigationController {
         });
         resultsView = new GameResultsView();
         resultsView.setActions(this::playAgain, this::showMainMenu);
+        resultsView.setReplayAction(this::showReplay);
         historyView = new GameHistoryView();
         historyView.setBackAction(this::showMainMenu);
         // The screen reads the store that completed games are saved to, every time it opens (FR-49).
@@ -165,6 +170,7 @@ public final class NavigationController {
         register(HISTORY, historyView);
         register(HOW_TO_PLAY, howToPlayView);
         register(STATISTICS, statisticsView);
+        register(REPLAY, replay.view());
 
         frame.setContentPane(cards);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -309,7 +315,12 @@ public final class NavigationController {
 
     /** Starts a game with validated settings (names, colours and level are fixed from now on, FR-09). */
     public void startGame(GameSettings settings) {
-        startGame(settings, new Random());
+        startGame(settings, new Random().nextLong());
+    }
+
+    /** B17: starts a game from a seed, so that it can be replayed afterwards. */
+    public void startGame(GameSettings settings, long seed) {
+        startGame(settings, bank -> game.newGame(settings, seed, bank));
     }
 
     /**
@@ -319,9 +330,13 @@ public final class NavigationController {
      * @param random   random source for the board and the dice
      */
     public void startGame(GameSettings settings, Random random) {
+        startGame(settings, bank -> game.newGame(settings, random, bank));
+    }
+
+    private void startGame(GameSettings settings, Function<QuestionBank, GameBoardView> newGame) {
         lastSettings = settings;
         boolean[] fallback = {false};
-        GameBoardView view = game.newGame(settings, random, questionBankForNextGame(fallback));
+        GameBoardView view = newGame.apply(questionBankForNextGame(fallback));
         if (gameView != null) {
             cards.remove(gameView);
         }
@@ -353,6 +368,24 @@ public final class NavigationController {
      */
     public void showResults(List<Player> ranking, Difficulty difficulty, String durationText) {
         resultsView.showResults(ranking, difficulty, durationText);
+        resultsView.setReplayAvailable(game.matchRecord() != null);
+        show(RESULTS);
+    }
+
+    /** B17: replays the match that just finished. */
+    private void showReplay() {
+        try {
+            replay.open(game.matchRecord());
+        } catch (IllegalStateException e) {
+            info("Match Replay", "This match cannot be replayed.", Icons.Type.WARNING);
+            return;
+        }
+        show(REPLAY);
+    }
+
+    /** B17: back to the same results; the victory sequence does not start again. */
+    private void closeReplay() {
+        resultsView.keepOnNextShow();
         show(RESULTS);
     }
 
@@ -440,6 +473,10 @@ public final class NavigationController {
 
     public GameHistoryView historyView() {
         return historyView;
+    }
+
+    ReplayController replayController() {
+        return replay;
     }
 
     public HowToPlayView howToPlayView() {

@@ -51,6 +51,10 @@ public class GameResultsView extends JPanel implements ScreenView {
             CustomButton.Variant.PRIMARY);
     private final CustomButton menu = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
             CustomButton.Variant.LIGHT);
+    private final CustomButton watch = new CustomButton("Watch Replay", Icons.get(Icons.Type.EYE, 18, Color.WHITE),
+            CustomButton.Variant.LIGHT);
+    /** B17: true when the screen is shown again after the replay. */
+    private boolean keep;
 
     public GameResultsView() {
         setLayout(new OverlayLayout(this));
@@ -94,7 +98,18 @@ public class GameResultsView extends JPanel implements ScreenView {
         menu.setName("results.menu");
         playAgain.setPreferredSize(new Dimension(210, 52));
         menu.setPreferredSize(new Dimension(190, 52));
+        watch.setName("results.replay");
+        watch.setPreferredSize(new Dimension(200, 52));
+        watch.setVisible(false);
+        watch.getInputMap(WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "press.enter");
+        watch.getActionMap().put("press.enter", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                watch.doClick();
+            }
+        });
         buttons.add(playAgain);
+        buttons.add(watch);
         buttons.add(menu);
         bottom.add(center(buttons));
         content.add(bottom, BorderLayout.SOUTH);
@@ -116,6 +131,21 @@ public class GameResultsView extends JPanel implements ScreenView {
     public void setActions(Runnable onPlayAgain, Runnable onMenu) {
         playAgain.addActionListener(e -> onPlayAgain.run());
         menu.addActionListener(e -> onMenu.run());
+    }
+
+    /** B17: what the Watch Replay button does. */
+    public void setReplayAction(Runnable onReplay) {
+        watch.addActionListener(e -> onReplay.run());
+    }
+
+    /** B17: shows the Watch Replay button only when there is a match to replay. */
+    public void setReplayAvailable(boolean available) {
+        watch.setVisible(available);
+    }
+
+    /** B17: the next {@link #onShow} comes back to the same results: no victory sequence, no sound. */
+    public void keepOnNextShow() {
+        keep = true;
     }
 
     /**
@@ -151,6 +181,11 @@ public class GameResultsView extends JPanel implements ScreenView {
     public void onShow() {
         // B10: the victory sequence - the podium rises from third place to first, each pawn lands on its
         // column, a spotlight finds the winner and the crown comes down; the confetti waits for the winner.
+        if (keep) {
+            keep = false;
+            watch.requestFocusInWindow();
+            return;
+        }
         int show = ++shows;
         podium.play();
         if (Animations.instant) {

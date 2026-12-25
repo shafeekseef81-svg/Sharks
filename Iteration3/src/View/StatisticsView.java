@@ -204,6 +204,7 @@ public class StatisticsView extends GradientBackground implements ScreenView {
         try {
             HistoryStore.Contents contents = source.read();
             read = new PlayerStatistics(contents.games());
+            read.levels(); // reads every duration now, so a bad one is caught here and not while drawing (NFR-11)
             damagedLines = contents.damagedLines();
             readFailed = false;
         } catch (IOException | RuntimeException e) {

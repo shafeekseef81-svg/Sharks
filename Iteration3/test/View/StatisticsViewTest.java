@@ -10,6 +10,9 @@ import java.awt.Component;
 import java.awt.Container;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +25,7 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import Model.Difficulty;
 import Model.GameRecord;
@@ -131,6 +135,26 @@ class StatisticsViewTest {
             v.onShow();
             assertEquals(0, v.table().getRowCount());
             assertEquals("The game history could not be read.", label(v, "stats.empty").getText());
+        });
+    }
+
+    @Test
+    @DisplayName("B14, NFR-11, NFR-12: a huge duration in Game.csv is a damaged row, not a crash (Shafeek, #193)")
+    void hugeDurationInTheFile(@TempDir Path temp) throws IOException {
+        Path file = temp.resolve("Game.csv");
+        Files.writeString(file, HistoryStore.HEADER + "\r\n"
+                + "1,easy,20/12/2026;10:15:00,Rakan,Shafeek,,,00:12:30\r\n"
+                + "2,easy,21/12/2026;10:15:00,Rakan,Shafeek,,,9999999999999999:00:00\r\n"
+                + "3,hard,22/12/2026;10:15:00,Shafeek,Rakan,,,99999999999999999999:00:00\r\n",
+                StandardCharsets.UTF_8);
+        HistoryStore store = new HistoryStore(file);
+        onEdt(() -> {
+            StatisticsView v = new StatisticsView();
+            v.setSource(store::load);
+            v.onShow();
+            assertEquals(2, v.table().getRowCount(), "the good game still counts");
+            assertEquals(GameHistoryView.damagedMessage(List.of(3, 4)), label(v, "stats.damaged").getText());
+            assertEquals("1 game", label(v, "stats.level.easy.games").getText());
         });
     }
 

@@ -103,6 +103,20 @@ class NavigationControllerTest {
     }
 
     @Test
+    @DisplayName("B12: How to Play opens the rules screen, Enter is its Main Menu button, and it goes back")
+    void howToPlayAndBack() throws Exception {
+        onEdt(() -> {
+            click(nav.menuView(), "menu.howToPlay");
+            assertEquals(NavigationController.HOW_TO_PLAY, nav.currentScreen());
+            assertEquals(0, ModalOverlay.openCount(), "the rules screen opens without a dialog");
+            assertSame(nav.howToPlayView().defaultButton(), nav.frame().getRootPane().getDefaultButton());
+            click(nav.howToPlayView(), "howto.back");
+            assertEquals(NavigationController.MENU, nav.currentScreen());
+            assertNull(nav.gameView(), "looking at the rules starts no game");
+        });
+    }
+
+    @Test
     @DisplayName("B14: Game History -> Statistics counts the saved games, and its button goes back to Game History")
     void statisticsFromGameHistory(@TempDir Path temp) throws Exception {
         Path file = temp.resolve("data").resolve("Game.csv");

@@ -10,6 +10,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.RadialGradientPaint;
 import java.awt.font.TextAttribute;
@@ -58,6 +59,7 @@ public class MainMenuView extends GradientBackground implements ScreenView {
     private final CustomButton newGame;
     private final CustomButton history;
     private final CustomButton questions;
+    private final CustomButton howToPlay;
     private final CustomButton exit;
     private final Hero hero;
     private final JComponent column;
@@ -73,6 +75,9 @@ public class MainMenuView extends GradientBackground implements ScreenView {
         // Every option opens its screen (FR-01, FR-02): Game History (T3-05), Question Management (T3-03, T3-04).
         history.setToolTipText("Completed games, newest first, with a level filter.");
         questions.setToolTipText("Administrator login: add, edit and delete the questions of the game.");
+        // Bonus B12 (Rakan): the rules, the squares, the dice and the keys on one screen.
+        howToPlay = menuButton("How to Play", Icons.Type.INFO, CustomButton.Variant.LIGHT, "menu.howToPlay");
+        howToPlay.setToolTipText("The goal, a turn, every square, the dice of each level and the keys.");
         exit = menuButton("Exit", Icons.Type.EXIT, CustomButton.Variant.GHOST, "menu.exit");
 
         hero = new Hero(previewGame);
@@ -129,13 +134,25 @@ public class MainMenuView extends GradientBackground implements ScreenView {
         subtitle.setName("menu.subtitle");
         col.add(left(subtitle));
         col.add(gap(30));
-        for (JButton b : new JButton[] {newGame, history, questions, exit}) {
+        for (JButton b : new JButton[] {newGame, history, questions}) {
             b.setAlignmentX(Component.LEFT_ALIGNMENT);
             b.setMaximumSize(new Dimension(390, b == newGame ? 60 : 54));
             b.setPreferredSize(new Dimension(390, b == newGame ? 60 : 54));
             col.add(b);
             col.add(gap(12));
         }
+        // B12: How to Play shares the last row with Exit, so the column is no taller than before and the
+        // board preview keeps its size on the smallest window (NFR-23).
+        JPanel lastRow = new JPanel(new GridLayout(1, 2, 12, 0));
+        lastRow.setOpaque(false);
+        lastRow.setName("menu.lastRow");
+        lastRow.add(howToPlay);
+        lastRow.add(exit);
+        lastRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lastRow.setMaximumSize(new Dimension(390, 54));
+        lastRow.setPreferredSize(new Dimension(390, 54));
+        col.add(lastRow);
+        col.add(gap(12));
         return col;
     }
 
@@ -164,6 +181,11 @@ public class MainMenuView extends GradientBackground implements ScreenView {
         history.addActionListener(e -> onHistory.run());
         questions.addActionListener(e -> onQuestions.run());
         exit.addActionListener(e -> onExit.run());
+    }
+
+    /** @param onHowToPlay what the How to Play option does (bonus B12) */
+    public void setHowToPlayAction(Runnable onHowToPlay) {
+        howToPlay.addActionListener(e -> onHowToPlay.run());
     }
 
     @Override

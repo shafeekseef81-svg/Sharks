@@ -87,5 +87,17 @@ class GameRecordTest {
         assertEquals("01:02:03", r.duration());
         assertEquals("100:00:00", new GameRecord(2, Difficulty.HARD, END, r.places(), "100:00:00").duration(),
                 "a game of 100 hours or more still has a valid duration");
+        assertEquals("999999:59:59",
+                new GameRecord(3, Difficulty.HARD, END, r.places(), "999999:59:59").duration());
+    }
+
+    @Test
+    @DisplayName("B14, NFR-12: more than 6 hour digits is a damaged record (it could overflow the statistics)")
+    void hugeDurationIsRefused() {
+        List<String> two = List.of("Shafeek", "Rakan", "", "");
+        for (String huge : new String[] {"1000000:00:00", "9999999999999999:00:00", "99999999999999999999:00:00"}) {
+            assertThrows(IllegalArgumentException.class, () -> new GameRecord(1, Difficulty.EASY, END, two, huge),
+                    huge);
+        }
     }
 }

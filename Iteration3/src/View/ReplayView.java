@@ -42,6 +42,7 @@ import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.plaf.LayerUI;
 
+import Model.WinForecast;
 import Model.DiceRoll;
 import Model.DieType;
 import Model.GameModel;
@@ -49,6 +50,7 @@ import Model.MatchReplayer;
 import Model.MatchReplayer.KeyMoment;
 import Model.MoveResult;
 import Model.Piece;
+import Model.Player;
 import Model.QuestionResult;
 import View.components.Animations;
 import View.components.BoardComponent;
@@ -384,6 +386,17 @@ public class ReplayView extends JPanel implements ScreenView {
         drawing = false;
     }
 
+    /** B20: shows the win chances under the board's controls; {@code null} while they are being worked out. */
+    public void setTide(WinForecast.Tide tide, List<Player> players) {
+        timeline.setTide(tide, players);
+    }
+
+    /** B20: the win chances could not be worked out. */
+    public void setTideFailed() {
+        timeline.failed = true;
+        timeline.repaint();
+    }
+
     /** The key moments listed (all of them, or the wrong answers only). */
     public void setMomentList(List<KeyMoment> listed) {
         moments.clear();
@@ -648,18 +661,6 @@ public class ReplayView extends JPanel implements ScreenView {
         };
     }
 
-    private static String laneName(KeyMoment.Type type) {
-        return switch (type) {
-            case CAPTURE -> "Capture";
-            case PIECE_FINISHED -> "Piece home";
-            case PLAYER_FINISHED -> "Player done";
-            case SURPRISE -> "Surprise";
-            case ANSWER_RIGHT -> "Right answer";
-            case ANSWER_WRONG -> "Wrong answer";
-            case GAME_OVER -> "Game over";
-        };
-    }
-
     private static Icon markIcon(KeyMoment.Type type) {
         return new Icon() {
             @Override
@@ -722,36 +723,66 @@ public class ReplayView extends JPanel implements ScreenView {
     }
 
     /**
-     * The timeline: a slider whose track has one row of marks for every kind of key moment. It handles the mouse
-     * itself; the value is the step.
+     * The timeline: a slider under "The Tide" (B20), a stacked chart of each player's chance to win at every
+     * moment, with one row of key-moment marks. A small fin marks a turning point. It handles the mouse itself;
+     * the value is the step.
      */
     private final class Timeline extends JSlider {
-        private static final int LABELS = 102;
-        private static final int LANE = 11;
+        private static final int EDGE = 8;
+        private static final int LEGEND = 31;        // the title and, under it, the players' chances
+        private static final int CHART = 42;        // the moment list above must keep three rows
+        private static final int MARKS = 13;
         private final List<KeyMoment> marks = new ArrayList<>();
+        private List<Player> players = List.of();
+        private WinForecast.Tide tide;
+        private boolean failed;
 
         Timeline() {
             super(0, 1, 0);
             setOpaque(false);
             setFocusable(true);
+            javax.swing.ToolTipManager.sharedInstance().registerComponent(this);
             enableEvents(java.awt.AWTEvent.MOUSE_EVENT_MASK | java.awt.AWTEvent.MOUSE_MOTION_EVENT_MASK);
             addChangeListener(e -> {
                 if (!drawing && actions != null) {
                     actions.seek(getValue());
                 }
+                repaint();
             });
         }
 
         void setMatch(int stepCount, List<KeyMoment> all) {
             marks.clear();
             marks.addAll(all);
+            tide = null;
             setMaximum(Math.max(1, stepCount));
             setValue(0);
         }
 
+        void setTide(WinForecast.Tide curve, List<Player> order) {
+            tide = curve;
+            failed = false;
+            players = List.copyOf(order);
+            getAccessibleContext().setAccessibleDescription(curve == null ? "" : curve.turningPoints().stream()
+                    .map(this::describe).collect(java.util.stream.Collectors.joining(". ")));
+            repaint();
+        }
+
+        private String describe(WinForecast.TurningPoint point) {
+            return "Turning point at step " + point.step() + ": " + players.get(point.player()).name() + " "
+                    + percent(point.before()) + " to " + percent(point.after()) + " - " + point.what();
+        }
+
+        @Override
+        public String getToolTipText(MouseEvent e) {
+            WinForecast.TurningPoint point = turningPointAt(e.getX(), e.getY());
+            return point == null ? "Chance to win, found by finishing the match many times with simulated players"
+                    : describe(point);
+        }
+
         @Override
         public Dimension getPreferredSize() {
-            return new Dimension(400, KeyMoment.Type.values().length * LANE + 18);
+            return new Dimension(400, LEGEND + CHART + MARKS + 18);
         }
 
         @Override
@@ -763,7 +794,14 @@ public class ReplayView extends JPanel implements ScreenView {
         protected void processMouseEvent(MouseEvent e) {
             if (e.getID() == MouseEvent.MOUSE_PRESSED) {
                 requestFocusInWindow();
-                seekTo(e.getX());
+                WinForecast.TurningPoint point = turningPointAt(e.getX(), e.getY());
+                if (point != null) {
+                    setValue(point.step());
+                } else {
+                    seekTo(e.getX());
+                }
+            } else {
+                super.processMouseEvent(e);             // the tooltip needs to know where the mouse is
             }
         }
 
@@ -771,16 +809,26 @@ public class ReplayView extends JPanel implements ScreenView {
         protected void processMouseMotionEvent(MouseEvent e) {
             if (e.getID() == MouseEvent.MOUSE_DRAGGED) {
                 seekTo(e.getX());
+            } else {
+                super.processMouseMotionEvent(e);
             }
         }
 
+        private WinForecast.TurningPoint turningPointAt(int x, int y) {
+            if (tide == null || y < LEGEND - 2 || y > LEGEND + 14) {
+                return null;
+            }
+            return tide.turningPoints().stream().filter(t -> Math.abs(x(t.step()) - x) <= 7)
+                    .min(java.util.Comparator.comparingDouble(t -> Math.abs(x(t.step()) - x))).orElse(null);
+        }
+
         private void seekTo(int x) {
-            double share = (x - LABELS) / (double) Math.max(1, getWidth() - LABELS - 8);
+            double share = (x - EDGE) / (double) Math.max(1, getWidth() - 2 * EDGE);
             setValue((int) Math.round(Math.max(0, Math.min(1, share)) * getMaximum()));
         }
 
         private double x(int step) {
-            return LABELS + step / (double) getMaximum() * (getWidth() - LABELS - 8);
+            return EDGE + step / (double) getMaximum() * (getWidth() - 2 * EDGE);
         }
 
         @Override
@@ -789,31 +837,126 @@ public class ReplayView extends JPanel implements ScreenView {
             Theme.antialias(g2);
             g2.setColor(new Color(255, 255, 255, 18));
             g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 14, 14));
-            KeyMoment.Type[] types = KeyMoment.Type.values();
-            g2.setFont(Theme.font(Font.PLAIN, 12f));
-            for (int i = 0; i < types.length; i++) {
-                g2.setColor(Theme.TEXT_ON_DARK_MUTED);
-                g2.drawString(laneName(types[i]), 8, 2 + i * LANE + 11);
-            }
+            paintTide(g2);
+            double row = LEGEND + CHART + MARKS / 2.0 + 1;
+            int same = 0;
+            int previous = -1;
             for (KeyMoment m : marks) {
+                same = m.step() == previous ? same + 1 : 0;        // marks of one step stand side by side
+                previous = m.step();
                 g2.setColor(markColor(m.type()));
-                g2.fill(markShape(m.type(), x(m.step()), 2 + m.type().ordinal() * LANE + 7, 8));
+                g2.fill(markShape(m.type(), x(m.step()) - 6 * same, row, 8));
             }
-            double y = types.length * LANE + 9;
+            double y = LEGEND + CHART + MARKS + 8;
             g2.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g2.setColor(new Color(255, 255, 255, 60));
             g2.draw(new java.awt.geom.Line2D.Double(x(0), y, x(getMaximum()), y));
             g2.setColor(Theme.ACCENT);
             g2.draw(new java.awt.geom.Line2D.Double(x(0), y, x(getValue()), y));
             g2.setStroke(new BasicStroke(1f));
-            g2.setColor(new Color(255, 255, 255, 110));
-            g2.draw(new java.awt.geom.Line2D.Double(x(getValue()), 2, x(getValue()), y));
+            g2.setColor(new Color(255, 255, 255, 190));
+            g2.draw(new java.awt.geom.Line2D.Double(x(getValue()), LEGEND, x(getValue()), y));
             g2.setColor(Color.WHITE);
             g2.fill(new Ellipse2D.Double(x(getValue()) - 6, y - 6, 12, 12));
             if (isFocusOwner()) {
                 Theme.paintFocusRing(g2, new RoundRectangle2D.Double(2, 2, getWidth() - 4, getHeight() - 4, 12, 12));
             }
             g2.dispose();
+        }
+
+        /** The title, each player's chance at the shown step, the stacked chart and the fins. */
+        private void paintTide(Graphics2D g2) {
+            g2.setFont(Theme.font(Font.BOLD, 12f));
+            g2.setColor(Theme.TEXT_ON_DARK_MUTED);
+            String title = tide == null ? failed ? "No Tide for this match" : "The Tide is coming in..."
+                    : tide.turningPoints().stream()
+                    .filter(t -> t.step() == getValue()).findFirst()
+                    .map(t -> "Turning point: " + players.get(t.player()).name() + " " + percent(t.before()) + " \u2192 "
+                            + percent(t.after()))
+                    .orElse("The Tide: chance to win");
+            g2.drawString(title, EDGE, 13);
+            if (tide == null) {
+                return;
+            }
+            double[] now = chancesAt(getValue());
+            int column = (getWidth() - 2 * EDGE) / Math.max(1, now.length);
+            for (int p = 0; p < now.length; p++) {
+                int left = EDGE + p * column;
+                g2.setColor(Theme.player(players.get(p).color()));
+                g2.fill(new Ellipse2D.Double(left, 18, 8, 8));
+                g2.setColor(Color.WHITE);
+                g2.drawString(fitted(players.get(p).name(), " " + percent(now[p]), column - 18, g2.getFontMetrics()),
+                        left + 12, 27);
+            }
+            // Stacked from the bottom in turn order; the bands always fill the chart, because chances add to 1.
+            int n = tide.steps().length;
+            double[] below = new double[n];
+            for (int p = 0; p < players.size(); p++) {
+                java.awt.geom.Path2D.Double band = new java.awt.geom.Path2D.Double();
+                java.awt.geom.Path2D.Double edge = new java.awt.geom.Path2D.Double();
+                for (int i = 0; i < n; i++) {
+                    double top = LEGEND + CHART * (1 - below[i] - tide.chances()[i][p]);
+                    if (i == 0) {
+                        band.moveTo(x(tide.steps()[0]), top);
+                        edge.moveTo(x(tide.steps()[0]), top);
+                    } else {
+                        double held = LEGEND + CHART * (1 - below[i - 1] - tide.chances()[i - 1][p]);
+                        band.lineTo(x(tide.steps()[i]), held);
+                        edge.lineTo(x(tide.steps()[i]), held);
+                        band.lineTo(x(tide.steps()[i]), top);
+                        edge.lineTo(x(tide.steps()[i]), top);
+                    }
+                }
+                for (int i = n - 1; i >= 0; i--) {
+                    band.lineTo(x(tide.steps()[i]), LEGEND + CHART * (1 - below[i]));
+                    if (i > 0) {
+                        band.lineTo(x(tide.steps()[i]), LEGEND + CHART * (1 - below[i - 1]));
+                    }
+                }
+                for (int i = 0; i < n; i++) {
+                    below[i] += tide.chances()[i][p];
+                }
+                band.closePath();
+                g2.setColor(Theme.player(players.get(p).color()));
+                g2.fill(band);
+                g2.setStroke(new BasicStroke(1.4f));
+                g2.setColor(new Color(255, 255, 255, 170));      // the border stays visible without colour
+                g2.draw(edge);
+            }
+            for (WinForecast.TurningPoint point : tide.turningPoints()) {
+                double at = x(point.step());
+                java.awt.geom.Path2D.Double fin = new java.awt.geom.Path2D.Double();
+                fin.moveTo(at - 6, LEGEND + 11);
+                fin.curveTo(at - 3, LEGEND + 6, at, LEGEND + 2, at + 6, LEGEND);
+                fin.curveTo(at + 3, LEGEND + 5, at + 3, LEGEND + 8, at + 6, LEGEND + 11);
+                fin.closePath();
+                g2.setColor(Color.WHITE);
+                g2.fill(fin);
+                g2.setColor(Theme.TEXT);
+                g2.draw(fin);
+            }
+        }
+
+        /** "name 42%", with the name shortened if the two do not fit in {@code width}. */
+        private String fitted(String name, String chance, int width, java.awt.FontMetrics fm) {
+            if (fm.stringWidth(name + chance) <= width) {
+                return name + chance;
+            }
+            int length = name.length();
+            while (length > 1 && fm.stringWidth(name.substring(0, length) + "\u2026" + chance) > width) {
+                length--;
+            }
+            return name.substring(0, length) + "\u2026" + chance;
+        }
+
+        /** The chances at a step: those of the last moment computed, so nothing moves before it happens. */
+        private double[] chancesAt(int step) {
+            int i = java.util.Arrays.binarySearch(tide.steps(), step);
+            return tide.chances()[i >= 0 ? i : Math.max(0, -i - 2)];
+        }
+
+        private String percent(double chance) {
+            return Math.round(100 * chance) + "%";
         }
     }
 }

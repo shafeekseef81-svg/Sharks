@@ -2,8 +2,10 @@ package Controller;
 
 import java.util.List;
 
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import Model.WinForecast;
 import Model.GameModel;
 import Model.MatchHighlights;
 import Model.MatchRecord;
@@ -38,6 +40,9 @@ final class ReplayController implements ReplayView.Actions {
     static final int MOVE_MILLIS = 1400;
     static final int CAPTURE_MILLIS = 2100;
     private static final int FIRST_STEP_MILLIS = 300;
+    /** Simulated endings per moment of the Tide: first pass, then final. */
+    private static final int ROUGH_SAMPLES = 40;
+    private static final int FINE_SAMPLES = 300;
 
     private final ReplayView view = new ReplayView();
     private final Runnable onBack;
@@ -55,6 +60,8 @@ final class ReplayController implements ReplayView.Actions {
     private boolean wrongOnly;
     /** Whether playback is on. The one-shot timer is briefly "not running" while its action waits to run. */
     private boolean on;
+    /** B20: the Tide being worked out; raising the number abandons the one before. */
+    private volatile int tideRun;
 
     ReplayController(Runnable onBack) {
         this.onBack = onBack;
@@ -79,6 +86,50 @@ final class ReplayController implements ReplayView.Actions {
         view.setMatch(replay.stepCount(), replay.keyMoments());
         view.setMomentList(listed());
         mode(true);
+        startTide(record);
+    }
+
+    /** Runs on the worker thread: the rough curve, then the fine one. */
+    private void workOutTide(MatchRecord record, List<Player> players, int run) {
+        WinForecast forecast = new WinForecast(new MatchReplayer(record));
+        for (int samples : new int[] {ROUGH_SAMPLES, FINE_SAMPLES}) {
+            WinForecast.Tide tide = forecast.tide(samples, () -> run != tideRun);
+            if (tide == null) {
+                return;
+            }
+            // Turning points found in the rough curve would mostly be chance.
+            WinForecast.Tide shown = samples == FINE_SAMPLES ? tide
+                    : new WinForecast.Tide(tide.steps(), tide.chances(), List.of());
+            SwingUtilities.invokeLater(() -> {
+                if (run == tideRun) {
+                    view.setTide(shown, players);
+                }
+            });
+        }
+    }
+
+    /**
+     * B20: works out the win chances off the screen thread. A rough curve appears first, then a finer one with
+     * the turning points. Opening another match or leaving the screen abandons it.
+     */
+    private void startTide(MatchRecord record) {
+        int run = ++tideRun;
+        List<Player> players = replay.model().players();
+        view.setTide(null, players);
+        Thread worker = new Thread(() -> {
+            try {
+                workOutTide(record, players, run);
+            } catch (RuntimeException e) {
+                System.getLogger(ReplayController.class.getName()).log(System.Logger.Level.WARNING, "No Tide", e);
+                SwingUtilities.invokeLater(() -> {
+                    if (run == tideRun) {
+                        view.setTideFailed();
+                    }
+                });
+            }
+        }, "replay-tide");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     MatchReplayer replay() {
@@ -155,6 +206,7 @@ final class ReplayController implements ReplayView.Actions {
     @Override
     public void back() {
         pause();
+        tideRun++;
         onBack.run();
     }
 
@@ -284,6 +336,7 @@ final class ReplayController implements ReplayView.Actions {
     @Override
     public void hidden() {
         pause();
+        tideRun++;
     }
 
     // ------------------------------------------------------------------ helpers

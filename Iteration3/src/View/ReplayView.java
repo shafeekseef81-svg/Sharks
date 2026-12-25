@@ -37,6 +37,7 @@ import javax.swing.JLayer;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JViewport;
 import javax.swing.JSlider;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
@@ -139,6 +140,7 @@ public class ReplayView extends JPanel implements ScreenView {
     private final JLabel correct = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Color.WHITE);
     private final DefaultListModel<KeyMoment> moments = new DefaultListModel<>();
     private final JList<KeyMoment> momentList = new JList<>(moments);
+    private boolean scrollingList;
     private Actions actions;
     private Piece moved;
     /** The pieces captured in the shown step: where each one stood, and the piece now back in its castle. */
@@ -266,6 +268,17 @@ public class ReplayView extends JPanel implements ScreenView {
         });
         JScrollPane scroll = new JScrollPane(momentList, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        // The list changes height after it was scrolled (a smaller window, a taller card or caption), and
+        // Swing does not scroll again by itself; so every layout of the viewport brings the moment back.
+        JViewport viewport = new JViewport() {
+            @Override
+            public void doLayout() {
+                super.doLayout();
+                keepCurrentMomentInView();
+            }
+        };
+        viewport.setView(momentList);
+        scroll.setViewport(viewport);
         scroll.getVerticalScrollBar().setUI(new SlimScrollBarUI());
         scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
 
@@ -425,7 +438,7 @@ public class ReplayView extends JPanel implements ScreenView {
                 momentList.clearSelection();
             } else {
                 momentList.setSelectedIndex(current);
-                momentList.ensureIndexIsVisible(current);
+                keepCurrentMomentInView();
             }
         }
         drawing = false;
@@ -535,9 +548,19 @@ public class ReplayView extends JPanel implements ScreenView {
         } else {
             UiKit.setWrapped(caption, text, TEXT_WIDTH); // a long one takes two lines, whatever the font
         }
-        validate(); // a second caption line makes the list lower: keep the current moment in view
-        if (momentList.getSelectedIndex() >= 0 && !momentList.isFocusOwner()) {
-            momentList.ensureIndexIsVisible(momentList.getSelectedIndex());
+        validate(); // a second caption line makes the list lower: lay out now, which scrolls the list
+    }
+
+    /** Scrolls the list to the current moment, unless the user is moving through the list. */
+    private void keepCurrentMomentInView() {
+        // Scrolling validates the viewport, which can lay it out again and come back here: once is enough.
+        if (!scrollingList && momentList.getSelectedIndex() >= 0 && !momentList.isFocusOwner()) {
+            scrollingList = true;
+            try {
+                momentList.ensureIndexIsVisible(momentList.getSelectedIndex());
+            } finally {
+                scrollingList = false;
+            }
         }
     }
 

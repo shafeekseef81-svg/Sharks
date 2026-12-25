@@ -261,16 +261,67 @@ class PauseMenuTest {
     }
 
     @Test
-    @DisplayName("B13: the pause menu shows the game time it stopped at, and Enter resumes")
+    @DisplayName("B13: the pause menu shows the game time it stopped at; Resume has the focus and Enter on it resumes")
     void menuShowsTheTimeAndEnterResumes() throws Exception {
         onEdt(() -> {
             game().togglePause();
-            PauseMenu menu = (PauseMenu) ModalOverlay.top().card();
+            ModalOverlay overlay = ModalOverlay.top();
+            PauseMenu menu = (PauseMenu) overlay.card();
             String text = ((javax.swing.JLabel) find(menu, "pause.time")).getText();
             assertTrue(text.matches("The game clock stopped at \\d\\d:\\d\\d:\\d\\d\\."), text);
-            menu.getActionMap().get("resume").actionPerformed(null);
+            assertNull(menu.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).get(ENTER),
+                    "the card itself does not catch Enter");
+            pressEnter(menu.resumeButton());
             assertFalse(game().isPaused());
         });
+    }
+
+    @Test
+    @DisplayName("B13: Resume has the focus when the pause menu opens, so Enter alone goes on playing")
+    void resumeHasTheFocusAtOpening() throws Exception {
+        onEdt(() -> {
+            javax.swing.JFrame frame = nav.frame();
+            frame.setFocusableWindowState(false);   // shown off screen, never takes the focus of the computer
+            frame.setLocation(-4000, -4000);
+            frame.setSize(1024, 640);
+            frame.setVisible(true);
+            game().togglePause();
+            frame.validate();
+            ModalOverlay overlay = ModalOverlay.top();
+            assertSame(((PauseMenu) overlay.card()).resumeButton(),
+                    overlay.getFocusTraversalPolicy().getDefaultComponent(overlay));
+        });
+    }
+
+    @Test
+    @DisplayName("B13: Enter presses the focused button: on Main Menu it asks to leave, it does not resume")
+    void enterPressesTheFocusedButton() throws Exception {
+        onEdt(() -> {
+            game().togglePause();
+            pressEnter(button(ModalOverlay.top().card(), "pause.leave"));
+            assertTrue(game().isPaused(), "Enter on Main Menu must not resume (Mohamed's review on #192)");
+            ConfirmDialog confirm = assertInstanceOf(ConfirmDialog.class, ModalOverlay.top().card());
+            confirm.cancelButton().doClick();
+            pressEnter(button(ModalOverlay.top().card(), "pause.rules"));
+            assertTrue(game().isPaused());
+            pressEnter(button(ModalOverlay.top().card(), "pause.rulesBack"));
+            assertInstanceOf(PauseMenu.class, ModalOverlay.top().card(), "Enter on Back returns to the menu");
+            ToggleChip sound = (ToggleChip) button(ModalOverlay.top().card(), "pause.sound");
+            boolean on = sound.isSelected();
+            pressEnter(sound);
+            assertEquals(!on, sound.isSelected());
+            pressEnter(sound);
+            assertTrue(game().isPaused(), "the sound switch does not resume either");
+        });
+    }
+
+    private static final KeyStroke ENTER = KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0);
+
+    /** What Swing does when Enter is pressed on a component with the focus. */
+    private static void pressEnter(JComponent c) {
+        Object key = c.getInputMap(JComponent.WHEN_FOCUSED).get(ENTER);
+        assertNotNull(key, c.getName() + " has no Enter binding");
+        c.getActionMap().get(key).actionPerformed(new java.awt.event.ActionEvent(c, 0, "enter"));
     }
 
     // ------------------------------------------------------------------ timing
@@ -295,6 +346,28 @@ class PauseMenuTest {
         onEdt(() -> {
             assertFalse(game().isBusy());
             assertInstanceOf(PauseMenu.class, ModalOverlay.top().card());
+        });
+    }
+
+    @Test
+    @DisplayName("B13: a second Esc while the dice roll cancels the pause that was asked for")
+    void secondEscDuringARollCancelsThePause() throws Exception {
+        onEdt(() -> {
+            Animations.instant = false;
+            game().roll();
+            game().togglePause();
+            game().togglePause();
+        });
+        long deadline = System.currentTimeMillis() + 8_000;
+        boolean[] busy = {true};
+        while (busy[0] && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50);
+            onEdt(() -> busy[0] = game().isBusy());
+        }
+        assertFalse(busy[0], "the roll ends");
+        onEdt(() -> {
+            assertFalse(game().isPaused(), "the second Esc took the pause back");
+            assertEquals(0, ModalOverlay.openCount());
         });
     }
 

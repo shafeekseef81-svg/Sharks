@@ -134,7 +134,8 @@ public final class GameController {
 
     /**
      * Esc or the pause button: pauses the game, or resumes it when the pause menu is the card on top. Esc on
-     * another card (a question, a confirmation) is left to that card.
+     * another card (a question, a confirmation) is left to that card. During a move the pause waits until the
+     * move is over; a second Esc before that cancels it.
      */
     void togglePause() {
         if (model == null || view == null || model.isGameOver()) {
@@ -150,7 +151,7 @@ public final class GameController {
             return;
         }
         if (busy) {
-            pauseWanted = true;
+            pauseWanted = !pauseWanted;
             return;
         }
         pause();
@@ -384,6 +385,9 @@ public final class GameController {
      */
     private void resolveEffect(Player turnPlayer, String news) {
         busy = true;
+        // The card is a break in the game already: a pause asked for during the move is dropped here instead
+        // of opening after the card and its move (Mohamed's review on #192). Esc again pauses after the card.
+        pauseWanted = false;
         view.board().clearTargets();
         view.board().setInteractive(false);
         view.setControls(false, true);

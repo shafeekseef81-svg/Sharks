@@ -11,6 +11,7 @@ import java.awt.event.KeyEvent;
 import java.util.Objects;
 
 import javax.swing.AbstractAction;
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
@@ -103,13 +104,12 @@ public class PauseMenu extends CustomPanel {
         bottom.add(sound, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
 
-        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "resume");
-        getActionMap().put("resume", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                resume.doClick();
-            }
-        });
+        // Enter presses the focused button, as on ConfirmDialog (#195). Resume is the first button, so it has
+        // the focus when the menu opens and Enter alone goes on playing (Mohamed's review on #192).
+        pressOnEnter(resume);
+        pressOnEnter(rules);
+        pressOnEnter(leave);
+        pressOnEnter(sound);
     }
 
     /** @param elapsed the game time when the game was paused, as HH:MM:SS */
@@ -120,6 +120,17 @@ public class PauseMenu extends CustomPanel {
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(400, super.getPreferredSize().height);
+    }
+
+    /** Enter presses this button while it has the focus, on every look and feel, as Space does. */
+    static void pressOnEnter(AbstractButton button) {
+        button.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "press.enter");
+        button.getActionMap().put("press.enter", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                button.doClick();
+            }
+        });
     }
 
     public CustomButton resumeButton() {
@@ -145,6 +156,7 @@ public class PauseMenu extends CustomPanel {
                 CustomButton.Variant.LIGHT);
         back.setName("pause.rulesBack");
         back.addActionListener(e -> onBack.run());
+        pressOnEnter(back);
         JComponent header = UiKit.header(back, "How to Play", "The game stays paused while you read", null);
         card.add(header, BorderLayout.NORTH);
         JComponent rules = HowToPlayView.rulesContent();

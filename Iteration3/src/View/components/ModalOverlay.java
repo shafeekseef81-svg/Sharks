@@ -48,6 +48,8 @@ public final class ModalOverlay extends JPanel {
     private float alpha = 1f;
     private Runnable onEscape;
     private Runnable onClose;
+    /** What had the keyboard focus when this card was shown, to give it back to a card underneath. */
+    private Component opener;
 
     private ModalOverlay(JLayeredPane host, JComponent card) {
         super(null);
@@ -89,6 +91,7 @@ public final class ModalOverlay extends JPanel {
     /** Shows {@code card} centred over the window. */
     public static ModalOverlay show(JLayeredPane host, JComponent card) {
         ModalOverlay overlay = new ModalOverlay(host, card);
+        overlay.opener = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
         overlay.setBounds(0, 0, host.getWidth(), host.getHeight());
         host.add(overlay, Integer.valueOf(JLayeredPane.MODAL_LAYER + OPEN.size()));
         host.addComponentListener(overlay.resizer);
@@ -150,6 +153,7 @@ public final class ModalOverlay extends JPanel {
     }
 
     public void close() {
+        boolean wasTop = top() == this;
         if (!OPEN.remove(this)) {
             return;
         }
@@ -162,6 +166,27 @@ public final class ModalOverlay extends JPanel {
         if (onClose != null) {
             onClose.run();
         }
+        if (wasTop && top() != null) {
+            top().takeBackFocus(opener);
+        }
+    }
+
+    /**
+     * Gives the focus back after a card above this one closed (WCAG 2.4.3); without it nothing has the focus and
+     * Tab does nothing. It goes to the control that opened the other card, or else to this card's first control.
+     */
+    private void takeBackFocus(Component opener) {
+        SwingUtilities.invokeLater(() -> {
+            if (top() != this) {
+                return;
+            }
+            Component target = opener != null && SwingUtilities.isDescendingFrom(opener, this) && opener.isShowing()
+                    && opener.isEnabled() && opener.isFocusable()
+                    ? opener : getFocusTraversalPolicy().getDefaultComponent(this);
+            if (target != null) {
+                target.requestFocusInWindow();
+            }
+        });
     }
 
     public static int openCount() {

@@ -50,6 +50,7 @@ import View.GameBoardView;
 import View.GameHistoryView;
 import View.GameResultsView;
 import View.GameSetupView;
+import View.HowToPlayView;
 import View.MainMenuView;
 import View.ScreenView;
 import View.StatisticsView;
@@ -59,7 +60,7 @@ import View.StatisticsView;
  *
  * <p>Owner: Rakan Ziyan (Task 02). In Iteration 3 every menu option opens its screen (FR-01, FR-02): Game
  * History (T3-05, Shafeek), and Question Management through the administrator login (T3-03, T3-04, Mohamed).
- * Assignment 7 adds Statistics, opened from Game History (bonus B14, Rakan).
+ * Assignment 7 adds How to Play (bonus B12, Rakan), and Statistics opened from Game History (B14, Rakan).
  */
 public final class NavigationController {
 
@@ -70,6 +71,8 @@ public final class NavigationController {
     public static final String HISTORY = "history";
     public static final String ADMIN_LOGIN = "adminLogin";
     public static final String QUESTIONS = "questions";
+    /** Bonus B12: the rules screen. */
+    public static final String HOW_TO_PLAY = "howToPlay";
     /** Bonus B14: the Statistics screen, opened from Game History. */
     public static final String STATISTICS = "statistics";
     /** Bonus B17: Match Replay, opened from the results. */
@@ -83,6 +86,7 @@ public final class NavigationController {
     private final GameSetupView setupView;
     private final GameResultsView resultsView;
     private final GameHistoryView historyView;
+    private final HowToPlayView howToPlayView;
     private final StatisticsView statisticsView;
     private final GameController game;
     private final ReplayController replay = new ReplayController(this::closeReplay);
@@ -151,6 +155,9 @@ public final class NavigationController {
         historyView.setBackAction(this::showMainMenu);
         // The screen reads the store that completed games are saved to, every time it opens (FR-49).
         historyView.setSource(() -> game.history().load());
+        menuView.setHowToPlayAction(this::showHowToPlay);
+        howToPlayView = new HowToPlayView();
+        howToPlayView.setBackAction(this::showMainMenu);
         // B14: the statistics count the same history; Back returns to Game History.
         statisticsView = new StatisticsView();
         statisticsView.setSource(() -> game.history().load());
@@ -161,6 +168,7 @@ public final class NavigationController {
         register(SETUP, setupView);
         register(RESULTS, resultsView);
         register(HISTORY, historyView);
+        register(HOW_TO_PLAY, howToPlayView);
         register(STATISTICS, statisticsView);
         register(REPLAY, replay.view());
 
@@ -221,6 +229,11 @@ public final class NavigationController {
     /** Game History (FR-49, FR-50): the completed games, newest first, with a level filter (T3-05). */
     public void showHistory() {
         show(HISTORY);
+    }
+
+    /** Bonus B12: the goal, a turn, the squares, the dice of each level and the keys. */
+    public void showHowToPlay() {
+        show(HOW_TO_PLAY);
     }
 
     /** Bonus B14: the Hall of Fame and the level records of the game history. */
@@ -464,6 +477,10 @@ public final class NavigationController {
 
     ReplayController replayController() {
         return replay;
+    }
+
+    public HowToPlayView howToPlayView() {
+        return howToPlayView;
     }
 
     public StatisticsView statisticsView() {

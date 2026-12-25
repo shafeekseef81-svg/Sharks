@@ -62,12 +62,20 @@ public class ConfirmDialog extends CustomPanel {
         confirm.addActionListener(e -> onConfirm.run());
         buttons.add(confirm);
         add(buttons, BorderLayout.SOUTH);
-        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ENTER, 0), "confirm");
-        getActionMap().put("confirm", new javax.swing.AbstractAction() {
+        pressOnEnter(confirm);
+        if (cancel != null) {
+            pressOnEnter(cancel);
+        }
+    }
+
+    /** Enter presses the button that has the focus, on every look and feel, as Space does. */
+    private static void pressOnEnter(CustomButton button) {
+        button.getInputMap(WHEN_FOCUSED).put(
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ENTER, 0), "press.enter");
+        button.getActionMap().put("press.enter", new javax.swing.AbstractAction() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                confirm.doClick();
+                button.doClick();
             }
         });
     }

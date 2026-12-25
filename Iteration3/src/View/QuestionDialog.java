@@ -12,19 +12,23 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import Model.CourseNotes;
 import Model.Question;
 import Model.QuestionResult;
+import View.components.BugHunt;
 import View.components.CustomButton;
 import View.components.CustomPanel;
 import View.components.Icons;
@@ -64,7 +68,7 @@ import View.components.UiKit;
 public class QuestionDialog extends CustomPanel {
 
     /** Width of the card in pixels. */
-    private static final int CARD_WIDTH = 560;
+    private static final int CARD_WIDTH = 620;
 
     /** Name of this card, for tests and for {@code findByName} lookups. */
     public static final String NAME = "dialog.question";
@@ -106,6 +110,7 @@ public class QuestionDialog extends CustomPanel {
     private final JPanel feedback = new JPanel();
     private final CustomButton continueButton = new CustomButton("Continue", CustomButton.Variant.PRIMARY);
     private final CustomButton noAnswerButton = new CustomButton("No Answer", CustomButton.Variant.SECONDARY);
+    private final JPanel noAnswerRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
     private QuestionResult result;
     private boolean continued;
 
@@ -131,13 +136,13 @@ public class QuestionDialog extends CustomPanel {
      */
     QuestionDialog(Question question, String playerName, Judge judge, Consumer<QuestionResult> onContinue,
                    int[] order) {
-        super(new BorderLayout(0, 16), Style.CARD);
+        super(new BorderLayout(0, 8), Style.CARD);
         this.order = checkedOrder(order);
         this.question = Objects.requireNonNull(question, "question");
         this.judge = Objects.requireNonNull(judge, "judge");
         this.onContinue = Objects.requireNonNull(onContinue, "onContinue");
         Objects.requireNonNull(playerName, "playerName");
-        setPadding(22, 26, 20, 26);
+        setPadding(16, 26, 14, 26);
         setName(NAME);
 
         add(header(playerName), BorderLayout.NORTH);
@@ -155,18 +160,20 @@ public class QuestionDialog extends CustomPanel {
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
         texts.add(UiKit.label("Question square", Theme.font(Font.BOLD, 19f), Theme.TEXT));
-        texts.add(UiKit.vgap(5));
-        JPanel tags = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        texts.add(UiKit.vgap(3));
+        JPanel tags = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         tags.setOpaque(false);
+        tags.setAlignmentX(LEFT_ALIGNMENT);        // like the two lines around it, or the column zigzags
         JLabel level = UiKit.pill(question.level().label(), Theme.level(question.level()), Color.WHITE);
         level.setName("question.level");
         tags.add(level);
-        JLabel steps = UiKit.label(question.steps() + " steps at stake",
+        JLabel steps = UiKit.label(question.steps() + (question.steps() == 1 ? " step" : " steps") + " at stake",
                 Theme.font(Font.PLAIN, 13.5f), Theme.TEXT_MUTED);
         steps.setName("question.steps");
+        steps.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
         tags.add(steps);
         texts.add(tags);
-        texts.add(UiKit.vgap(5));
+        texts.add(UiKit.vgap(3));
         JLabel turn = UiKit.label(UiKit.ltr(playerName + " answers"),
                 Theme.font(Font.PLAIN, 14f), Theme.TEXT_MUTED);
         turn.setName("question.player");
@@ -183,9 +190,11 @@ public class QuestionDialog extends CustomPanel {
         JLabel text = UiKit.wrap(question.text(), CARD_WIDTH - 60, Theme.font(Font.BOLD, 16f), Theme.TEXT);
         text.setName("question.text");
         column.add(text);
-        column.add(UiKit.vgap(14));
+        column.add(UiKit.vgap(10));
 
-        JPanel grid = new JPanel(new GridLayout(Question.ANSWER_COUNT, 1, 0, 8));
+        // Each answer is as tall as its own text: one long answer must not make all four tall (B18: the answered
+        // card has to fit the smallest window).
+        JPanel grid = new JPanel(new GridBagLayout());
         grid.setOpaque(false);
         grid.setName("question.answers");
         CustomButton[] shown = new CustomButton[Question.ANSWER_COUNT];
@@ -199,6 +208,7 @@ public class QuestionDialog extends CustomPanel {
                     + question.answer(i));
             button.setName(ANSWER_NAME + i);
             button.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+            button.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));   // four of them have to fit
             // An answer wider than the card breaks into lines, like the question text above it (FR-34). Without
             // this, the correct answer of Q-036 ran past the button's right edge and could not be read.
             Insets padding = button.getInsets();
@@ -207,8 +217,13 @@ public class QuestionDialog extends CustomPanel {
             answers.add(button);
             shown[position] = button;
         }
+        GridBagConstraints row = new GridBagConstraints();
+        row.gridx = 0;
+        row.weightx = 1;
+        row.fill = GridBagConstraints.HORIZONTAL;
         for (CustomButton button : shown) {
-            grid.add(button);
+            grid.add(button, row);
+            row.insets = new Insets(8, 0, 0, 0);
         }
         bindAnswerKeys();
         // Every row of the column is left-aligned like the question text: in a BoxLayout, a centred row next to a
@@ -228,14 +243,13 @@ public class QuestionDialog extends CustomPanel {
         // to the eye. SECONDARY paints a white fill with a Theme.BORDER outline, Theme.TEXT label and a
         // Theme.ACCENT focus ring, all of which contrast against the card. CustomButton itself is unchanged,
         // so the dark-background GHOST button in MainMenuView keeps its styling.
-        column.add(UiKit.vgap(10));
         noAnswerButton.setName(NO_ANSWER_NAME);
-        noAnswerButton.setToolTipText("Answer nothing. This counts as a wrong answer (FR-35).");
+        noAnswerButton.setToolTipText("Answer nothing. This counts as a wrong answer.");
         noAnswerButton.getAccessibleContext().setAccessibleDescription(
                 "Answer nothing. This counts as a wrong answer and moves the piece backward.");
         noAnswerButton.addActionListener(e -> submit(QuestionResult.NO_ANSWER));
-        JPanel noAnswerRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         noAnswerRow.setOpaque(false);
+        noAnswerRow.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         noAnswerRow.add(noAnswerButton);
         noAnswerRow.setAlignmentX(LEFT_ALIGNMENT);
         column.add(noAnswerRow);
@@ -244,7 +258,7 @@ public class QuestionDialog extends CustomPanel {
         feedback.setLayout(new BoxLayout(feedback, BoxLayout.Y_AXIS));
         feedback.setName("question.feedback");
         feedback.setVisible(false);
-        column.add(UiKit.vgap(12));
+        column.add(UiKit.vgap(8));
         column.add(feedback);
         return column;
     }
@@ -287,6 +301,7 @@ public class QuestionDialog extends CustomPanel {
             button.setEnabled(false);
         }
         noAnswerButton.setEnabled(false);          // D3: no second submission, by any route
+        noAnswerRow.setVisible(false);             // B18: it has nothing left to do, and the room is needed
         showFeedback(chosenIndex, judged);
         continueButton.setVisible(true);
         continueButton.setText(judged.correct() ? "Great, continue" : "Continue");
@@ -296,13 +311,12 @@ public class QuestionDialog extends CustomPanel {
 
     private void showFeedback(int chosenIndex, QuestionResult judged) {
         View.components.Sfx.play(judged.correct() ? View.components.Sfx.Sound.CORRECT : View.components.Sfx.Sound.WRONG);
-        Color accent = judged.correct() ? Theme.SUCCESS : Theme.DANGER;
+        Color accent = judged.correct() ? Theme.SUCCESS_STRONG : Theme.DANGER_STRONG;
         if (chosenIndex >= 0 && chosenIndex < answers.size()) {
-            CustomButton chosen = answers.get(chosenIndex);
-            chosen.setAccent(accent);
+            mark(chosenIndex, judged.correct(), judged.correct() ? "your answer, correct" : "your answer, not correct");
         }
         if (!judged.correct()) {
-            answers.get(question.correctIndex()).setAccent(Theme.SUCCESS);
+            mark(question.correctIndex(), true, "the correct answer");
         }
 
         JLabel verdict = UiKit.label(judged.correct() ? "Correct!" : "Not correct",
@@ -310,7 +324,15 @@ public class QuestionDialog extends CustomPanel {
         verdict.setIcon(Icons.get(judged.correct() ? Icons.Type.CHECK : Icons.Type.CROSS, 17, accent));
         verdict.setIconTextGap(8);
         verdict.setName("question.verdict");
-        feedback.add(verdict);
+        BugHunt hunt = new BugHunt(judged.correct());              // B18: the shark eats the bug, or it gets away
+        hunt.setName("question.bugHunt");
+        JPanel verdictRow = new JPanel(new BorderLayout(10, 0));
+        verdictRow.setOpaque(false);
+        verdictRow.add(verdict, BorderLayout.WEST);
+        verdictRow.add(hunt, BorderLayout.EAST);
+        verdictRow.setAlignmentX(LEFT_ALIGNMENT);
+        feedback.add(verdictRow);
+        hunt.play();
 
         feedback.add(UiKit.vgap(5));
         JLabel correct = UiKit.wrap("The correct answer is: " + judged.correctAnswer(),
@@ -324,7 +346,22 @@ public class QuestionDialog extends CustomPanel {
                 Theme.font(Font.PLAIN, 14f), Theme.TEXT_MUTED);
         movement.setName("question.movement");
         feedback.add(movement);
+        CourseNotes.of(question).ifPresent(note -> {               // B18: why the right answer is right
+            feedback.add(UiKit.vgap(8));
+            JLabel why = UiKit.wrap("Why: " + note.why(), CARD_WIDTH - 60, Theme.font(Font.PLAIN, 13.5f),
+                    Theme.TEXT);
+            why.setName("question.why");
+            feedback.add(why);
+        });
         feedback.setVisible(true);
+    }
+
+    /** Colours the button of a stored answer and tells a screen reader what the colour means. */
+    private void mark(int stored, boolean right, String meaning) {
+        CustomButton button = answers.get(stored);
+        button.setVerdict(right);
+        button.getAccessibleContext().setAccessibleName(
+                button.getAccessibleContext().getAccessibleName() + " - " + meaning);
     }
 
     /** Reads the signed steps the Model produced; it does not work them out. */
@@ -332,8 +369,8 @@ public class QuestionDialog extends CustomPanel {
         int size = Math.abs(steps);
         String squares = size == 1 ? "square" : "squares";
         return steps > 0
-                ? "Your piece moves " + size + " " + squares + " forward."
-                : "Your piece moves " + size + " " + squares + " backward.";
+                ? "The shark ate the bug! Your piece moves " + size + " " + squares + " forward."
+                : "The bug got away. Your piece moves " + size + " " + squares + " backward.";
     }
 
     /** @return the result of the question, or null while it has not been answered */

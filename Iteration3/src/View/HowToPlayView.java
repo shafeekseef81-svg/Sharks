@@ -124,7 +124,8 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
     static List<String> goalLines() {
         return List.of(
                 "Bring all " + Model.Player.PIECES_PER_PLAYER + " of your pieces out of your castle, once around "
-                        + "the board, and up your home path to the centre.",
+                        + "every track of the level (" + trackCounts() + ", from the outside in), and up your "
+                        + "home path to the centre.",
                 "Players finish in the order they bring their last piece home. When only one player is left, "
                         + "the game ends and the podium shows the ranking. The game is then saved to Game History.");
     }
@@ -139,7 +140,18 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
                 "Land on a single opponent piece on a square that is not protected, and it goes back to its castle.",
                 "Two of your pieces on one square make a Double Block: opponent pieces cannot pass it until one of "
                         + "them moves. Your own pieces can.",
+                "If a Double Block stands in the way and no piece can use the whole roll, a piece may stop on "
+                        + "the square just before the block.",
                 "A piece must reach the centre with the exact number; a larger roll cannot move it.");
+    }
+
+    /** "1 on Easy, 2 on Medium, 3 on Hard", from {@link LevelConfig#trackSizes()}. */
+    static String trackCounts() {
+        List<String> parts = new java.util.ArrayList<>();
+        for (Difficulty d : Difficulty.values()) {
+            parts.add(LevelConfig.of(d).trackSizes().length + " on " + d.label());
+        }
+        return String.join(", ", parts);
     }
 
     static List<String> keyLines() {
@@ -148,7 +160,8 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
                 "M: sound on or off.",
                 "Esc: pause the game (the game clock stops), and Esc again to go on.",
                 "A, B, C, D or 1, 2, 3, 4: choose an answer on a question card.",
-                "Enter: press the highlighted button of the screen or card.");
+                "Enter: press the selected button on screens and dialogs. A question card has no Enter: answer "
+                        + "it with the keys above.");
     }
 
     /**
@@ -160,8 +173,8 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
             case TRACK -> "Track: an ordinary square. A piece alone here can be captured. On Medium and Hard "
                     + "a coloured track square is the old start of the classic board: it works like any track square.";
             case START -> "Start: where a piece comes in after a 6. Protected: no capture here.";
-            case ARROW -> "Arrow: the arrow of your colour turns your piece onto your home path. "
-                    + "Other colours' arrows are passed like track squares.";
+            case ARROW -> "Arrow: your colour's arrow turns your piece inward, to the next inner track, or from "
+                    + "the innermost track onto your home path. Other colours' arrows are passed like track squares.";
             case PROTECTION -> "Protection (star): a safe square. No piece is captured here.";
             case QUESTION -> "Question (Medium and Hard): stop here to answer a course question. Right: move "
                     + "forward 1, 2 or 3 steps (green Easy, yellow Medium, red Hard question). Wrong or No Answer: "
@@ -223,7 +236,8 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
         String dice = special == DieType.NONE
                 ? "Regular die (1-6). You move what it shows."
                 : "Regular die (1-6) and " + special.label() + " die (1-" + special.faces() + "). You move "
-                        + "Regular x (" + special.label() + " - 1), so a " + special.label() + " 1 moves nothing.";
+                        + "Regular x (" + special.label() + " - 1), so a " + special.label() + " 1 moves nothing, but a "
+                        + "Regular 6 still brings a piece out of its castle.";
         String squares = c.questionSquares() == 0 && c.surpriseSquares() == 0
                 ? "No question or surprise squares."
                 : c.questionSquares() + " question squares (" + c.questionsPerLevel() + " of each colour), "

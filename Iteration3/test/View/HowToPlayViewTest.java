@@ -159,6 +159,31 @@ class HowToPlayViewTest {
         assertTrue(keys.contains("M: sound"));
         assertTrue(keys.contains("A, B, C, D or 1, 2, 3, 4"));
         assertTrue(keys.contains("Esc: pause the game"), "B13");
+        assertTrue(keys.contains("Enter: press the selected button on screens and dialogs"),
+                "Mohamed's review on #191: a question card has no Enter of its own");
+    }
+
+    @Test
+    @DisplayName("B12: the goal names the number of tracks of each level, as LevelConfig builds the board")
+    void goalFollowsTheTracksOfEachLevel() {
+        String goal = String.join(" ", HowToPlayView.goalLines());
+        for (Difficulty d : Difficulty.values()) {
+            String part = LevelConfig.of(d).trackSizes().length + " on " + d.label();
+            assertTrue(goal.contains(part), "the goal must say \"" + part + "\": " + goal);
+        }
+        assertTrue(goal.contains("1 on Easy, 2 on Medium, 3 on Hard"), goal);
+        assertTrue(goal.contains("from the outside in"));
+        assertTrue(HowToPlayView.describe(SquareType.ARROW).contains("next inner track"));
+        assertTrue(HowToPlayView.describe(SquareType.ARROW).contains("innermost track onto your home path"));
+    }
+
+    @Test
+    @DisplayName("B12: the turn and dice texts mention stopping before a block and leaving the castle on a 6")
+    void turnAndDiceDetails() {
+        assertTrue(String.join(" ", HowToPlayView.turnLines()).contains("just before the block"));
+        for (Difficulty d : new Difficulty[] {Difficulty.MEDIUM, Difficulty.HARD}) {
+            assertTrue(String.join(" ", HowToPlayView.levelLines(d)).contains("Regular 6 still brings a piece out"));
+        }
     }
 
     @Test

@@ -2,28 +2,24 @@
 
 Owner: Rakan Ziyan. Branch `feature/rakan/B22-audio`, based on `main` 0db2a7a. Uses Java and Java Sound only, with no new library. (B21 is Shafeek's secondary-screens bonus.)
 
-## Status: independent infrastructure, not wired in yet
-This branch adds only new files: the `View.audio` package, the sound files, a converter tool and tests. **No shared view, controller or build script is changed**, so Mohamed's and Shafeek's redesign work cannot conflict with it.
-
-Until the hooks below are applied, the game runs exactly as on `main` and stays silent apart from B8's `Sfx`.
-
-The hooks were tried out in full and are saved as one patch, [`docs/B22_integration.patch`](B22_integration.patch). Apply it once the redesign of those files has settled. See [Integration hooks](#integration-hooks).
-
-## What it provides
-- **Three channels:** music, ocean ambience and sound effects. They are mixed into one Java Sound line (44.1 kHz, 16-bit, stereo). Each channel has its own volume, and a master volume and mute sit above them.
+## What it adds
+- **Three channels:** music, ocean ambience and sound effects, mixed into one Java Sound line (44.1 kHz, 16-bit, stereo). Each channel has its own volume, and a master volume and mute sit above them.
 - **Scene music:** opening, main menu, player setup, Easy/Medium/Hard game, question card, final stretch, victory, and a quieter Match Replay.
 - **Smooth changes:**
   - Tracks fade in, fade out and crossfade with equal power.
   - Loops join on the exact sample.
   - Changing volume or mute never clicks: the change is smoothed over 20 ms.
-- **19 recorded effects:**
-  - The 9 sounds of B8.
-  - 10 new moments: button, screen change, new turn, tail slap, dice landing, six, multiplying special die, Double Block, protection square, and thunder in Hard games.
+- **The game's existing sound calls are kept.** The nine `Sfx.play(...)` calls of B8 (dice, steps, landing, capture, answers, surprise, finish, fanfare) are unchanged in the screens, but now play the recorded files. B8's own sound line is gone, and B8's sounds made in code are the fallback when a file is missing.
+- **Ten new moments are announced through `VisualEvents`:** button, screen change, new turn, tail strike, dice landing, six, multiplying special die, Double Block, protection square, and lightning (thunder). Each moment gets its own recorded sound.
+- **No double playback:**
+  - Every effect has exactly one source: `Sfx` for B8's nine sounds, `VisualEvents` for the ten new ones.
+  - The same effect asked for again within its minimum gap is recognised as a repeat and not played.
+  - Listeners and the button watcher are installed once.
 - **Mix rules:**
   - The music dips 4 dB under big effects (capture, finish, fanfare, thunder), then recovers.
   - Pausing lowers the music and ambience by 10 dB.
   - A soft limiter keeps the output below 0.98 of full scale.
-- **Sound Settings:** sliders for master, music, ambience and effects, and a Sound switch. They are saved in `data/audio.properties`, which goes through `Model.DataFolder`.
+- **Sound Settings:** sliders for master, music, ambience and effects, plus the Sound switch. They open from the pause menu and are saved in `data/audio.properties` next to the program. M and the existing Sound switches now mute everything, and the choice is remembered between runs.
 - **Never stops the game:**
   - A missing or unreadable file falls back to sound made in code.
   - With no audio device, or after an audio error, the game goes on silently.
@@ -31,31 +27,50 @@ The hooks were tried out in full and are saved as one patch, [`docs/B22_integrat
 
 ## Architecture
 ```
- Screens / GameController ──► AudioDirector ──► AudioEngine ──► one SourceDataLine
-  (where the player is)       (which tracks)    (mixing thread)    (Java Sound)
-            │                       │                 ▲
-            └──► Sfx.play(sound) ───┼─────────────────┘  effects channel
-                 (after the hook)   ▼
-                       AudioLibrary (/audio/... on the classpath, fallbacks)
-                       AudioSettings (data/audio.properties)
+ Screens (B8 moments) ── Sfx.play(sound) ─────────────┐
+                                                      ▼
+ Controllers / button watcher ── VisualEvents.fire ─► AudioDirector ──► AudioEngine ──► one SourceDataLine
+ (new moments)                    (listeners)         (scenes, effects,  (mixing thread)   (Java Sound)
+                                                       repeat rule)
+ NavigationController / GameController / Main ── scene, game, question, final, pause ──┘
+                                                      │
+                              AudioLibrary (/audio/... in the JAR, fallbacks)
+                              AudioSettings (data/audio.properties)
 ```
-
-All classes are in the package `View.audio`. The package imports nothing from `Controller`, so `MvcDependencyTest` holds.
 
 | Class | Role |
 |---|---|
-| `AudioEngine` | The mixer. Public methods only queue a command, so the Swing thread never waits. `render()` is a plain method that the tests call directly, without a sound device. A daemon thread writes 10 ms blocks to an 80 ms line buffer. |
-| `Voice`, `Slot` | `Voice` is one playing sound and its fade curve. A `Slot` is either the music or the ambience: one track is heard while the others fade out. A *held* track waits in silence at its position. |
-| `AudioDirector` | The single entry point for screens: `opening`, `scene`, `game`, `replay`, `questionOpened`/`questionClosed`, `finalStretch`, `paused`, `thunder`, `effect`. |
-| `AudioLibrary` | Loads and caches the WAV files, with generated fallbacks. |
-| `ImaAdpcm`, `WavFile`, `PcmData`, `AudioData` | The sound data. IMA ADPCM (4:1) is decoded in plain Java while it plays. Every block starts from an exact sample, so a loop jump adds no error. |
-| `AudioSettings` | Volumes and mute, saved to and loaded from the data folder. |
-| `AudioSettingsPanel` | The sliders and the Sound switch, plus `card(director, onBack)` for an overlay. |
-| `ButtonSounds` | One global mouse listener that ticks for every enabled button, with no screen edited. Not installed until the hook. |
-| `SoundEffect` | The 19 effects: file, level, whether it ducks the music, and a fallback made in code. |
+| `View.components.Sfx` | B8's API, unchanged for its callers (`play`, `audible`, `isMuted`, `setMuted`, `takeRequested`). Each of its nine sounds plays the `SoundEffect` of the same name. B8's synthesis is the fallback for its sounds. |
+| `View.components.VisualEvents` | Moments shown on screen, announced to listeners: `fire`, `listen`, `stopListening`, and `watchButtons` (one global mouse listener: a left click released on an enabled button). A failing listener is skipped. |
+| `View.audio.AudioDirector` | The single entry point. Scenes (`opening`, `scene`, `game`, `replay`, `questionOpened`/`questionClosed`, `finalStretch`, `paused`); effects (`effect`, with the repeat rule); and `visual(event)`, which the shared director gets from `VisualEvents`. |
+| `View.audio.AudioEngine` | The mixer. Public methods only queue a command, so the Swing thread never waits. `render()` is a plain method that the tests call without a device. A daemon thread writes 10 ms blocks to an 80 ms line buffer. |
+| `View.audio.Voice`, `Slot` | `Voice` is one playing sound and its fade curve. A `Slot` is either the music or the ambience: one track is heard while the others fade out, and a held track waits in silence at its position. |
+| `View.audio.AudioLibrary` | Loads and caches the WAV files, with generated fallbacks. |
+| `View.audio.ImaAdpcm`, `WavFile`, `PcmData`, `AudioData` | The sound data. IMA ADPCM (4:1) is decoded in plain Java while it plays. |
+| `View.audio.AudioSettings` | Volumes and mute, saved to and loaded from the data folder. |
+| `View.audio.AudioSettingsPanel` | The sliders and the Sound switch, plus `card(director, onBack)` for the pause menu's overlay. |
+| `View.audio.SoundEffect` | The 19 effects: file, level, whether it ducks the music, its minimum repeat gap, and a fallback made in code. |
+
+## Who triggers which sound
+| Effect | Source | Where |
+|---|---|---|
+| ROLL, STEP, LAND, CAPTURE, FINISH | `Sfx.play` (B8, unchanged) | `DiceComponent`, `BoardComponent` animations |
+| CORRECT, WRONG, SURPRISE | `Sfx.play` (B8, unchanged) | `QuestionDialog`, `SurpriseDialog` |
+| VICTORY | `Sfx.play` (B8, unchanged) | `GameResultsView` |
+| BUTTON | `VisualEvents.Event.BUTTON_PRESSED` | `VisualEvents.watchButtons()`, installed by `NavigationController` |
+| SCREEN | `SCREEN_SHOWN` | `NavigationController.show`, on a real change (not when returning to the results from a replay, as in B17) |
+| TURN | `TURN_STARTED` | `GameController.startTurn`, when the player changes ("roll again" is not a new turn) |
+| TAIL_SLAP | `TAIL_STRIKE` | `GameController.roll`, as the roll starts |
+| DICE_LAND, then SIX or SPECIAL_DIE | `DICE_LANDED`, `SIX_ROLLED`, `SPECIAL_DIE` | `GameController.afterRoll`, where the board shows the roll. At most one reward; a cancelled third 6 gets none. |
+| DOUBLE_BLOCK or PROTECTION | `DOUBLE_BLOCK`, `PROTECTION` | `GameController.afterMove`, one of them only |
+| THUNDER | `LIGHTNING`, or the director's own timer | The timer plays thunder every 45 to 120 s in a Hard game. Once the board announces lightning, the timer stops for the session. |
+
+**Repeat rule.** Each effect has a minimum gap, from 20 ms (a step may sound 30 times a second) to 8 s (thunder). A request that comes sooner after the same effect is recorded as `effect X repeat` and not played. Different effects never block each other.
+
+**Why it matters for the redesign:** if a redesigned animation announces its own moment (for example the tail strike at the exact frame), the controller's call for that moment should be removed. If both stay for a while, the moment is still heard only once.
 
 ## Scenes
-| Scene | Music | Ambience | Reported by (after the hook) |
+| Scene | Music | Ambience | Reported by |
 |---|---|---|---|
 | Opening | music-opening, once, to its end | amb-underwater, 3 s fade | `Main.launch` |
 | Main menu, History, Statistics, How to Play, Admin | music-menu (not restarted between them) | amb-underwater | `NavigationController.show` |
@@ -63,39 +78,27 @@ All classes are in the package `View.audio`. The package imports nothing from `C
 | Easy / Medium / Hard game | music-easy / -medium / -hard | amb-easy / -medium / -hard | `NavigationController.show` |
 | Question card | music-question; the level's music waits and resumes where it stopped | unchanged | `GameController` question overlay |
 | Final stretch (a player has 3 of 4 pieces home) | music-final until the game ends | unchanged | `GameController.afterMove` |
-| Results | music-victory once, 0.9 s after the fanfare | amb-underwater | `NavigationController.show(RESULTS)` |
-| Match Replay | the level's music and ambience, 8 dB quieter | | `NavigationController.show(REPLAY)` |
+| Results | music-victory once, 0.9 s after the fanfare | amb-underwater | `NavigationController.showResults` |
+| Match Replay | the level's music and ambience, 8 dB quieter | | `NavigationController.showReplay` |
 | Results again after a replay | none | amb-underwater | `NavigationController.closeReplay` |
 
 - **Fade times:** music 1.2 s, question card 0.8 s, ambience 2 s.
 - **Default volumes:** master 85, music 70, ambience 60, effects 80.
 - **Gain:** the square of the slider position.
 
-## Integration hooks
-`docs/B22_integration.patch` holds every change below. To apply it, run `git apply Iteration3/docs/B22_integration.patch` from the repository root. `docs/.gitattributes` keeps the patch's bytes exact. If a copy of the patch has gained Windows line endings anyway, add `--ignore-whitespace`. On 26/12 it applied cleanly to `main` 0db2a7a, giving 9 files, +436 −92.
-
+## Files changed outside the audio package
 | File (owner) | Change |
 |---|---|
-| `src/View/components/Sfx.java` (Mohamed, B8) | The public API is kept (`play`, `audible`, `isMuted`, `setMuted`, `takeRequested`, `synthesise`). `Sound` gains the 10 new values. `play` sends `SoundEffect.valueOf(sound.name())` to `AudioDirector.shared().effect(...)`. Mute moves into `AudioSettings`, so M and the existing Sound switches mute everything. B8's synthesis stays for its 9 sounds. Callers (`BoardComponent`, `DiceComponent`, `QuestionDialog`, `GameResultsView`…) do not change. |
-| `src/Controller/NavigationController.java` | Installs `ButtonSounds` in the constructor. `show(name)` plays `Sfx.Sound.SCREEN` on a screen change, then picks the scene: SETUP, GAME by `lastSettings.difficulty()`, RESULTS or VICTORY, REPLAY, and anything else as MENU. Results reached after a replay make no screen sound (as `ReplayScreenTest` expects). |
-| `src/Controller/GameController.java` | Calls `paused(true/false)` in `pause`/`resume`/`open`/`stop`, and adds a **Sound Settings** overlay from the pause menu. `startTurn` plays TURN. `roll` plays TAIL_SLAP. After the roll it plays DICE_LAND, then SPECIAL_DIE (×3 or more) or SIX. `afterMove` plays DOUBLE_BLOCK or PROTECTION and checks for the final stretch. `questionOpened`/`questionClosed` wrap the question overlay. |
-| `src/Controller/Main.java` | `launch()` calls `AudioDirector.shared().opening()` before the window opens. |
-| `src/View/PauseMenu.java` | Adds an optional "Sound Settings" button (`pause.soundSettings`), shown when `setSoundSettingsAction(...)` is given an action. |
-| `build.sh`, `build.bat` | Copy `resources/` into `build/classes`, so the tests and the fat JAR find `/audio/...`. `build.bat` also compiles `src\View\audio`. |
+| `src/View/components/Sfx.java` (Mohamed, B8) | Same nine sounds and same public methods. `play` now calls `AudioDirector.shared().effect(sound.effect(), B8 fallback)`. The B8 mixing thread and line are removed. Mute is kept in `AudioSettings`. |
+| `src/View/components/VisualEvents.java` (new) | The visual moments and the button watcher. |
+| `src/Controller/NavigationController.java` | Scene per screen; `SCREEN_SHOWN`; installs the button watcher. |
+| `src/Controller/GameController.java` | Pause, question and final-stretch reports; Sound Settings overlay; announces turn, tail strike, dice landing, six, special die, Double Block and protection. |
+| `src/Controller/Main.java` | `launch()` starts the opening. |
+| `src/View/PauseMenu.java` | Optional "Sound Settings" button (`pause.soundSettings`). |
+| `build.sh`, `build.bat` | Copy `resources/` next to the classes, so the tests and the fat JAR find `/audio/...`. `build.bat` also compiles `src\View\audio`. |
 | `test.bat` | Also compiles `test\View\components`, which it skipped before, and `test\View\audio`. |
-| `test/Controller/GameAudioTest.java` (new) | 4 tests on the real screens: menu, setup, game and results music; a whole Medium game (seed 11, 3 players); pause and Sound Settings; replay and back. |
 
-**Trial result, 26/12/2026, with the patch applied:**
-- `./test.sh`: 1165 found, 1164 successful, 1 skipped, 0 failed.
-- `test.bat` (run by its full path): the same counts.
-
-**On this branch without the patch:**
-- `./test.sh` compiles everything under `src` and `test`, so it runs the 50 audio tests: 1161 found, 1160 successful, 1 skipped (26/12/2026).
-- `test.bat` lists packages by name, so it does not see `View\audio` until the hook adds it.
-
-**If the redesign moves these files,** re-apply the same changes by hand. Every change is a few lines at a named method, and `GameAudioTest` checks them all.
-
-**Optional:** add `*.wav binary` to the shared `.gitattributes`. Git already treats the WAVs as binary because they contain NUL bytes.
+No screen of Mohamed's or Shafeek's (`*View.java`, `BoardComponent`, `DiceComponent`, `QuestionDialog`…) is changed: their `Sfx.play` calls work as they are. `README.md` is unchanged, to avoid conflicts with the open pull requests.
 
 ## Assets
 - 32 AI-generated originals supplied by Mohamed (OpenAI Sound via ChatGPT, 26/12/2026). The prompts are in `resources/audio/PROVENANCE.txt`.
@@ -105,7 +108,7 @@ All classes are in the package `View.audio`. The package imports nothing from `C
   - The tool only reads them.
   - `resources/audio/ASSETS.tsv` records, for each file, the SHA-256 of the original and of the converted file, with frames, peak, loop seam and SNR.
   - `AudioQualityTest` checks the converted files against those values on every run.
-  - If the environment variable `SHARKS_AUDIO_ORIGINALS` points at the originals folder, the test also checks that each original's SHA-256 is unchanged and recomputes its SNR.
+  - If the environment variable `SHARKS_AUDIO_ORIGINALS` points at the originals folder, the test also checks that each original's SHA-256 is unchanged.
 
 **Acceptance check, 26/12/2026:**
 - All 32 files pass: 44.1 kHz, 16-bit, channels as specified, effects within their maximum length, peaks at or below −1 dBFS.
@@ -116,32 +119,43 @@ All classes are in the package `View.audio`. The package imports nothing from `C
   - **Ambience hiss:** `amb-easy`, `amb-medium` and `amb-hard` keep about 30 dB SNR. Listen for hiss in quiet passages. If it is audible, store them as PCM instead (about +6 MB).
 
 ## Tests
-50 new JUnit tests in `test/View/audio` (plus the 4 in the patch):
+65 new JUnit tests:
 
 | Test | Count | What it checks |
 |---|---|---|
 | `ImaAdpcmTest` | 6 | Codec quality, exact length, block starts, WAV files |
 | `AudioEngineTest` | 11 | Fades, equal-power crossfade, sample-exact loop, channels, mute, limiter, ducking, pause, held tracks, the opening playing to its end |
-| `AudioDirectorTest` | 13 | Each scene and its tracks, the question resume, final stretch, replay at −8 dB, opening → menu, victory once, thunder, effects |
+| `AudioDirectorTest` | 18 | Scenes and their tracks; question resume; final stretch; replay at −8 dB; opening → menu; victory once; thunder; effects. Also: each visual moment's sound; Sfx and visual moments never share a sound and together use all 19; the repeat rule (a moment reported twice plays once, steps still 30 a second); lightning takes over the thunder; the shared director hears each moment once. |
 | `AudioSettingsTest` | 5 | Save and load, clamping, a damaged file, test runs write no file |
 | `AudioAssetsTest` | 7 | The 32 files against the manifest, provenance, fallbacks |
 | `AudioQualityTest` | 5 | The manifest's SHA-256 values; peaks; exact length; SNR ≥ 28 dB; decoded loop seam no worse than the original; the originals unchanged, when `SHARKS_AUDIO_ORIGINALS` is set |
-| `AudioControlsTest` | 2 | Button tick, sliders and switch |
-| `AudioPlaybackTest` | 1 | The real sound device at master 0: playback keeps real time (±8 %) over 2 s, a loop keeps playing, an effect starts and ends, no fallback is used. It skips itself when there is no device. |
+| `AudioControlsTest` | 1 | Sliders and Sound switch |
+| `AudioPlaybackTest` | 1 | The real sound device at master 0: real time (±8 %), a loop keeps playing, an effect starts and ends, no fallback. It skips itself without a device. |
+| `VisualEventsTest` | 4 | Listeners hear each moment once and in order; a failing listener is skipped; button presses; the watcher is installed once |
+| `SfxRecordedTest` | 3 | Each B8 sound reaches the audio system once, as the recorded effect of the same name; `Sfx` has no sound line of its own; mute is shared |
+| `GameAudioTest` | 4 | The real screens: music per screen; a whole Medium game (each announced moment reaches the audio system exactly once, at most one reward per roll, B8's fanfare once); pause and Sound Settings; replay and back, silently |
+
+**Results, 26/12/2026:**
+- `./test.sh`: 1176 found, 1175 successful, 1 skipped, 0 failed.
+- `test.bat` (run by its full path): the same counts.
+- The baseline on `main` is 1111 tests.
+- `build.sh` builds a 20.6 MB `EducationalLudo.jar`. It ran alone from a clean folder for 12 s, sound muted through its settings file, with no error output.
 
 ## Limits
 - I can't judge by ear whether the mix and the loop joins sound right. The listening checklist below is for a person.
 - The opening plays to its end (8 s). A screen chosen during those seconds gets its music when the opening ends.
-- On Windows, the DirectSound line drains slowly for about the first second after it opens, then runs at real time. The opening's first second may start late; `AudioPlaybackTest` therefore warms up for 1.5 s.
-- The release ZIP (`tools/make_iteration3_zip.py`) takes the whole `Iteration3` folder, so after the hook it holds `resources/` (about 22 MB) and the JAR (about 21 MB): about 43 MB. The Moodle upload limit has not been checked.
-- Thunder: the director plays a rare thunder in Hard games (every 45 to 120 s). If Mohamed draws lightning on the Hard board, the board should call `AudioDirector.shared().thunder()` and that timer can go. This needs agreeing with him.
+- On Windows, the DirectSound line drains slowly for about the first second after it opens, then runs at real time. The first second of the opening may start late.
+- **Development settings file:** tests that switch the Sound off and on outside instant mode (B8's `SfxTest`) save the default settings to `build/classes/data/audio.properties`, next to the other development data. Every build deletes that folder. The JAR's own `data/` is never touched by the tests.
+- **ZIP size:** the release ZIP (`tools/make_iteration3_zip.py`) holds `resources/` (about 22 MB) and the JAR (about 21 MB), so about 43 MB. The Moodle upload limit has not been checked.
+- **Thunder:** the board can bring thunder with `VisualEvents.fire(VisualEvents.Event.LIGHTNING)` once Mohamed draws lightning on the Hard board. This needs agreeing with him.
 
 ## For teammates
+- **A new visual moment:** add a value to `VisualEvents.Event`, give it a `SoundEffect` in `AudioDirector.soundOf` (the compiler insists), and fire it where the moment is shown.
+- **An existing B8 moment:** keep calling `Sfx.play(...)`. Do not also fire a visual event for it; `AudioDirectorTest.noSoundHasTwoSources` fails if the two lists overlap.
 - **Another screen:** call `AudioDirector.shared().scene(AudioDirector.Scene.MENU)`, or `SETUP` and so on. Repeating the scene that is already playing changes nothing.
 - **A settings screen:** `new AudioSettingsPanel(AudioDirector.shared())` drops the sliders into any dark panel.
-- **A new effect:** add a value to `SoundEffect` (and to `Sfx.Sound` after the hook), put the WAV in `resources/audio/sfx/`, and give it a fallback in `SoundEffect.synthesise`.
 
-## Listening checklist (after the hook)
+## Listening checklist
 - [ ] Opening, then the menu music, with no gap
 - [ ] Setup music
 - [ ] Easy, Medium and Hard music and ambience
@@ -151,6 +165,8 @@ All classes are in the package `View.audio`. The package imports nothing from `C
 - [ ] Replay is quieter; coming back is silent
 - [ ] Pause: music and ambience quieter
 - [ ] Sound Settings sliders, the M key, settings kept after a restart
+- [ ] Button tick, screen whoosh, turn signal, tail slap and dice landing in time with the screen
+- [ ] No sound twice: one dice landing per roll, one tick per click
 - [ ] No click at any loop join, especially `music-question`
 - [ ] Hiss in the quiet parts of the Easy, Medium and Hard ambiences
 - [ ] Missing-file fallback: rename one file in `build/classes/audio` and run from `build/classes`

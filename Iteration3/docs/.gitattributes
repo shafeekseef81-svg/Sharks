@@ -1,2 +1,0 @@
-# Patches must keep their exact bytes, or git apply rejects them after a CRLF checkout.
-*.patch -text

@@ -13,6 +13,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -32,7 +33,10 @@ import View.components.GradientBackground;
 import View.components.Icons;
 import View.components.Theme;
 import View.components.UiKit;
+import Model.CourseNotes;
 import Model.Difficulty;
+import Model.LearningSummary;
+import Model.MatchRecord;
 import Model.Player;
 
 /** Results screen (FR-43..FR-47): podium, difficulty, duration, Play Again and Main Menu. */
@@ -47,6 +51,10 @@ public class GameResultsView extends JPanel implements ScreenView {
     private final JPanel chips = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
     private final JPanel extraPlaces = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
     private final JLabel saved = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Theme.TEXT_ON_DARK_MUTED);
+    /** B18: who answered best, beside the race winner; hidden when the match had no questions. */
+    private final JLabel bugHunter = UiKit.label(" ", Theme.font(Font.BOLD, 16f), Theme.BUG);
+    /** B18: the topics to review, on a line of their own so that long names never push them off the screen. */
+    private final JLabel toReview = UiKit.label(" ", Theme.font(Font.PLAIN, 14f), Theme.BUG);
     private final CustomButton playAgain = new CustomButton("Play Again", Icons.get(Icons.Type.REFRESH, 18, Color.WHITE),
             CustomButton.Variant.PRIMARY);
     private final CustomButton menu = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
@@ -73,6 +81,13 @@ public class GameResultsView extends JPanel implements ScreenView {
         top.add(UiKit.vgap(10));
         chips.setOpaque(false);
         top.add(center(chips));
+        top.add(UiKit.vgap(8));
+        bugHunter.setName("results.bugHunter");
+        bugHunter.setVisible(false);
+        top.add(center(bugHunter));
+        toReview.setName("results.toReview");
+        toReview.setVisible(false);
+        top.add(center(toReview));
         content.add(top, BorderLayout.NORTH);
 
         JPanel middle = new JPanel();
@@ -149,6 +164,38 @@ public class GameResultsView extends JPanel implements ScreenView {
     }
 
     /**
+     * B18: names the Bug Hunter of the finished match and the topics to review. Call it after
+     * {@link #showResults}. Nothing is shown for no match, for a match without questions or for a record that
+     * cannot be replayed.
+     */
+    public void setMatch(MatchRecord record) {
+        Optional<LearningSummary> summary = Optional.empty();
+        if (record != null) {
+            try {
+                summary = LearningSummary.of(record);
+            } catch (IllegalStateException e) {
+                System.getLogger(GameResultsView.class.getName())
+                        .log(System.Logger.Level.WARNING, "No Bug Hunter for this match", e);
+            }
+        }
+        summary.ifPresent(s -> {
+            bugHunter.setText(UiKit.ltr(describe(s)));
+            toReview.setText("To review: "
+                    + String.join(", ", s.toReview().stream().map(CourseNotes.Topic::label).toList()));
+        });
+        bugHunter.setVisible(summary.isPresent());
+        toReview.setVisible(summary.isPresent() && !summary.get().toReview().isEmpty());
+        revalidate();
+    }
+
+    private static String describe(LearningSummary summary) {
+        return summary.hunters().isEmpty() ? "The bugs all got away"
+                : (summary.hunters().size() == 1 ? "Bug Hunter: " : "Bug Hunters: ")
+                        + String.join(" and ", summary.hunters()) + " (" + summary.right() + " of " + summary.asked()
+                        + " right" + (summary.hunters().size() == 1 ? "" : " each") + ")";
+    }
+
+    /**
      * Shows the final results (FR-47).
      *
      * @param ranking      players in finishing order (FR-45)
@@ -173,6 +220,8 @@ public class GameResultsView extends JPanel implements ScreenView {
         }
         // Saving to the game history (FR-48) is planned for Iteration 3.
         saved.setText(" ");
+        bugHunter.setVisible(false);              // B18: the next setMatch fills these in
+        toReview.setVisible(false);
         revalidate();
         repaint();
     }

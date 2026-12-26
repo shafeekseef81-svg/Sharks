@@ -34,6 +34,11 @@ public final class Theme {
     public static final Color ACCENT = new Color(0x3B6EF5);
     public static final Color SUCCESS = new Color(0x15924F);
     public static final Color DANGER = new Color(0xDD3B43);
+    /** B18: darker green and red that keep white text above a 4.5:1 contrast (right and wrong answers). */
+    public static final Color SUCCESS_STRONG = new Color(0x0F7A41);
+    public static final Color DANGER_STRONG = new Color(0xC42B34);
+    /** B18: the green of the bugs, readable on the dark backgrounds only. */
+    public static final Color BUG = new Color(0x9BE564);
     public static final Color WARNING = new Color(0xE08A00);
     public static final Color BOARD_LINE = new Color(0x1E2747);
     public static final Color SURPRISE = new Color(0x6A22D2);

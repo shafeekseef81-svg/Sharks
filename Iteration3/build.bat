@@ -1,10 +1,11 @@
 @echo off
-rem Builds EducationalLudo.jar from src\ (Model, View, View\components, Controller).
+rem Builds EducationalLudo.jar from src\ (Model, View, View\components, View\ocean, Controller).
 rem Needs a JDK 17 or later; no internet connection. Uses only relative paths, so it also works
 rem from folders whose names contain Hebrew letters.
 rem A new package must be added to the javac line below (owner: Rakan, SM).
 rem The JAR is a "fat JAR" (T3-07, NFR-10): it also contains the H2 database engine from lib\, so
-rem java -jar EducationalLudo.jar runs from a folder that has only the JAR.
+rem java -jar EducationalLudo.jar runs from a folder that has only the JAR. The pictures in assets\images are
+rem packed too, under the same path.
 setlocal
 cd /d "%~dp0"
 
@@ -19,7 +20,12 @@ mkdir build\classes
 mkdir build\h2
 
 echo Compiling the sources...
-javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\Controller\*.java
+javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\View\ocean\*.java src\Controller\*.java
+if errorlevel 1 goto failed
+
+echo Adding the pictures...
+mkdir build\classes\assets\images
+copy /y assets\images\*.* build\classes\assets\images >nul
 if errorlevel 1 goto failed
 
 echo Adding the H2 database engine...

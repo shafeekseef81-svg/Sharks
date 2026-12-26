@@ -1,10 +1,10 @@
 package View;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.util.Arrays;
 
@@ -14,15 +14,18 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
 import View.components.CustomButton;
-import View.components.CustomPanel;
-import View.components.GradientBackground;
 import View.components.Icons;
 import View.components.StyledTextField;
 import View.components.Theme;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanBackdrop;
+import View.ocean.OceanButton;
+import View.ocean.OceanField;
+import View.ocean.OceanNotice;
+import View.ocean.OceanStyle;
 
 /**
  * The administrator login screen that guards Question Management (SRS 3.1.1, FR-51, FR-53, NFR-17).
@@ -37,29 +40,24 @@ import View.components.UiKit;
  * all text is at least 12 pt (NFR-24); the message is also given as the accessible description of the
  * Log In button, so a screen reader announces it.
  */
-public class AdminLoginView extends GradientBackground implements ScreenView {
-
-    /** Colour of error and lock messages on the dark background, as in the setup screen. */
-    private static final Color ERROR_TEXT = new Color(0xFFB4B4);
+public class AdminLoginView extends OceanBackdrop implements ScreenView {
 
     /** Width of the fields, the button and the message inside the card. */
     private static final int CARD_WIDTH = 360;
 
     private final StyledTextField username =
-            new StyledTextField("Username", Icons.get(Icons.Type.USER, 18, Theme.TEXT_MUTED));
+            new OceanField.Text("Username", Icons.Type.USER);
     private final StyledTextField.Password password =
-            new StyledTextField.Password("Password", Icons.get(Icons.Type.LOCK, 18, Theme.TEXT_MUTED));
-    private final CustomButton login = new CustomButton("Log In", Icons.get(Icons.Type.ARROW_RIGHT, 18, Color.WHITE),
-            CustomButton.Variant.PRIMARY);
-    private final CustomButton back = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-            CustomButton.Variant.LIGHT);
-    private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), ERROR_TEXT);
+            new OceanField.Password("Password", Icons.Type.LOCK);
+    private final CustomButton login = new OceanButton("Log In", Icons.Type.ARROW_RIGHT, OceanButton.Kind.GOLD);
+    private final CustomButton back = new OceanButton("Main Menu", Icons.Type.BACK, OceanButton.Kind.GLASS);
+    private final JLabel message = new OceanNotice(OceanNotice.Kind.PROBLEM, 13.5f);
     private final JPanel messageBox = new JPanel(new BorderLayout());
     /** The plain message text; the label itself holds it as wrapping HTML. */
     private String shownMessage = "";
 
     public AdminLoginView() {
-        super(new BorderLayout(0, 18));
+        super(new BorderLayout(0, 18), Scene.SHARK);
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
         username.setName("login.username");
         password.setName("login.password");
@@ -68,25 +66,31 @@ public class AdminLoginView extends GradientBackground implements ScreenView {
         message.setName("login.message");
         username.setMaxLength(40);
 
-        add(UiKit.header(back, "Question Management",
+        add(OceanStyle.header(back, "Question Management",
                 "Administrator access only. Log in to view and edit the question bank.", null), BorderLayout.NORTH);
         JPanel center = new JPanel(new GridBagLayout());
         center.setOpaque(false);
-        center.add(card());
+        // On the left, over the plain water, like the options of the main menu.
+        GridBagConstraints at = new GridBagConstraints();
+        at.weightx = 1;
+        at.weighty = 1;
+        at.anchor = GridBagConstraints.WEST;
+        center.add(card(), at);
         add(center, BorderLayout.CENTER);
     }
 
     private JComponent card() {
-        CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(26, 30, 24, 30);
+        GlassPanel card = new GlassPanel(new BorderLayout(), true);
+        card.setPadding(24, 30, 24, 30);
         JPanel body = new JPanel();
         body.setOpaque(false);
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 
-        JLabel shield = new JLabel(Icons.get(Icons.Type.SHIELD, 44, Theme.PRIMARY));
-        body.add(left(shield));
-        body.add(UiKit.vgap(8));
-        body.add(left(UiKit.label("Administrator Login", Theme.font(Font.BOLD, 22f), Theme.TEXT)));
+        JPanel head = new JPanel(new BorderLayout(14, 0));
+        head.setOpaque(false);
+        head.add(new OceanStyle.Emblem(56), BorderLayout.WEST);
+        head.add(OceanStyle.heading("Administrator Login", 21f, OceanStyle.TEXT), BorderLayout.CENTER);
+        body.add(left(sized(head)));
         body.add(UiKit.vgap(18));
         body.add(left(fieldLabel("Username", 'U', username)));
         body.add(UiKit.vgap(6));
@@ -96,13 +100,10 @@ public class AdminLoginView extends GradientBackground implements ScreenView {
         body.add(UiKit.vgap(6));
         body.add(left(sized(password)));
         body.add(UiKit.vgap(18));
-        login.setFont(Theme.font(Font.BOLD, 17f));
+        login.setFont(OceanStyle.title(18f));
         body.add(left(sized(login, 52)));
         body.add(UiKit.vgap(12));
-        // The message sits on a dark pill so the light error colour stays readable on the white card.
-        messageBox.setBackground(Theme.TEXT);
-        messageBox.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        message.setHorizontalAlignment(SwingConstants.LEFT);
+        messageBox.setOpaque(false);
         messageBox.add(message);
         messageBox.setName("login.messageBox");
         messageBox.setVisible(false);
@@ -115,7 +116,7 @@ public class AdminLoginView extends GradientBackground implements ScreenView {
     }
 
     private static JLabel fieldLabel(String text, char mnemonic, JComponent field) {
-        JLabel label = UiKit.label(text, Theme.font(Font.BOLD, 14f), Theme.TEXT);
+        JLabel label = UiKit.label(text, Theme.font(Font.BOLD, 14f), OceanStyle.TEXT);
         label.setLabelFor(field);
         label.setDisplayedMnemonic(mnemonic);
         return label;
@@ -208,8 +209,8 @@ public class AdminLoginView extends GradientBackground implements ScreenView {
 
     private void setMessage(String text) {
         shownMessage = text;
-        // Wraps inside the card (360 px minus the box padding) instead of cutting the text off.
-        UiKit.setWrapped(message, text, CARD_WIDTH - 24);
+        // Wraps inside the card (360 px minus the padding, the icon and its gap) instead of cutting the text off.
+        UiKit.setWrapped(message, text, CARD_WIDTH - 24 - 16 - 9);
         Dimension fit = new Dimension(CARD_WIDTH, messageBox.getLayout().preferredLayoutSize(messageBox).height);
         messageBox.setPreferredSize(fit);
         messageBox.setMaximumSize(fit);

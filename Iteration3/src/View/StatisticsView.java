@@ -2,11 +2,9 @@ package View;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.io.IOException;
 import java.util.EnumMap;
@@ -31,13 +29,16 @@ import Model.Difficulty;
 import Model.HistoryStore;
 import Model.PlayerStatistics;
 import View.components.CustomButton;
-import View.components.CustomPanel;
-import View.components.GradientBackground;
 import View.components.Icons;
-import View.components.StyledTable;
 import View.components.Theme;
-import View.components.ToggleChip;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanBackdrop;
+import View.ocean.OceanButton;
+import View.ocean.OceanChip;
+import View.ocean.OceanNotice;
+import View.ocean.OceanStyle;
+import View.ocean.OceanTable;
 
 /**
  * Bonus B14: the Statistics screen, opened from Game History. A card per level shows how many games were
@@ -52,7 +53,7 @@ import View.components.UiKit;
  *
  * <p>Owner: Rakan Ziyan (Assignment 7 bonus B14).
  */
-public class StatisticsView extends GradientBackground implements ScreenView {
+public class StatisticsView extends OceanBackdrop implements ScreenView {
 
     static final String[] COLUMNS = {"#", "Player", "Games", "Wins", "Podiums", "Win %", "Avg. place"};
     private static final int[] WIDTHS = {50, 220, 90, 90, 100, 100, 110};
@@ -61,16 +62,16 @@ public class StatisticsView extends GradientBackground implements ScreenView {
 
     private final HallOfFame model = new HallOfFame();
     private final JTable table = new JTable(model);
-    private final JLabel count = UiKit.label(" ", Theme.font(Font.BOLD, 14f), Theme.TEXT_ON_DARK_MUTED);
-    private final JLabel emptyText = UiKit.label(" ", Theme.font(Font.BOLD, 16f), Theme.TEXT_MUTED);
-    private final JLabel damagedText = UiKit.label(" ", Theme.font(Font.BOLD, 13f), Theme.GOLD);
+    private final JLabel count = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OceanStyle.MUTED);
+    private final JLabel emptyText = UiKit.label(" ", Theme.font(Font.BOLD, 17f), OceanStyle.TEXT);
+    private final JLabel damagedText = new OceanNotice(OceanNotice.Kind.WARNING, 13f);
     private final CardLayout cards = new CardLayout();
     private final JPanel tableArea = new JPanel(cards);
-    private final Map<Difficulty, ToggleChip> levelChips = new EnumMap<>(Difficulty.class);
-    private final ToggleChip allChip = new ToggleChip("All", true);
+    private final Map<Difficulty, OceanChip> levelChips = new EnumMap<>(Difficulty.class);
+    private final OceanChip allChip = new OceanChip("All", null);
     private final Map<Difficulty, LevelCard> levelCards = new EnumMap<>(Difficulty.class);
-    private final CustomButton back = new CustomButton("Game History", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-            CustomButton.Variant.LIGHT);
+    private final CustomButton back = new OceanButton("Game History", Icons.Type.BACK,
+            OceanButton.Kind.GLASS);
     private GameHistoryView.Source source = () -> new HistoryStore.Contents(List.of(), List.of());
     private PlayerStatistics stats = new PlayerStatistics(List.of());
     private List<Integer> damagedLines = List.of();
@@ -79,12 +80,12 @@ public class StatisticsView extends GradientBackground implements ScreenView {
     private Runnable backAction = () -> { };
 
     public StatisticsView() {
-        super(new BorderLayout(0, 14));
+        super(new BorderLayout(0, 16), Scene.DEEP);
         setName("stats.screen");
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
         back.setName("stats.back");
         back.addActionListener(e -> backAction.run());
-        add(UiKit.header(back, "Statistics", "Hall of Fame and level records from the game history", null),
+        add(OceanStyle.header(back, "Statistics", "Hall of Fame and level records from the game history", null),
                 BorderLayout.NORTH);
 
         JPanel center = new JPanel(new BorderLayout(0, 12));
@@ -102,23 +103,25 @@ public class StatisticsView extends GradientBackground implements ScreenView {
         top.add(toolbar(), BorderLayout.SOUTH);
         center.add(top, BorderLayout.NORTH);
 
-        StyledTable.style(table);
+        OceanTable.style(table);
         table.setName("stats.table");
         for (int i = 0; i < WIDTHS.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(WIDTHS[i]);
         }
-        DefaultTableCellRenderer centered = new StyledTable.TextRenderer();
+        DefaultTableCellRenderer centered = new OceanTable.Cell();
         centered.setHorizontalAlignment(SwingConstants.CENTER);
         for (int i = 0; i < COLUMNS.length; i++) {
             if (i != 1) {
                 table.getColumnModel().getColumn(i).setCellRenderer(centered);
             }
         }
-        CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(6);
+        table.getColumnModel().getColumn(0).setCellRenderer(new OceanTable.RankCell());
+        GlassPanel card = new GlassPanel(new BorderLayout(), false);
+        card.setPadding(6, 6, 8, 6);
         tableArea.setOpaque(false);
-        tableArea.add(StyledTable.scroll(table), TABLE);
-        tableArea.add(emptyState(), EMPTY);
+        tableArea.add(OceanTable.scroll(table), TABLE);
+        emptyText.setName("stats.empty");
+        tableArea.add(OceanStyle.emptyState(emptyText), EMPTY);
         card.add(tableArea, BorderLayout.CENTER);
         center.add(card, BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
@@ -126,12 +129,10 @@ public class StatisticsView extends GradientBackground implements ScreenView {
         JPanel south = new JPanel(new BorderLayout(0, 4));
         south.setOpaque(false);
         damagedText.setName("stats.damaged");
-        damagedText.setIcon(Icons.get(Icons.Type.WARNING, 16, Theme.GOLD));
-        damagedText.setIconTextGap(6);
         south.add(damagedText, BorderLayout.NORTH);
         south.add(UiKit.label("Players are matched by name: spaces around it and upper or lower case do not "
                 + "matter. A podium is a 1st, 2nd or 3rd place.", Theme.font(Font.PLAIN, 13f),
-                Theme.TEXT_ON_DARK_MUTED), BorderLayout.CENTER);
+                OceanStyle.MUTED), BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
         show(stats);
     }
@@ -141,16 +142,15 @@ public class StatisticsView extends GradientBackground implements ScreenView {
         bar.setOpaque(false);
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         filters.setOpaque(false);
-        JLabel title = UiKit.label("Hall of Fame", Theme.font(Font.BOLD, 16f), Color.WHITE);
-        title.setIcon(Icons.get(Icons.Type.TROPHY, 18, Theme.GOLD));
+        JLabel title = OceanStyle.heading("Hall of Fame", 17f, OceanStyle.TEXT);
+        title.setIcon(Icons.get(Icons.Type.TROPHY, 18, OceanStyle.GOLD));
         title.setIconTextGap(8);
         filters.add(title);
         filters.add(UiKit.hgap(18));
         ButtonGroup group = new ButtonGroup();
         addChip(filters, group, allChip, null);
         for (Difficulty d : Difficulty.values()) {
-            ToggleChip chip = new ToggleChip(d.label(), true);
-            chip.setSelectedColor(Theme.level(d));
+            OceanChip chip = new OceanChip(d.label(), d);
             levelChips.put(d, chip);
             addChip(filters, group, chip, d);
         }
@@ -161,29 +161,12 @@ public class StatisticsView extends GradientBackground implements ScreenView {
         return bar;
     }
 
-    private void addChip(JPanel panel, ButtonGroup group, ToggleChip chip, Difficulty level) {
+    private void addChip(JPanel panel, ButtonGroup group, OceanChip chip, Difficulty level) {
         chip.setName("stats.filter." + (level == null ? "all" : level.name().toLowerCase(Locale.ROOT)));
         chip.addActionListener(e -> setFilter(level));
         group.add(chip);
         panel.add(chip);
         panel.add(UiKit.hgap(8));
-    }
-
-    private JComponent emptyState() {
-        JPanel empty = new JPanel(new GridBagLayout());
-        empty.setOpaque(false);
-        JPanel text = new JPanel();
-        text.setOpaque(false);
-        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-        JLabel icon = new JLabel(Icons.get(Icons.Type.TROPHY, 40, new Color(0xA8B0C6)));
-        icon.setAlignmentX(CENTER_ALIGNMENT);
-        text.add(icon);
-        text.add(UiKit.vgap(8));
-        emptyText.setName("stats.empty");
-        emptyText.setAlignmentX(CENTER_ALIGNMENT);
-        text.add(emptyText);
-        empty.add(text);
-        return empty;
     }
 
     // ------------------------------------------------------------------ controller API
@@ -291,20 +274,21 @@ public class StatisticsView extends GradientBackground implements ScreenView {
     }
 
     /** One level's games: count, average and shortest time, most wins. */
-    static final class LevelCard extends CustomPanel {
-        private final JLabel games = UiKit.label(" ", Theme.font(Font.BOLD, 22f), Theme.TEXT);
-        private final JLabel average = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT);
-        private final JLabel shortest = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT);
-        private final JLabel top = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT);
+    static final class LevelCard extends GlassPanel {
+        private final JLabel games = OceanStyle.heading(" ", 20f, OceanStyle.TEXT);
+        private final JLabel average = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), OceanStyle.TEXT);
+        private final JLabel shortest = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), OceanStyle.TEXT);
+        private final JLabel top = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), OceanStyle.TEXT);
 
         LevelCard(Difficulty level) {
-            super(null, Style.SOLID);
+            super(null, false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-            setFill(Theme.levelLight(level));
-            setPadding(10, 14, 10, 14);
+            setPicture(OceanStyle.sea(level));
+            setAccent(OceanStyle.level(level));
+            setPadding(11, 18, 12, 16);
             String key = level.name().toLowerCase(Locale.ROOT);
             setName("stats.level." + key);
-            JLabel name = UiKit.label(level.label(), Theme.font(Font.BOLD, 15f), Theme.level(level).darker());
+            JLabel name = UiKit.label(level.label(), Theme.font(Font.BOLD, 16f), OceanStyle.level(level));
             games.setName("stats.level." + key + ".games");
             average.setName("stats.level." + key + ".average");
             shortest.setName("stats.level." + key + ".shortest");

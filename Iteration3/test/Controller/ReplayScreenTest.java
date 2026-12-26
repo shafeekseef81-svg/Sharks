@@ -379,6 +379,25 @@ class ReplayScreenTest {
         });
     }
 
+    @Test
+    @DisplayName("B17: a window that gets smaller keeps the current moment in view")
+    void shrinkingKeepsTheCurrentMomentInView() throws Exception {
+        playMatch(Difficulty.HARD, 4, 3);
+        openReplay();
+        onEdt(() -> {
+            JList<?> list = (JList<?>) named("replay.moments");
+            nav.frame().setSize(1600, 950);
+            nav.frame().validate();
+            slider().setValue(replay().stepCount()); // the last moment, at the bottom of the list
+            int current = list.getSelectedIndex();
+            nav.frame().setSize(1024, 640); // the user, or the system, makes the window smaller
+            nav.frame().validate();
+            assertTrue(list.getVisibleRect().contains(list.getCellBounds(current, current)),
+                    "the current moment stays in view: " + list.getVisibleRect() + " does not hold "
+                            + list.getCellBounds(current, current));
+        });
+    }
+
     // ------------------------------------------------------------------ highlights and movement
 
     private static MatchRecorder autoPlay(Difficulty level, int players, long seed) {

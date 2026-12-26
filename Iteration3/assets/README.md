@@ -1,7 +1,7 @@
 # Artwork of the secondary screens
 
 Smaller copies of the team's approved pictures (`ASSET_MANIFEST.md`), kept in Git because the program shows them.
-The names are the manifest's names. The originals (about 13 MB for these seven) stay outside Git.
+`build.*` packs `images/` into the JAR. The names are the manifest's names. The originals (about 13 MB for these seven) stay outside Git.
 
 | File | From | Size | Used on |
 |---|---|---|---|

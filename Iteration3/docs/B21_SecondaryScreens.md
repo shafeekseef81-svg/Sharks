@@ -24,7 +24,7 @@ needs nothing new.
   is merged; then `View.ocean` can be applied to it.
 - **`ConfirmDialog`**: the game and the menu use it too. So the cards after *Export to Excel* and the "database was
   damaged" card, both opened by `NavigationController`, keep the old look.
-- `Theme`, `CustomButton`, the other shared components, `NavigationController`, `GameController` and `build.*`.
+- `Theme`, `CustomButton`, the other shared components, `NavigationController` and `GameController`.
 
 ## Effects outside these screens
 - `PauseMenu` shows `HowToPlayView.rulesContent()`, so its rules card has the new sections (checked at both sizes).
@@ -45,12 +45,18 @@ All are in `View.ocean`, except `View.OceanConfirmDialog`.
 | `OceanConfirmDialog` | `ConfirmDialog` | Delete it once `ConfirmDialog` has the new look |
 
 ## Artwork at run time
-`OceanArtwork` looks in the JAR (`/assets/images/`), then in `assets/images/` beside the program, then in the project
-folder. The submission ZIP is made with `git archive`, so it already has the folder beside the JAR. A JAR copied
-**alone** to another folder shows the drawn background instead. To pack the pictures into the JAR, Rakan can add one
-step before the `jar --create` line of `build.sh` (and the same in `build.bat`):
+`build.bat` and `build.sh` pack `assets/images/` into the JAR under the same path, so a JAR copied **alone** to another
+folder shows every picture. `OceanArtwork` looks in the JAR (`/assets/images/`) first, then in `assets/images/` beside
+the program, then in the project folder (for a start from an IDE). A new picture only has to be put in the folder.
 
-    mkdir -p build/classes/assets && cp -r assets/images build/classes/assets/
+## Build scripts
+- `build.bat` and `test.bat` name every package; the Unix scripts find the sources themselves. `build.bat` now has
+  `View\ocean`, and `test.bat` has `test\View\components`, whose 7 test classes it did not run before.
+- `test/Architecture/BuildScriptsTest` fails when a package is missing from either file, or a picture from the JAR.
+
+## Question form in a low window
+Only the fields scroll; the title, the levels, *Cancel* and *Save* stay in view. After a refused save the first message
+is scrolled into view, and Tab brings each field into view.
 
 ## Merging
 Merge B20, B18 and B16 in any order. The open PRs #162 (B3) and #164 (B5) also edit `QuestionManagementView`,

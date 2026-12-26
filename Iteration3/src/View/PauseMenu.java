@@ -35,6 +35,9 @@ import View.components.UiKit;
  * saves nothing, like the Main Menu button of the board (FR-03). Resume is the first button and Enter presses
  * it.
  *
+ * <p>Bonus B22 adds Sound Settings under How to Play, when the controller gives it an action: the volumes of
+ * the music, the ambience and the effects.
+ *
  * <p>Owner: Rakan Ziyan (Assignment 7 bonus B13).
  */
 public class PauseMenu extends CustomPanel {
@@ -45,6 +48,10 @@ public class PauseMenu extends CustomPanel {
             CustomButton.Variant.SECONDARY);
     private final CustomButton leave = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Theme.TEXT),
             CustomButton.Variant.SECONDARY);
+    private final CustomButton soundSettings = new CustomButton("Sound Settings",
+            Icons.get(Icons.Type.LIST, 18, Theme.TEXT), CustomButton.Variant.SECONDARY);
+    private Runnable onSoundSettings;
+    private final JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 10));
     private final ToggleChip sound = new ToggleChip("Sound", false);
     private final JLabel time = UiKit.label(" ", Theme.font(Font.PLAIN, 14.5f), Theme.TEXT_MUTED);
 
@@ -78,7 +85,6 @@ public class PauseMenu extends CustomPanel {
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.NORTH);
 
-        JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 10));
         buttons.setOpaque(false);
         resume.setName("pause.resume");
         rules.setName("pause.rules");
@@ -86,6 +92,12 @@ public class PauseMenu extends CustomPanel {
         resume.addActionListener(e -> onResume.run());
         rules.addActionListener(e -> onRules.run());
         leave.addActionListener(e -> onLeave.run());
+        soundSettings.setName("pause.soundSettings");
+        soundSettings.addActionListener(e -> {
+            if (onSoundSettings != null) {
+                onSoundSettings.run();
+            }
+        });
         buttons.add(resume);
         buttons.add(rules);
         buttons.add(leave);
@@ -109,7 +121,22 @@ public class PauseMenu extends CustomPanel {
         pressOnEnter(resume);
         pressOnEnter(rules);
         pressOnEnter(leave);
+        pressOnEnter(soundSettings);
         pressOnEnter(sound);
+    }
+
+    /** B22: shows Sound Settings under How to Play, which runs {@code action} (null removes it again). */
+    public void setSoundSettingsAction(Runnable action) {
+        onSoundSettings = action;
+        buttons.remove(soundSettings);                      // a grid keeps a row even for a hidden button
+        if (action != null) {
+            buttons.add(soundSettings, 2);
+        }
+        buttons.revalidate();
+    }
+
+    public CustomButton soundSettingsButton() {
+        return soundSettings;
     }
 
     /** @param elapsed the game time when the game was paused, as HH:MM:SS */

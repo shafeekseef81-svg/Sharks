@@ -8,8 +8,11 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +20,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import Model.Difficulty;
+import View.components.Sfx;
+import View.components.VisualEvents;
 
 /**
  * Bonus B22: what the player hears where. The director runs on an engine without a device and short made-up
@@ -28,6 +33,8 @@ class AudioDirectorTest {
     private AudioDirector director;
     private AudioSettings settings;
     private final AtomicBoolean enabled = new AtomicBoolean(true);
+    /** The clock of the repeat rule, in nanoseconds; {@link #play} moves it on. */
+    private final AtomicLong now = new AtomicLong(1_000_000_000L);
 
     /** Every track is a 1.5 s quiet tone in memory; "music-opening" is 3.0 s, longer than a music fade. */
     private static AudioLibrary library() {
@@ -53,6 +60,7 @@ class AudioDirectorTest {
         engine = AudioEngine.offline();
         settings = new AudioSettings(null, () -> false);
         director = new AudioDirector(engine, library(), settings, enabled::get);
+        director.clock(now::get);
     }
 
     @AfterEach
@@ -61,8 +69,13 @@ class AudioDirectorTest {
     }
 
     private void play(int ms) {
+        later(ms);
         int frames = AudioData.RATE * ms / 1000;
         engine.render(new short[frames * 2], frames);
+    }
+
+    private void later(int ms) {
+        now.addAndGet(ms * 1_000_000L);
     }
 
     @Test
@@ -270,10 +283,103 @@ class AudioDirectorTest {
         assertEquals(1, engine.effectsPlaying());
         settings.setMuted(true);
         director.effect(SoundEffect.ROLL);
+        later(SoundEffect.ROLL.minGapMs());
         enabled.set(false);
         director.effect(SoundEffect.ROLL);
         play(1600);                                         // the test tracks are 1.5 s long
         assertEquals(0, engine.effectsPlaying(), "the capture ended; nothing new was started");
         assertEquals(List.of("effect CAPTURE", "effect ROLL", "effect ROLL"), director.takeRequested());
+    }
+
+    @Test
+    @DisplayName("B22: each visual moment plays its own new sound; lightning brings thunder")
+    void visualMomentsHaveTheirSounds() {
+        for (VisualEvents.Event e : VisualEvents.Event.values()) {
+            later(10_000);
+            director.takeRequested();
+            director.visual(e);
+            SoundEffect expected = AudioDirector.soundOf(e);
+            List<String> asked = director.takeRequested();
+            if (e == VisualEvents.Event.LIGHTNING) {
+                assertEquals(List.of("thunder", "effect THUNDER"), asked);
+            } else {
+                assertEquals(List.of("effect " + expected), asked, e.toString());
+            }
+        }
+        play(50);
+        assertTrue(engine.effectsPlaying() > 0, "they reach the effects channel");
+    }
+
+    @Test
+    @DisplayName("B22: Sfx keeps B8's nine sounds, visual moments bring the ten new ones: no sound has two sources")
+    void noSoundHasTwoSources() {
+        Set<SoundEffect> fromSfx = EnumSet.noneOf(SoundEffect.class);
+        for (Sfx.Sound s : Sfx.Sound.values()) {
+            fromSfx.add(s.effect());
+        }
+        Set<SoundEffect> fromVisuals = EnumSet.noneOf(SoundEffect.class);
+        for (VisualEvents.Event e : VisualEvents.Event.values()) {
+            assertTrue(fromVisuals.add(AudioDirector.soundOf(e)), e + " shares its sound with another moment");
+        }
+        assertEquals(9, fromSfx.size());
+        assertEquals(10, fromVisuals.size());
+        Set<SoundEffect> both = EnumSet.copyOf(fromSfx);
+        both.retainAll(fromVisuals);
+        assertEquals(Set.of(), both, "a sound played by Sfx is never also a visual moment's");
+        Set<SoundEffect> all = EnumSet.copyOf(fromSfx);
+        all.addAll(fromVisuals);
+        assertEquals(EnumSet.allOf(SoundEffect.class), all, "all 19 recorded effects are used");
+    }
+
+    @Test
+    @DisplayName("B22: the same moment reported twice is played once; steps may still sound 30 times a second")
+    void repeatsArePlayedOnce() {
+        director.effect(SoundEffect.DICE_LAND);
+        director.effect(SoundEffect.DICE_LAND);             // e.g. from the controller and from an animation
+        director.effect(SoundEffect.SIX);                   // another sound is not a repeat
+        play(20);
+        assertEquals(2, engine.effectsPlaying(), "the dice once, the 6 once");
+        later(SoundEffect.DICE_LAND.minGapMs());
+        director.effect(SoundEffect.DICE_LAND);             // the next roll
+        assertEquals(List.of("effect DICE_LAND", "effect DICE_LAND repeat", "effect SIX", "effect DICE_LAND"),
+                director.takeRequested());
+
+        for (int i = 0; i < 30; i++) {                      // one second of a fast move
+            director.effect(SoundEffect.STEP);
+            later(33);
+        }
+        assertTrue(director.takeRequested().stream().noneMatch(r -> r.endsWith("repeat")),
+                "a step every 33 ms is a real step each time");
+        for (SoundEffect e : SoundEffect.values()) {
+            assertTrue(e.minGapMs() > 0 && e.minGapMs() <= 8000, e + " " + e.minGapMs());
+            assertTrue(e.minGapMs() < 1000 || e == SoundEffect.VICTORY || e == SoundEffect.THUNDER, e.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("B22: once the board draws lightning, it brings the thunder and the director's timer stops")
+    void lightningTakesOverTheThunder() {
+        director.game(Difficulty.HARD);
+        assertTrue(director.thunderScheduled());
+        director.takeRequested();
+        director.visual(VisualEvents.Event.LIGHTNING);
+        assertFalse(director.thunderScheduled(), "no second thunder from the timer");
+        later(1000);
+        director.thunder();                                 // the timer's thunder had it already been due
+        assertEquals(List.of("thunder", "effect THUNDER", "thunder", "effect THUNDER repeat"),
+                director.takeRequested(), "two thunders a second apart are one");
+        director.game(Difficulty.HARD);
+        assertFalse(director.thunderScheduled(), "the board keeps the thunder in the next games too");
+    }
+
+    @Test
+    @DisplayName("B22: the game's director listens to the visual moments, once")
+    void sharedDirectorListens() {
+        AudioDirector shared = AudioDirector.shared();
+        shared.clock(now::get);                             // no earlier test's protection sound counts
+        shared.takeRequested();
+        VisualEvents.fire(VisualEvents.Event.PROTECTION);
+        assertEquals(List.of("effect PROTECTION"), shared.takeRequested(), "heard once, by one listener");
+        shared.clock(System::nanoTime);
     }
 }

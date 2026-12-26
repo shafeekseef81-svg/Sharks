@@ -9,6 +9,7 @@ import java.util.Random;
 
 import javax.swing.Timer;
 
+import Model.Cell;
 import Model.DiceRoll;
 import Model.EffectQueue;
 import Model.GameClock;
@@ -29,10 +30,13 @@ import View.GameBoardView.StatusKind;
 import View.PauseMenu;
 import View.QuestionDialog;
 import View.SurpriseDialog;
+import View.audio.AudioDirector;
+import View.audio.AudioSettingsPanel;
 import View.components.Animations;
 import View.components.BoardComponent;
 import View.components.Icons;
 import View.components.ModalOverlay;
+import View.components.VisualEvents;
 import View.components.Theme;
 
 /**
@@ -46,6 +50,12 @@ import View.components.Theme;
  * played). A pause is opened only when nothing is moving: asked for during a roll or a move, it opens as soon
  * as the move is over; asked for while a question or another card is open, it is ignored. While paused, the
  * overlay blocks the board, and rolling and moving are refused here as well.
+ *
+ * <p><b>Sound (bonus B22).</b> The controller reports the parts of the game to the {@link AudioDirector}: a
+ * question card, the final stretch and the pause. Where it tells the board to show a moment that had no sound
+ * before, it also announces that moment through {@link VisualEvents}: a new turn, the tail striking the dice,
+ * the dice landing, a 6 or a multiplying special die, a Double Block and a protection square. The audio system
+ * gives each moment its sound. The B8 sounds of the animations ({@code Sfx}) stay with the board.
  *
  * <p>Owner: Rakan Ziyan. All methods run on the Swing event thread.
  */
@@ -80,6 +90,10 @@ public final class GameController {
     private boolean pauseWanted;
     /** B13: the overlay of the pause menu while it is open. */
     private ModalOverlay pauseOverlay;
+    /** B22: the music, ambience and moments of the game. */
+    private final AudioDirector audio = AudioDirector.shared();
+    /** B22: whose turn was last announced, so "roll again" announces no new turn. */
+    private Player soundedTurn;
 
     /** @param nav the navigation controller (screens and dialogs) */
     public GameController(NavigationController nav) {
@@ -119,6 +133,8 @@ public final class GameController {
         paused = false;
         pauseWanted = false;
         pauseOverlay = null;
+        soundedTurn = null;
+        audio.paused(false);
         model = game;
         recorder = record;
         view = new GameBoardView();
@@ -142,6 +158,8 @@ public final class GameController {
         paused = false;
         pauseWanted = false;
         pauseOverlay = null;
+        audio.paused(false);
+        audio.questionClosed();
         stopClock();
     }
 
@@ -184,8 +202,10 @@ public final class GameController {
         String elapsed = GameClock.format(model.clock().elapsedMillis());
         PauseMenu menu = new PauseMenu(elapsed, this::resume, this::showRules,
                 () -> nav.confirmLeaveGame(nav::showMainMenu));
+        menu.setSoundSettingsAction(this::showSoundSettings);
         pauseOverlay = nav.overlay(menu);
         pauseOverlay.setOnEscape(this::resume);
+        audio.paused(true);
     }
 
     /** Closes the pause menu and lets the clock count on from where it stopped (B13). */
@@ -205,12 +225,20 @@ public final class GameController {
         }
         showClock();
         view.syncSound();
+        audio.paused(false);
     }
 
     /** The rules of B12 over the paused game; Back or Esc returns to the pause menu. */
     private void showRules() {
         ModalOverlay[] holder = new ModalOverlay[1];
         holder[0] = nav.overlay(PauseMenu.rulesCard(() -> holder[0].close()));
+        holder[0].setOnEscape(() -> holder[0].close());
+    }
+
+    /** B22: the volume sliders over the paused game; Back or Esc returns to the pause menu. */
+    private void showSoundSettings() {
+        ModalOverlay[] holder = new ModalOverlay[1];
+        holder[0] = nav.overlay(AudioSettingsPanel.card(audio, () -> holder[0].close()));
         holder[0].setOnEscape(() -> holder[0].close());
     }
 
@@ -262,6 +290,7 @@ public final class GameController {
         }
         busy = true;
         view.setControls(false, true);
+        VisualEvents.fire(VisualEvents.Event.TAIL_STRIKE); // B22: the roll begins; the dice add their tumble (B8)
         Player roller = model.currentPlayer();
         passMessage = null;
         DiceRoll roll = recorder == null ? model.roll() : recorder.roll(); // every level has its dice since T2-04
@@ -275,6 +304,7 @@ public final class GameController {
 
     private void afterRoll(Player roller, DiceRoll roll) {
         view.showRoll(roll);
+        announceRoll(roll);
         if (passMessage != null) {
             // The model already ended the turn: a cancelled third 6 (FR-22) or no legal move (FR-23).
             if (roll.cancelled()) {
@@ -363,6 +393,53 @@ public final class GameController {
     }
 
     /**
+     * B22: the dice have come to rest and show their values. A special die that multiplies the move (value 3 or
+     * more: x2 and up, FR-17) or a regular 6 is announced too, one of them only. A cancelled third 6 is no reward.
+     */
+    private void announceRoll(DiceRoll roll) {
+        VisualEvents.fire(VisualEvents.Event.DICE_LANDED);
+        if (roll.cancelled()) {
+            return;
+        }
+        if (roll.hasSpecial() && roll.special() >= 3) {
+            VisualEvents.fire(VisualEvents.Event.SPECIAL_DIE);
+        } else if (roll.regular() == 6) {
+            VisualEvents.fire(VisualEvents.Event.SIX_ROLLED);
+        }
+    }
+
+    /**
+     * B22: a piece that stopped next to a piece of its own colour (a Double Block, FR-28), or else on a protection
+     * square, is announced; one of them only.
+     */
+    private void announceLanding(MoveResult r) {
+        Piece piece = r.piece();
+        if (!piece.onBoard() || r.kind() == MoveResult.Kind.NONE || r.kind() == MoveResult.Kind.TO_CASTLE) {
+            return;
+        }
+        Cell at = model.board().cellAt(piece.color(), piece.progress());
+        long together = model.playerOf(piece.color()).pieces().stream()
+                .filter(Piece::onBoard)
+                .filter(p -> model.board().cellAt(p.color(), p.progress()).equals(at))
+                .count();
+        if (together >= 2) {
+            VisualEvents.fire(VisualEvents.Event.DOUBLE_BLOCK);
+        } else if (r.landedOn() != null && r.landedOn().type() == SquareType.PROTECTION) {
+            VisualEvents.fire(VisualEvents.Event.PROTECTION);
+        }
+    }
+
+    /** B22: one player needs one more piece to win (three home, one still out): the final stretch music. */
+    private void checkFinalStretch() {
+        for (Player p : model.players()) {
+            if (!p.allFinished() && p.finishedCount() == Player.PIECES_PER_PLAYER - 1) {
+                audio.finalStretch();
+                return;
+            }
+        }
+    }
+
+    /**
      * After a dice move or an effect move ({@code r} is null when an effect moved no piece): the end of the game,
      * the next special square (T2-10), another roll, or the next turn.
      */
@@ -375,6 +452,10 @@ public final class GameController {
             gameOver();
             return;
         }
+        if (r != null) {
+            announceLanding(r);
+        }
+        checkFinalStretch();
         if (model.phase() == TurnPhase.RESOLVING) {
             resolveEffect(mover, news);
             return;
@@ -414,10 +495,12 @@ public final class GameController {
             QuestionDialog card = new QuestionDialog(model.pendingQuestion(), active, model::judgeAnswer,
                     result -> {
                         holder[0].close();
+                        audio.questionClosed();
                         afterEffect(turnPlayer, recorder == null ? model.applyAnswer(result)
                                 : recorder.applyAnswer(result));
                     });
             holder[0] = nav.overlay(card);
+            audio.questionOpened();
         } else {
             view.setStatus(news + "Surprise for " + active + "!", StatusKind.INFO);
             SurpriseDialog card = new SurpriseDialog(model.pendingSurprise(), color -> model.playerOf(color).name(),
@@ -480,6 +563,10 @@ public final class GameController {
         String skipped = skipNews;
         skipNews = "";
         view.setStatus(prefix + skipped + model.currentPlayer().name() + ", roll the dice.", kind);
+        if (model.currentPlayer() != soundedTurn) {
+            soundedTurn = model.currentPlayer();
+            VisualEvents.fire(VisualEvents.Event.TURN_STARTED);
+        }
         view.refresh();
         idle();
     }

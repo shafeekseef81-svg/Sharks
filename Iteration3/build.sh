@@ -10,6 +10,11 @@ rm -rf build/classes build/h2 && mkdir -p build/classes build/h2
 find src -name '*.java' > build/sources.txt
 echo "Compiling the sources..."
 javac --release 17 -encoding UTF-8 -cp "$H2" -d build/classes @build/sources.txt || exit 1
+# B22: the sounds (resources/audio) go next to the classes, so the tests and the JAR find them as /audio/...
+if [ -d resources ]; then
+  echo "Adding the sounds..."
+  cp -R resources/. build/classes/ || exit 1
+fi
 echo "Adding the H2 database engine..."
 (cd build/h2 && jar --extract --file "../../$H2") || exit 1
 # H2's own manifest is replaced by ours; H2 is not signed, but signature files would break a merged JAR.

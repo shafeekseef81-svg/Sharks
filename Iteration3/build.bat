@@ -1,5 +1,5 @@
 @echo off
-rem Builds EducationalLudo.jar from src\ (Model, View, View\components, Controller).
+rem Builds EducationalLudo.jar from src\ (Model, View, View\components, View\audio, Controller) and resources\.
 rem Needs a JDK 17 or later; no internet connection. Uses only relative paths, so it also works
 rem from folders whose names contain Hebrew letters.
 rem A new package must be added to the javac line below (owner: Rakan, SM).
@@ -19,8 +19,15 @@ mkdir build\classes
 mkdir build\h2
 
 echo Compiling the sources...
-javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\Controller\*.java
+javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\View\audio\*.java src\Controller\*.java
 if errorlevel 1 goto failed
+
+rem B22: the sounds (resources\audio) go next to the classes, so the tests and the JAR find them as /audio/...
+if not exist resources goto nosounds
+echo Adding the sounds...
+xcopy /e /i /q /y resources build\classes >nul
+if errorlevel 1 goto failed
+:nosounds
 
 echo Adding the H2 database engine...
 pushd build\h2

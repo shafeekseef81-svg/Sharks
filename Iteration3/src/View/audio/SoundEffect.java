@@ -6,61 +6,64 @@ import java.util.Random;
  * The 19 sound effects of the Premium Ocean Edition (bonus B22), each with its file in {@code /audio/sfx/}, its
  * place in the mix, and a short sound made in code for when the file is missing (asset manifest, section 4).
  *
- * <p>The first nine have the same names as the sounds of B8 ({@code View.components.Sfx.Sound}), so connecting
- * B8 to this package is {@code SoundEffect.valueOf(sound.name())}; see {@code docs/B22_Audio.md}.
+ * <p>The first nine are the sounds of B8 and have the same names ({@code View.components.Sfx.Sound}): the game's
+ * existing {@code Sfx.play} calls play them. The other ten are moments that had no sound before; they are played
+ * when the screen announces the moment ({@code View.components.VisualEvents}). See {@code docs/B22_Audio.md}.
  *
  * <p>Owner: Rakan Ziyan.
  */
 public enum SoundEffect {
     /** The dice tumble on the table. */
-    ROLL("sfx-roll", 0, false),
+    ROLL("sfx-roll", 0, false, 150),
     /** A piece passes a square (up to 30 times a second, so a little quieter). */
-    STEP("sfx-step", -6, false),
+    STEP("sfx-step", -6, false, 20),
     /** A piece reaches its final square. */
-    LAND("sfx-land", -2, false),
+    LAND("sfx-land", -2, false, 60),
     /** A piece is captured and sent home. */
-    CAPTURE("sfx-capture", 0, true),
+    CAPTURE("sfx-capture", 0, true, 150),
     /** A correct answer. */
-    CORRECT("sfx-correct", 0, false),
+    CORRECT("sfx-correct", 0, false, 300),
     /** A wrong answer, or no answer. */
-    WRONG("sfx-wrong", 0, false),
+    WRONG("sfx-wrong", 0, false, 300),
     /** A surprise square opens. */
-    SURPRISE("sfx-surprise", 0, false),
+    SURPRISE("sfx-surprise", 0, false, 400),
     /** A piece reaches the finish. */
-    FINISH("sfx-finish", 0, true),
+    FINISH("sfx-finish", 0, true, 300),
     /** The winner is revealed. */
-    VICTORY("sfx-victory", 0, true),
+    VICTORY("sfx-victory", 0, true, 1500),
     /** A button is pressed. */
-    BUTTON("sfx-button", -6, false),
+    BUTTON("sfx-button", -6, false, 60),
     /** Another screen is shown. */
-    SCREEN("sfx-screen", -5, false),
+    SCREEN("sfx-screen", -5, false, 250),
     /** A new player's turn. */
-    TURN("sfx-turn", -3, false),
+    TURN("sfx-turn", -3, false, 300),
     /** The shark's tail strikes the dice. */
-    TAIL_SLAP("sfx-tail-slap", -2, false),
+    TAIL_SLAP("sfx-tail-slap", -2, false, 150),
     /** The dice come to rest. */
-    DICE_LAND("sfx-dice-land", -2, false),
+    DICE_LAND("sfx-dice-land", -2, false, 120),
     /** A regular 6. */
-    SIX("sfx-six", 0, false),
+    SIX("sfx-six", 0, false, 300),
     /** A Boost or UltraBoost result that multiplies the move. */
-    SPECIAL_DIE("sfx-special-die", 0, false),
+    SPECIAL_DIE("sfx-special-die", 0, false, 300),
     /** A Double Block forms. */
-    DOUBLE_BLOCK("sfx-double-block", 0, false),
+    DOUBLE_BLOCK("sfx-double-block", 0, false, 300),
     /** A piece lands on a protection square. */
-    PROTECTION("sfx-protection", -2, false),
+    PROTECTION("sfx-protection", -2, false, 300),
     /** Rare distant thunder in a Hard game. */
-    THUNDER("sfx-thunder", -3, true);
+    THUNDER("sfx-thunder", -3, true, 8000);
 
     private static final int RATE = AudioData.RATE;
 
     private final String file;
     private final double levelDb;
     private final boolean ducks;
+    private final int minGapMs;
 
-    SoundEffect(String file, double levelDb, boolean ducks) {
+    SoundEffect(String file, double levelDb, boolean ducks, int minGapMs) {
         this.file = file;
         this.levelDb = levelDb;
         this.ducks = ducks;
+        this.minGapMs = minGapMs;
     }
 
     /** @return the file name without {@code .wav} */
@@ -76,6 +79,14 @@ public enum SoundEffect {
     /** @return whether the music dips while it plays */
     public boolean ducks() {
         return ducks;
+    }
+
+    /**
+     * @return the shortest time between two plays of this effect, in milliseconds; a repeat that comes sooner is
+     *         the same moment reported twice and is not played again (a step may still sound 30 times a second)
+     */
+    public int minGapMs() {
+        return minGapMs;
     }
 
     /** @return the fallback made in code: short (under 1 s), never louder than 0.7 */

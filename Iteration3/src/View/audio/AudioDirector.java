@@ -1,13 +1,18 @@
 package View.audio;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import javax.swing.Timer;
 
 import Model.Difficulty;
+import View.components.VisualEvents;
 
 /**
  * Decides what the player hears in each part of the game (bonus B22). The screens and the game report where
@@ -28,8 +33,10 @@ import Model.Difficulty;
  * <tr><td>Match Replay</td><td>the level's music, 8 dB quieter</td><td>the level's, 8 dB quieter</td></tr>
  * </table>
  *
- * <p>Effects go through {@link #effect}; the game's screens are connected to the director by the hooks described in
- * {@code docs/B22_Audio.md}, which are not applied yet: this package works on its own.
+ * <p>Effects come from two places, never for the same moment: the nine sounds of B8 from {@code Sfx.play} (which
+ * calls {@link #effect}), and the ten new moments from {@link VisualEvents}, which the shared director listens to
+ * ({@link #visual}). A repeat of an effect that comes sooner than its {@link SoundEffect#minGapMs} is the same
+ * moment reported twice and is not played again.
  *
  * <p>Asking for the scene that is already playing changes nothing, so moving between the menu's screens does not
  * restart the music. The director stays silent in instant mode (the tests) and without a display, but it still
@@ -108,6 +115,11 @@ public final class AudioDirector {
     private boolean replay;
     private boolean paused;
     private Timer thunder;
+    /** Lightning drawn on the board announced itself: from then on the board brings the thunder, not the timer. */
+    private boolean lightningDrawn;
+    /** When each effect last played, in nanoseconds of {@link #clock}. */
+    private final Map<SoundEffect, Long> lastPlayed = new EnumMap<>(SoundEffect.class);
+    private LongSupplier clock = System::nanoTime;
 
     /**
      * @param enabled whether sound is made now; when not, the decisions are only recorded
@@ -131,6 +143,7 @@ public final class AudioDirector {
                             () -> !View.components.Animations.instant
                                     && !java.awt.GraphicsEnvironment.isHeadless()
                                     && !"off".equalsIgnoreCase(System.getProperty("sharks.sound")));
+                    VisualEvents.listen(shared::visual);    // one listener for the whole program
                 }
                 d = shared;
             }
@@ -242,10 +255,40 @@ public final class AudioDirector {
         engine.paused(on);
     }
 
-    /** Distant thunder (Hard game). Public, so lightning drawn on the board can bring it too. */
+    /** Distant thunder (Hard game): from the director's own rare timer, or from lightning drawn on the board. */
     public void thunder() {
         record("thunder");
         effect(SoundEffect.THUNDER);
+    }
+
+    /**
+     * A moment shown on screen ({@link VisualEvents}): plays its sound. Lightning brings thunder, and from then on
+     * the board, not the director's timer, decides when it thunders.
+     */
+    public void visual(VisualEvents.Event event) {
+        if (event == VisualEvents.Event.LIGHTNING) {
+            lightningDrawn = true;
+            updateThunder();
+            thunder();
+            return;
+        }
+        effect(soundOf(event));
+    }
+
+    /** @return the effect of a visual moment; lightning's is {@link SoundEffect#THUNDER} */
+    public static SoundEffect soundOf(VisualEvents.Event event) {
+        return switch (event) {
+            case BUTTON_PRESSED -> SoundEffect.BUTTON;
+            case SCREEN_SHOWN -> SoundEffect.SCREEN;
+            case TURN_STARTED -> SoundEffect.TURN;
+            case TAIL_STRIKE -> SoundEffect.TAIL_SLAP;
+            case DICE_LANDED -> SoundEffect.DICE_LAND;
+            case SIX_ROLLED -> SoundEffect.SIX;
+            case SPECIAL_DIE -> SoundEffect.SPECIAL_DIE;
+            case DOUBLE_BLOCK -> SoundEffect.DOUBLE_BLOCK;
+            case PROTECTION -> SoundEffect.PROTECTION;
+            case LIGHTNING -> SoundEffect.THUNDER;
+        };
     }
 
     /**
@@ -253,9 +296,35 @@ public final class AudioDirector {
      * file is used, or the sound made in code when it is missing.
      */
     public void effect(SoundEffect sound) {
+        effect(sound, sound::synthesise);
+    }
+
+    /**
+     * As {@link #effect(SoundEffect)}, with the sound made in code to use when the file is missing. A repeat that
+     * comes sooner than {@link SoundEffect#minGapMs} after the last play is recorded as {@code "effect X repeat"}
+     * and not played.
+     */
+    public void effect(SoundEffect sound, Supplier<float[]> fallback) {
+        synchronized (lastPlayed) {                         // Sfx may be called from any thread
+            long now = clock.getAsLong();
+            Long last = lastPlayed.get(sound);
+            if (last != null && now - last < sound.minGapMs() * 1_000_000L) {
+                record("effect " + sound + " repeat");
+                return;
+            }
+            lastPlayed.put(sound, now);
+        }
         record("effect " + sound);
         if (enabled.getAsBoolean() && !settings.muted()) {
-            engine.effect(library.effect(sound.file(), sound::synthesise), sound.levelDb(), sound.ducks());
+            engine.effect(library.effect(sound.file(), fallback), sound.levelDb(), sound.ducks());
+        }
+    }
+
+    /** For tests: the clock of the repeat rule, in nanoseconds. */
+    void clock(LongSupplier nanos) {
+        synchronized (lastPlayed) {
+            clock = nanos;
+            lastPlayed.clear();
         }
     }
 
@@ -286,7 +355,7 @@ public final class AudioDirector {
     }
 
     private void updateThunder() {
-        boolean wanted = scene == Scene.GAME_HARD && !replay && enabled.getAsBoolean();
+        boolean wanted = scene == Scene.GAME_HARD && !replay && !lightningDrawn && enabled.getAsBoolean();
         if (wanted && thunder == null) {
             thunder = new Timer(nextThunderDelay(), e -> {
                 if (scene == Scene.GAME_HARD && !replay && !question && !paused) {
@@ -338,7 +407,7 @@ public final class AudioDirector {
     private void record(String what) {
         synchronized (requested) {
             requested.add(what);
-            if (requested.size() > 64) {
+            if (requested.size() > 4096) {                  // a whole game, for the tests
                 requested.remove(0);
             }
         }

@@ -1,7 +1,6 @@
 package View;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -14,17 +13,21 @@ import javax.swing.JPanel;
 
 import Model.PasswordPolicy;
 import View.components.CustomButton;
-import View.components.CustomPanel;
 import View.components.Icons;
 import View.components.StyledTextField;
 import View.components.Theme;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanButton;
+import View.ocean.OceanField;
+import View.ocean.OceanNotice;
+import View.ocean.OceanStyle;
 
 /**
  * The administrator changes the password (T3-04, FR-55): the current password, the new one twice, and one
  * message line. The rules are checked by the controller and the Model; this card only collects the input.
  */
-public class ChangePasswordDialog extends CustomPanel {
+public class ChangePasswordDialog extends GlassPanel {
 
     private static final int WIDTH = 440;
     private String problem = "";
@@ -32,7 +35,7 @@ public class ChangePasswordDialog extends CustomPanel {
     private final StyledTextField.Password current = field("Current password", "password.current");
     private final StyledTextField.Password replacement = field("New password", "password.new");
     private final StyledTextField.Password repeat = field("New password again", "password.repeat");
-    private final JLabel message = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.DANGER);
+    private final JLabel message = new OceanNotice(OceanNotice.Kind.PROBLEM, 13f);
     private final CustomButton save;
 
     /**
@@ -40,20 +43,20 @@ public class ChangePasswordDialog extends CustomPanel {
      * @param onCancel called with Cancel
      */
     public ChangePasswordDialog(Runnable onSave, Runnable onCancel) {
-        super(new BorderLayout(0, 16), Style.CARD);
+        super(new BorderLayout(0, 18), true);
         setPadding(22, 26, 20, 26);
         setName("dialog.changePassword");
 
         JPanel top = new JPanel(new BorderLayout(14, 0));
         top.setOpaque(false);
-        top.add(new ConfirmDialog.IconBadge(Icons.Type.LOCK, Theme.ACCENT), BorderLayout.WEST);
+        top.add(new ConfirmDialog.IconBadge(Icons.Type.LOCK, OceanStyle.GOLD), BorderLayout.WEST);
         JPanel texts = new JPanel();
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
-        texts.add(UiKit.label("Change Password", Theme.font(Font.BOLD, 20f), Theme.TEXT));
+        texts.add(OceanStyle.heading("Change Password", 21f, OceanStyle.TEXT));
         texts.add(UiKit.vgap(4));
         texts.add(UiKit.label("At least " + PasswordPolicy.MIN_LENGTH + " characters, with a letter and a digit.",
-                Theme.font(Font.PLAIN, 13.5f), Theme.TEXT_MUTED));
+                Theme.font(Font.PLAIN, 13.5f), OceanStyle.MUTED));
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.NORTH);
 
@@ -72,11 +75,10 @@ public class ChangePasswordDialog extends CustomPanel {
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         footer.setOpaque(false);
-        CustomButton cancel = new CustomButton("Cancel", CustomButton.Variant.SECONDARY);
+        CustomButton cancel = new OceanButton("Cancel", null, OceanButton.Kind.GLASS);
         cancel.setName("password.cancel");
         cancel.addActionListener(e -> onCancel.run());
-        save = new CustomButton("Save Password", Icons.get(Icons.Type.CHECK, 18, Color.WHITE),
-                CustomButton.Variant.PRIMARY);
+        save = new OceanButton("Save Password", Icons.Type.CHECK, OceanButton.Kind.GOLD);
         save.setName("password.save");
         save.addActionListener(e -> onSave.run());
         repeat.addActionListener(e -> onSave.run());
@@ -103,8 +105,8 @@ public class ChangePasswordDialog extends CustomPanel {
     /** Shows a problem under the fields; the fields were emptied, so the administrator types them again. */
     public void showProblem(String text) {
         problem = text;
-        // Wrapped to the card's inner width, so a long problem is shown whole (NFR-11).
-        UiKit.setWrapped(message, text, WIDTH - 2 * 26 - 16);
+        // Wrapped to the card's inner width (less the notice's padding and icon), so a long problem is shown whole (NFR-11).
+        UiKit.setWrapped(message, text, WIDTH - 2 * 26 - 24 - 16 - 9);
         message.setVisible(true);
         current.setError(true);
         replacement.setError(true);
@@ -142,15 +144,14 @@ public class ChangePasswordDialog extends CustomPanel {
     }
 
     private static StyledTextField.Password field(String accessibleName, String name) {
-        StyledTextField.Password f = new StyledTextField.Password(accessibleName, Icons.get(Icons.Type.LOCK, 16,
-                Theme.TEXT_MUTED));
+        StyledTextField.Password f = new OceanField.Password(accessibleName, Icons.Type.LOCK);
         f.setName(name);
         f.getAccessibleContext().setAccessibleName(accessibleName);
         return f;
     }
 
     private static JLabel row(JPanel body, String text, char mnemonic, JComponent field) {
-        JLabel label = UiKit.label(text, Theme.font(Font.BOLD, 14f), Theme.TEXT);
+        JLabel label = UiKit.label(text, Theme.font(Font.BOLD, 14f), OceanStyle.TEXT);
         label.setLabelFor(field);
         label.setDisplayedMnemonic(mnemonic);
         body.add(left(label));

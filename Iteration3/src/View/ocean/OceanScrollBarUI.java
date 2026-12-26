@@ -72,6 +72,7 @@ public final class OceanScrollBarUI extends BasicScrollBarUI {
 
     private static JButton noButton() {
         JButton b = new JButton();
+        b.setFocusable(false);   // never an invisible stop for Tab
         Dimension none = new Dimension(0, 0);
         b.setPreferredSize(none);
         b.setMinimumSize(none);

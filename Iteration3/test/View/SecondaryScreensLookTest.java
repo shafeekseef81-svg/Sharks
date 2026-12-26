@@ -12,6 +12,8 @@ import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.InvocationTargetException;
@@ -21,8 +23,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.AbstractButton;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.KeyStroke;
@@ -36,7 +40,9 @@ import Model.Difficulty;
 import Model.GameRecord;
 import Model.HistoryStore;
 import Model.Question;
+import Model.QuestionValidator;
 import View.components.Icons;
+import View.components.ModalOverlay;
 import View.ocean.OceanButton;
 import View.ocean.OceanField;
 import View.ocean.OceanStyle;
@@ -80,18 +86,21 @@ class SecondaryScreensLookTest {
             statistics.onShow();
             QuestionManagementView questions = new QuestionManagementView();
             questions.showQuestions(CourseQuestions.all());
+            List<String> cut = new ArrayList<>();
             for (JComponent view : new JComponent[] {history, statistics, questions, new AdminLoginView()}) {
                 for (int[] size : SIZES) {
                     layoutAt(view, size[0], size[1]);
                     for (Component c : all(view)) {
                         if ((c instanceof JLabel || c instanceof AbstractButton) && c.getWidth() > 0 && c.isVisible()) {
-                            assertTrue(c.getPreferredSize().width <= c.getWidth(), view.getClass().getSimpleName()
-                                    + " " + size[0] + ": " + c.getName() + " needs " + c.getPreferredSize().width
-                                    + " px, has " + c.getWidth());
+                            if (c.getPreferredSize().width > c.getWidth()) {
+                                cut.add(view.getClass().getSimpleName() + " " + size[0] + ": " + c.getName()
+                                        + " needs " + c.getPreferredSize().width + " px, has " + c.getWidth());
+                            }
                         }
                     }
                 }
             }
+            assertEquals(List.of(), cut);
         });
     }
 
@@ -169,6 +178,39 @@ class SecondaryScreensLookTest {
                 last = at;
             }
             assertNotNull(find(view, "howto.jump.keys"));
+        });
+    }
+
+    @Test
+    @DisplayName("NFR-23: in the smallest window, Save and Cancel stay in view with every message showing")
+    void theQuestionFormKeepsItsButtonsInView() {
+        onEdt(() -> {
+            JLayeredPane window = new JLayeredPane();
+            window.setSize(SIZES[1][0], SIZES[1][1]);
+            QuestionFormDialog form = new QuestionFormDialog(null, d -> { }, () -> { });
+            ModalOverlay overlay = ModalOverlay.show(window, form);
+            try {
+                form.showValidation(QuestionValidator.validate("", new String[4], -1, null));
+                form.showProblem("The question could not be saved. Your text is still in the form; try again.");
+                layoutTree(window);
+                layoutTree(window);
+                for (String name : new String[] {"form.save", "form.cancel", "form.problem", "form.level.easy"}) {
+                    JComponent c = (JComponent) find(form, name);
+                    assertEquals(c.getSize(), c.getVisibleRect().getSize(), name + " is not fully in view");
+                }
+                for (Component c : all(form)) {
+                    assertFalse(c instanceof JButton && c.getName() == null && c.isFocusable(), "an invisible Tab stop");
+                }
+                for (String name : new String[] {"form.answer.3", "form.answer.0", "form.answer.3"}) {
+                    JComponent field = (JComponent) find(form, name);
+                    for (FocusListener l : field.getFocusListeners()) {
+                        l.focusGained(new FocusEvent(field, FocusEvent.FOCUS_GAINED));
+                    }
+                    assertEquals(field.getSize(), field.getVisibleRect().getSize(), name + " comes into view on Tab");
+                }
+            } finally {
+                overlay.close();
+            }
         });
     }
 

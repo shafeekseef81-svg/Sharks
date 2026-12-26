@@ -234,7 +234,7 @@ public class QuestionManagementView extends OceanBackdrop implements ScreenView 
         }
         stats.setText(all.size() + " questions in the bank  •  Easy " + count(Difficulty.EASY)
                 + "  •  Medium " + count(Difficulty.MEDIUM) + "  •  Hard " + count(Difficulty.HARD)
-                + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain  •  double-click a row, or press Enter on it, to edit");
+                + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain  •  double-click or press Enter to edit");
         updateButtons();
     }
 

@@ -14,6 +14,7 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -30,9 +31,12 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
+import javax.swing.Scrollable;
+import javax.swing.SwingUtilities;
 
 import View.components.CustomButton;
 import View.components.Icons;
+import View.components.ModalOverlay;
 import View.components.StyledTextField;
 import View.components.Theme;
 import View.components.UiKit;
@@ -52,8 +56,11 @@ import Model.QuestionValidator;
  *
  * <p>Based on Rakan's Assignment 3 prototype ({@code Assignment3_Prototype/src/view}). Changed for Iteration 3:
  * the messages come from {@link QuestionValidator}, and the lengths follow its limits.
+ *
+ * <p>In a window too low for the whole form, only the fields scroll: the title, the levels and the buttons stay in
+ * view (NFR-23).
  */
-public class QuestionFormDialog extends GlassPanel {
+public class QuestionFormDialog extends GlassPanel implements Scrollable {
 
     /** Values entered in the form. */
     public record FormData(String text, String[] answers, int correctIndex, Difficulty level) {
@@ -108,7 +115,7 @@ public class QuestionFormDialog extends GlassPanel {
         head.add(chips, BorderLayout.EAST);
         add(head, BorderLayout.NORTH);
 
-        JPanel body = new JPanel();
+        JPanel body = new Fields();
         body.setOpaque(false);
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         levelError.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
@@ -162,6 +169,13 @@ public class QuestionFormDialog extends GlassPanel {
             c.fill = GridBagConstraints.HORIZONTAL;
             c.insets = new Insets(0, 0, 0, 0);
             row.add(field, c);
+            // A text field keeps scroll requests to itself, so the row is what brings it into view for Tab.
+            field.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusGained(java.awt.event.FocusEvent e) {
+                    row.scrollRectToVisible(new Rectangle(row.getSize()));
+                }
+            });
             body.add(left(row));
             JLabel err = error();
             err.setBorder(BorderFactory.createEmptyBorder(2, 74, 0, 0));
@@ -170,7 +184,10 @@ public class QuestionFormDialog extends GlassPanel {
             body.add(UiKit.vgap(6));
         }
         body.add(left(correctError));
-        add(body, BorderLayout.CENTER);
+        JScrollPane fields = OceanScrollBarUI.apply(new JScrollPane(body,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER));
+        fields.setName("form.fields");
+        add(fields, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         footer.setOpaque(false);
@@ -244,8 +261,18 @@ public class QuestionFormDialog extends GlassPanel {
         problemText = text;
         UiKit.setWrapped(problem, text, CARD_WIDTH - 2 * 26 - 24 - 16 - 9);
         problem.setVisible(true);
+        fitToWindow();
+    }
+
+    /** The messages change the height of the card, so the overlay places it again, now and not after the event. */
+    private void fitToWindow() {
         revalidate();
         repaint();
+        ModalOverlay overlay = (ModalOverlay) SwingUtilities.getAncestorOfClass(ModalOverlay.class, this);
+        if (overlay != null) {
+            overlay.validate();
+            overlay.repaint();
+        }
     }
 
     /** @return the save problem shown, or an empty string */
@@ -264,8 +291,48 @@ public class QuestionFormDialog extends GlassPanel {
             answers.get(i).setError(e != null);
         }
         showError(correctError, v.correctError());
-        revalidate();
-        repaint();
+        fitToWindow();
+        revealFirstError();
+    }
+
+    /** Scrolls the first message, and the field above it, into view. */
+    private void revealFirstError() {
+        List<JLabel> errors = new ArrayList<>(List.of(levelError, textError));
+        errors.addAll(answerErrors);
+        errors.add(correctError);
+        for (JLabel error : errors) {
+            if (error.isVisible()) {
+                error.scrollRectToVisible(new Rectangle(0, -TEXT_BOX_HEIGHT, 1, TEXT_BOX_HEIGHT + error.getHeight()));
+                return;
+            }
+        }
+    }
+
+    // The overlay gives the card the height of the window at most; the fields then scroll inside the card.
+
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+        return getPreferredSize();
+    }
+
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+        return 24;
+    }
+
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+        return visible.height;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+        return true;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        return true;
     }
 
     // test helpers
@@ -291,6 +358,34 @@ public class QuestionFormDialog extends GlassPanel {
         return save;
     }
 
+    /** The column of fields: as wide as the card, and scrolled when the card is lower than the fields. */
+    private static final class Fields extends JPanel implements Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 24;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
     /** Text area inside a rounded field border. */
     private static final class RoundedArea extends JPanel {
         private boolean error;
@@ -310,6 +405,7 @@ public class QuestionFormDialog extends GlassPanel {
             area.addFocusListener(new java.awt.event.FocusAdapter() {
                 @Override
                 public void focusGained(java.awt.event.FocusEvent e) {
+                    scrollRectToVisible(new Rectangle(getSize()));   // the whole box, not only the caret's line
                     repaint();
                 }
 

@@ -16,6 +16,8 @@ import Model.GameEvent;
 import Model.GameModel;
 import Model.GameSettings;
 import Model.HistoryStore;
+import Model.MatchRecord;
+import Model.MatchRecorder;
 import Model.Move;
 import Model.MoveResult;
 import Model.Piece;
@@ -56,6 +58,8 @@ public final class GameController {
 
     private final NavigationController nav;
     private GameModel model;
+    /** B17: records the running game for Match Replay; null if the game has no seed to replay from. */
+    private MatchRecorder recorder;
     private GameBoardView view;
     private Timer clockTimer;
     /** True while the dice or a piece are animated, so clicks and rolls are ignored (FR-15, FR-20). */
@@ -96,6 +100,16 @@ public final class GameController {
 
     /** Starts a game that asks the questions of {@code bank} (the database's, T3-01). */
     public GameBoardView newGame(GameSettings settings, Random random, Model.QuestionBank bank) {
+        return open(new GameModel(settings, random, bank), null);
+    }
+
+    /** B17: as above, from a seed, so that the finished match can be replayed. */
+    GameBoardView newGame(GameSettings settings, long seed, Model.QuestionBank bank) {
+        MatchRecorder next = new MatchRecorder(settings, seed, bank);
+        return open(next.model(), next);
+    }
+
+    private GameBoardView open(GameModel game, MatchRecorder record) {
         stop();
         generation++;
         busy = false;
@@ -105,7 +119,8 @@ public final class GameController {
         paused = false;
         pauseWanted = false;
         pauseOverlay = null;
-        model = new GameModel(settings, random, bank);
+        model = game;
+        recorder = record;
         view = new GameBoardView();
         view.setActions(this::roll, () -> nav.confirmLeaveGame(nav::showMainMenu));
         view.setPauseAction(this::togglePause);
@@ -249,7 +264,7 @@ public final class GameController {
         view.setControls(false, true);
         Player roller = model.currentPlayer();
         passMessage = null;
-        DiceRoll roll = model.roll(); // every level has its dice since T2-04
+        DiceRoll roll = recorder == null ? model.roll() : recorder.roll(); // every level has its dice since T2-04
         int game = generation;
         view.regularDie().roll(roll.regular(), () -> {
             if (game == generation) {
@@ -305,7 +320,7 @@ public final class GameController {
         board.clearTargets();
         board.setInteractive(false);
         Player mover = model.currentPlayer();
-        MoveResult result = model.move(piece);
+        MoveResult result = recorder == null ? model.move(piece) : recorder.move(piece);
         int game = generation;
         animate(result, () -> {
             if (game == generation) {
@@ -399,7 +414,8 @@ public final class GameController {
             QuestionDialog card = new QuestionDialog(model.pendingQuestion(), active, model::judgeAnswer,
                     result -> {
                         holder[0].close();
-                        afterEffect(turnPlayer, model.applyAnswer(result));
+                        afterEffect(turnPlayer, recorder == null ? model.applyAnswer(result)
+                                : recorder.applyAnswer(result));
                     });
             holder[0] = nav.overlay(card);
         } else {
@@ -407,7 +423,8 @@ public final class GameController {
             SurpriseDialog card = new SurpriseDialog(model.pendingSurprise(), color -> model.playerOf(color).name(),
                     model::resolveSurprise, result -> {
                         holder[0].close();
-                        afterEffect(turnPlayer, model.applySurprise(result));
+                        afterEffect(turnPlayer, recorder == null ? model.applySurprise(result)
+                                : recorder.applySurprise(result));
                     });
             holder[0] = nav.overlay(card);
         }
@@ -523,6 +540,11 @@ public final class GameController {
                 action.run();
             }
         });
+    }
+
+    /** @return B17: the record of the finished game, or {@code null} if there is none to replay */
+    MatchRecord matchRecord() {
+        return recorder != null && model.isGameOver() ? recorder.record() : null;
     }
 
     /** @return the model of the current game, or {@code null} before the first game */

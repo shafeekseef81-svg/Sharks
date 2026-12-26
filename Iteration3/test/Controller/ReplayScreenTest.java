@@ -112,6 +112,14 @@ class ReplayScreenTest {
 
     /** Plays a whole match the way the players do and stops on the results screen. */
     private void playMatch(Difficulty level, int players, long seed) throws Exception {
+        playMatch(level, players, seed, 0);
+    }
+
+    /**
+     * As above; with {@code pauseEvery > 0} the game is also paused with Esc (B13) every that many steps, a roll
+     * is tried while paused (it must be refused), and the game is resumed.
+     */
+    private void playMatch(Difficulty level, int players, long seed, int pauseEvery) throws Exception {
         List<GameSettings.PlayerSetup> setups = new ArrayList<>();
         for (int i = 0; i < players; i++) {
             setups.add(new GameSettings.PlayerSetup("P" + (i + 1), PlayerColor.values()[i]));
@@ -125,6 +133,13 @@ class ReplayScreenTest {
             while (!model.isGameOver()) {
                 assertTrue(live.size() < 20_000, "endless game");
                 ModalOverlay open = ModalOverlay.top();
+                if (pauseEvery > 0 && open == null && live.size() % pauseEvery == 0) {
+                    nav.game().togglePause();
+                    assertTrue(nav.game().isPaused(), "Esc pauses between moves");
+                    nav.game().roll();     // refused while paused: nothing may reach the record
+                    nav.game().togglePause();
+                    assertFalse(nav.game().isPaused());
+                }
                 if (open == null && !model.legalMoves().isEmpty()) {
                     List<Piece> movable = new ArrayList<>(model.legalMoves().keySet());
                     nav.game().pieceSelected(movable.get(choices.nextInt(movable.size())));
@@ -204,6 +219,20 @@ class ReplayScreenTest {
                 click("replay.back");
             });
         }
+    }
+
+    @Test
+    @DisplayName("B13 + B17: a match paused and resumed many times still replays step by step")
+    void pausedMatchReplays() throws Exception {
+        playMatch(Difficulty.MEDIUM, 3, 5, 7);
+        openReplay();
+        onEdt(() -> {
+            assertEquals(live.size() - 1, replay().stepCount(), "pausing adds no step to the record");
+            for (int n = 1; n < live.size(); n++) {
+                nav.replayController().tick();
+                assertEquals(live.get(n), state(replay().model()), "after step " + n);
+            }
+        });
     }
 
     @Test

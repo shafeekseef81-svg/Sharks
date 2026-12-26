@@ -18,6 +18,11 @@ import java.util.function.LongSupplier;
  *       it begins a <b>new</b> measurement from zero.</li>
  *   <li>{@link #stop()} freezes the elapsed time; from then on {@link #elapsedMillis()} keeps returning the
  *       same value. Stopping twice, or stopping a clock that never ran, does nothing.</li>
+ *   <li>{@link #pause()} and {@link #resume()} (bonus B13, Rakan): while the game is paused the reading
+ *       stands still, and the paused time is never counted, so the duration saved to the game history is
+ *       the time really played. Pausing twice, resuming a clock that is not paused, or pausing a clock that
+ *       is not running does nothing. {@link #stop()} during a pause freezes the reading of the pause, and
+ *       {@link #start()} after that begins a new measurement as before.</li>
  *   <li>The reading never becomes negative and never goes backwards, even if the time source does. The
  *       default source of {@link GameModel} is {@code System::currentTimeMillis}, which is the wall clock
  *       and can jump backwards when the computer synchronises its time; a jump like that would otherwise
@@ -44,6 +49,10 @@ public final class GameClock {
     /** Largest elapsed time seen in this measurement; keeps the reading from going backwards. */
     private long highWaterMillis;
     private boolean running;
+    /** True between {@link #pause()} and {@link #resume()}; only while {@link #running}. */
+    private boolean paused;
+    /** The reading when the clock was paused, returned for the whole pause. */
+    private long pausedMillis;
 
     /**
      * @param timeSource the current time in milliseconds, e.g. {@code System::currentTimeMillis}
@@ -64,7 +73,39 @@ public final class GameClock {
         startedAt = timeSource.getAsLong();
         frozenMillis = 0;
         highWaterMillis = 0;
+        paused = false;
+        pausedMillis = 0;
         running = true;
+    }
+
+    /**
+     * Bonus B13: stops counting while the players look at the pause menu. The reading stays where it is until
+     * {@link #resume()}. Does nothing if the clock is not running or is already paused.
+     */
+    public void pause() {
+        if (!running || paused) {
+            return;
+        }
+        pausedMillis = elapsedMillis();
+        paused = true;
+    }
+
+    /**
+     * Bonus B13: counts on from the reading of the pause, as if the pause had not happened. Does nothing if
+     * the clock is not paused.
+     */
+    public void resume() {
+        if (!paused) {
+            return;
+        }
+        startedAt = timeSource.getAsLong() - pausedMillis;
+        highWaterMillis = pausedMillis;
+        paused = false;
+    }
+
+    /** @return {@code true} between {@link #pause()} and {@link #resume()} */
+    public boolean paused() {
+        return paused;
     }
 
     /**
@@ -78,6 +119,7 @@ public final class GameClock {
         }
         frozenMillis = elapsedMillis();
         running = false;
+        paused = false;
     }
 
     /** @return {@code true} while the clock is measuring */
@@ -94,6 +136,9 @@ public final class GameClock {
     public long elapsedMillis() {
         if (!running) {
             return frozenMillis;
+        }
+        if (paused) {
+            return pausedMillis;
         }
         long sinceStart = timeSource.getAsLong() - startedAt;
         if (sinceStart > highWaterMillis) {

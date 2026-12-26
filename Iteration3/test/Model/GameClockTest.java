@@ -269,6 +269,117 @@ class GameClockTest {
         assertEquals("00:01:05", GameClock.format(gameClock.elapsedMillis()));
     }
 
+    // ------------------------------------------------------------------ pause and resume (bonus B13, Rakan)
+
+    @Test
+    @DisplayName("B13: time during a pause is not counted; the clock goes on from where it stopped")
+    void pausedTimeIsNotCounted() {
+        clock.start();
+        time.advance(40_000);
+        clock.pause();
+        assertTrue(clock.paused());
+        assertTrue(clock.running(), "a paused game is still running: it has not ended");
+        time.advance(300_000);
+        assertEquals(40_000L, clock.elapsedMillis(), "the reading stands still during the pause");
+        clock.resume();
+        assertFalse(clock.paused());
+        assertEquals(40_000L, clock.elapsedMillis(), "resuming does not jump");
+        time.advance(5_000);
+        assertEquals(45_000L, clock.elapsedMillis(), "only the time played counts");
+    }
+
+    @Test
+    @DisplayName("B13: two pauses in one game: both are left out")
+    void twoPausesAreBothLeftOut() {
+        clock.start();
+        time.advance(10_000);
+        clock.pause();
+        time.advance(60_000);
+        clock.resume();
+        time.advance(10_000);
+        clock.pause();
+        time.advance(60_000);
+        clock.resume();
+        time.advance(10_000);
+        assertEquals(30_000L, clock.elapsedMillis());
+    }
+
+    @Test
+    @DisplayName("B13: pausing twice or resuming twice changes nothing")
+    void doublePauseAndDoubleResumeDoNothing() {
+        clock.start();
+        time.advance(20_000);
+        clock.pause();
+        time.advance(5_000);
+        clock.pause();               // must not take a new reading
+        time.advance(5_000);
+        assertEquals(20_000L, clock.elapsedMillis());
+        clock.resume();
+        time.advance(1_000);
+        clock.resume();              // must not move the start again
+        time.advance(1_000);
+        assertEquals(22_000L, clock.elapsedMillis());
+    }
+
+    @Test
+    @DisplayName("B13: pause and resume do nothing before the start or after the end")
+    void pauseOutsideAGameDoesNothing() {
+        clock.pause();
+        assertFalse(clock.paused(), "a clock that never ran cannot be paused");
+        clock.resume();
+        assertEquals(0L, clock.elapsedMillis());
+        clock.start();
+        time.advance(7_000);
+        clock.stop();
+        clock.pause();
+        assertFalse(clock.paused(), "a finished game cannot be paused");
+        time.advance(9_000);
+        clock.resume();
+        assertEquals(7_000L, clock.elapsedMillis(), "the finished reading stays");
+    }
+
+    @Test
+    @DisplayName("B13: stopping during a pause keeps the reading of the pause, and a new start begins at zero")
+    void stopDuringAPauseFreezesThePausedReading() {
+        clock.start();
+        time.advance(12_000);
+        clock.pause();
+        time.advance(50_000);
+        clock.stop();
+        assertFalse(clock.paused());
+        assertFalse(clock.running());
+        assertEquals(12_000L, clock.elapsedMillis());
+        clock.start();
+        assertFalse(clock.paused(), "a new game is not paused");
+        time.advance(1_000);
+        assertEquals(1_000L, clock.elapsedMillis());
+    }
+
+    @Test
+    @DisplayName("B13: start while paused changes nothing, as start while running always did")
+    void startWhilePausedDoesNothing() {
+        clock.start();
+        time.advance(8_000);
+        clock.pause();
+        clock.start();
+        assertTrue(clock.paused());
+        assertEquals(8_000L, clock.elapsedMillis());
+    }
+
+    @Test
+    @DisplayName("B13: a time source that jumps back after a resume never makes the reading go backwards")
+    void readingNeverGoesBackwardsAfterAResume() {
+        clock.start();
+        time.advance(30_000);
+        clock.pause();
+        time.advance(10_000);
+        clock.resume();
+        time.advance(-20_000);       // the computer sets its clock back
+        assertEquals(30_000L, clock.elapsedMillis(), "not below the reading of the pause");
+        time.advance(25_000);
+        assertEquals(35_000L, clock.elapsedMillis());
+    }
+
     @AfterEach
     void tearDown() {
         clock = null;

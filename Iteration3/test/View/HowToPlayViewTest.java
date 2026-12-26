@@ -158,6 +158,7 @@ class HowToPlayViewTest {
         assertTrue(keys.contains("Space: roll"));
         assertTrue(keys.contains("M: sound"));
         assertTrue(keys.contains("A, B, C, D or 1, 2, 3, 4"));
+        assertTrue(keys.contains("Esc: pause the game"), "B13");
         assertTrue(keys.contains("Enter: press the selected button on screens and dialogs"),
                 "Mohamed's review on #191: a question card has no Enter of its own");
     }

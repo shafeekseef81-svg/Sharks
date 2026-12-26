@@ -21,6 +21,8 @@ mkdir build\h2
 echo Compiling the sources...
 javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\Controller\*.java
 if errorlevel 1 goto failed
+rem The packed images (res\) go into the JAR beside the classes.
+xcopy res build\classes /E /I /Q /Y >nul || exit /b 1
 
 echo Adding the H2 database engine...
 pushd build\h2

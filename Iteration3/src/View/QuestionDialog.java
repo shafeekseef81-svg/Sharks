@@ -28,6 +28,7 @@ import Model.QuestionResult;
 import View.components.CustomButton;
 import View.components.CustomPanel;
 import View.components.Icons;
+import View.components.ModalOverlay;
 import View.components.Theme;
 import View.components.UiKit;
 
@@ -143,6 +144,14 @@ public class QuestionDialog extends CustomPanel {
         add(header(playerName), BorderLayout.NORTH);
         add(body(), BorderLayout.CENTER);
         add(footer(), BorderLayout.SOUTH);
+    }
+
+    /** The crest takes the level's colour, then the verdict's. */
+    @Override
+    protected void paintComponent(java.awt.Graphics g) {
+        super.paintComponent(g);
+        View.components.CardCrest.paint(g, getSize(), getInsets().left - 26, result == null
+                ? Theme.level(question.level()) : result.correct() ? Theme.SUCCESS : Theme.DANGER);
     }
 
     private JPanel header(String playerName) {
@@ -283,6 +292,8 @@ public class QuestionDialog extends CustomPanel {
             throw new IllegalStateException("The Model judged " + question.id() + " as nothing");
         }
         result = judged;
+        View.components.VisualEvents.fire(judged.correct() ? View.components.VisualEvents.Type.ANSWER_CORRECT
+                : View.components.VisualEvents.Type.ANSWER_WRONG);
         for (CustomButton button : answers) {
             button.setEnabled(false);
         }
@@ -292,6 +303,7 @@ public class QuestionDialog extends CustomPanel {
         continueButton.setText(judged.correct() ? "Great, continue" : "Continue");
         revalidate();
         repaint();
+        ModalOverlay.fit(this);
     }
 
     private void showFeedback(int chosenIndex, QuestionResult judged) {

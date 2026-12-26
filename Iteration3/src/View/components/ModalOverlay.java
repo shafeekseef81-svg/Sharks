@@ -131,6 +131,17 @@ public final class ModalOverlay extends JPanel {
         scroller.revalidate();
     }
 
+    /**
+     * Lays the overlay of {@code card} out again after the card has changed its height. The card sits in a scroll
+     * pane, which keeps its own revalidation to itself, so without this a grown card hid part of itself.
+     */
+    public static void fit(Component card) {
+        java.awt.Container overlay = SwingUtilities.getAncestorOfClass(ModalOverlay.class, card);
+        if (overlay != null) {
+            overlay.revalidate();
+        }
+    }
+
     /** Scrolls {@code c}, a part of an open card, fully into view (used when it gets the keyboard focus). */
     public static void revealFocused(Component c) {
         if (c instanceof JComponent jc) {

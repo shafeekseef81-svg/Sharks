@@ -2,6 +2,7 @@ package View;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
@@ -58,6 +59,8 @@ public class QuestionManagementView extends OceanBackdrop implements ScreenView 
             OceanButton.Kind.GLASS);
     private final CustomButton logout = new OceanButton("Log Out", Icons.Type.EXIT, OceanButton.Kind.GLASS);
     private final JLabel stats = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), OceanStyle.MUTED);
+    private final JLabel hint = UiKit.label("Double-click a row, or press Enter on it, to edit",
+            Theme.font(Font.PLAIN, 13.5f), OceanStyle.MUTED);
     private final OceanNotice message = new OceanNotice(OceanNotice.Kind.OK, 13.5f);
     private final CardLayout cards = new CardLayout();
     private final JPanel tableArea = new JPanel(cards);
@@ -127,7 +130,8 @@ public class QuestionManagementView extends OceanBackdrop implements ScreenView 
         add(center, BorderLayout.CENTER);
 
         stats.setName("questions.stats");
-        add(stats, BorderLayout.SOUTH);
+        hint.setName("questions.hint");
+        add(new Footer(stats, hint), BorderLayout.SOUTH);
         updateButtons();
     }
 
@@ -234,7 +238,7 @@ public class QuestionManagementView extends OceanBackdrop implements ScreenView 
         }
         stats.setText(all.size() + " questions in the bank  •  Easy " + count(Difficulty.EASY)
                 + "  •  Medium " + count(Difficulty.MEDIUM) + "  •  Hard " + count(Difficulty.HARD)
-                + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain  •  double-click or press Enter to edit");
+                + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain");
         updateButtons();
     }
 
@@ -291,6 +295,47 @@ public class QuestionManagementView extends OceanBackdrop implements ScreenView 
     @Override
     public void onShow() {
         message.setText(" ");
+    }
+
+    /** Two labels at the ends of one line, or one under the other when the window is too narrow for both (NFR-23). */
+    private static final class Footer extends JPanel {
+        private static final int GAP = 24;
+        private final JLabel start;
+        private final JLabel end;
+
+        Footer(JLabel start, JLabel end) {
+            super(null);
+            this.start = start;
+            this.end = end;
+            setOpaque(false);
+            add(start);
+            add(end);
+        }
+
+        private boolean oneLine() {
+            return start.getPreferredSize().width + GAP + end.getPreferredSize().width <= getWidth();
+        }
+
+        /** BorderLayout sets the width before it asks for the height, so the height can follow from the width. */
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension a = start.getPreferredSize();
+            Dimension b = end.getPreferredSize();
+            return new Dimension(a.width + GAP + b.width,
+                    oneLine() ? Math.max(a.height, b.height) : a.height + b.height);
+        }
+
+        @Override
+        public void doLayout() {
+            Dimension a = start.getPreferredSize();
+            Dimension b = end.getPreferredSize();
+            start.setBounds(0, 0, Math.min(a.width, getWidth()), a.height);
+            if (oneLine()) {
+                end.setBounds(getWidth() - b.width, 0, b.width, b.height);
+            } else {
+                end.setBounds(0, a.height, Math.min(b.width, getWidth()), b.height);
+            }
+        }
     }
 
     private static final class QuestionModel extends AbstractTableModel {

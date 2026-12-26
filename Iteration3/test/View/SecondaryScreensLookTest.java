@@ -182,6 +182,29 @@ class SecondaryScreensLookTest {
     }
 
     @Test
+    @DisplayName("NFR-23: the line under the question table becomes two lines when its font is too wide for one")
+    void theQuestionFooterReflows() {
+        onEdt(() -> {
+            QuestionManagementView view = new QuestionManagementView();
+            view.showQuestions(CourseQuestions.all());
+            JLabel stats = (JLabel) find(view, "questions.stats");
+            JLabel hint = (JLabel) find(view, "questions.hint");
+            layoutAt(view, 1900, 900);
+            assertEquals(stats.getY(), hint.getY(), "one line in a wide window");
+            // Fonts differ between systems; 1.4 times is far wider than the Linux fonts are.
+            for (JLabel label : new JLabel[] {stats, hint}) {
+                label.setFont(label.getFont().deriveFont(label.getFont().getSize2D() * 1.4f));
+            }
+            layoutAt(view, SIZES[1][0], SIZES[1][1]);
+            assertTrue(hint.getY() >= stats.getY() + stats.getHeight(), "the hint moves under the numbers");
+            for (JLabel label : new JLabel[] {stats, hint}) {
+                assertTrue(label.getPreferredSize().width <= label.getWidth(), label.getName() + " is cut off");
+                assertEquals(label.getSize(), label.getVisibleRect().getSize(), label.getName() + " is not in view");
+            }
+        });
+    }
+
+    @Test
     @DisplayName("NFR-23: in the smallest window, Save and Cancel stay in view with every message showing")
     void theQuestionFormKeepsItsButtonsInView() {
         onEdt(() -> {

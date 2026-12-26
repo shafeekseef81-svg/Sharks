@@ -6,7 +6,7 @@ Each member's branch keeps its own commits and authorship. The pictures and audi
 
 ## 1. What is inside
 
-`main` (`8102e8d`, which already holds B21, PR #199) plus, as merge commits in this order: B16 (#198), B21,
+`main` (`440eb34`, which holds B21 from PR #199 and Shafeek's Linux fix from PR #201) plus, as merge commits in this order: B16 (#198), B21,
 B19, B20 (contains B19), B18, Premium Ocean, B22.
 
 | Step | Conflicts | Tests after the step (failures 0) |
@@ -19,7 +19,9 @@ B19, B20 (contains B19), B18, Premium Ocean, B22.
 | Premium Ocean | `build.sh` | 1167 passed, 1 skipped |
 | B22 | `build.bat`, `build.sh`, `test.bat`, `VisualEvents` | 1231 passed, 1 skipped (Bug Hunter test not yet written) |
 
-`build.bat` passed after every step.
+`build.bat` passed after every step. Then `main` was merged twice, without conflicts: after #199 (nothing new in
+the files) and after #201 (`OceanTable`, `QuestionManagementView` and their test). The candidate commit is
+`bb81f38`.
 
 ### Changes made by the integration (review these)
 
@@ -47,11 +49,22 @@ statistics, administrator login and results. At 100% scaling nothing was cut aft
 
 ### CI on the pushed branch
 
-Run 52017564992 (`workflow_dispatch`, commit `0aed4df`): Windows passed, macOS passed, **Ubuntu failed 2 of 1235**,
-both from the wider Linux fonts: the answered card of Q-038 needed 582 px (limit 576), and a name of 12 `W` needed
-156 px in the player list (had 142). Both are fixed in the next commit and pass on Windows. **Linux is not confirmed
-until CI runs on that commit.** macOS aborted 6 checks itself: 5 need a window with keyboard focus, 1 needs the
-original audio files.
+**Candidate `bb81f38`: all three platforms passed** (run 52020158625, `workflow_dispatch`, 27/12/2026). 1237 tests
+on each, 0 failed.
+
+| Platform | Passed | Skipped | Aborted | Aborted checks |
+|---|---|---|---|---|
+| Ubuntu | 1234 | 1 | 2 | real audio device (runner has none); original audio files |
+| Windows | 1234 | 1 | 2 | the same two |
+| macOS | 1230 | 1 | 6 | keyboard focus (5: B11 R5, three overlay focus returns, T2-15 D3); original audio files |
+
+Skipped everywhere: the administrator password check (needs `SHARKS_ADMIN_PASSWORD`). An aborted check states an
+assumption the machine does not meet; it neither passed nor failed. So macOS keyboard focus and sound output on a
+real device are **not** verified by CI. The first macOS job was cancelled because GitHub assigned no runner; only
+that job was run again. The original audio files were checked on the development PC (all 32 hashes match).
+
+History: run 52017564992 on `0aed4df` failed 2 layout tests on Ubuntu (Q-038's answered card 582 px of 576; a
+12-letter name 156 px of 142). `ec33407` fixed both; no test was changed.
 
 ### Audio loops, measured from the originals (not listened to)
 
@@ -64,13 +77,13 @@ original audio files.
 
 - **Nobody has listened to it.** Rakan's listening list is in `B22_Audio.md`, including hiss in the ambiences.
 - **The game window was not opened**, to avoid taking over the computer. No mouse or keyboard input was sent.
-- **Linux:** see above.
+- **Linux and macOS:** automated tests only; nobody has played the game there.
 - Display scaling: faithful off-screen renders at 125% and 150% of the Hard board, pause, history, statistics and
   login showed nothing cut. The clipping seen earlier came from the renderer. A real screen is still worth a look.
 - Shafeek's seven pictures and Premium Ocean's have the same names and different files; both are packed (about 1 MB).
 - Thunder has its own test only for flash timing, not for the board's announcement.
 - AI-drafted explanations in `CourseNotes` (B18) still need review against the course slides.
-- The Moodle upload limit is not known.
+- Moodle accepts up to 7 GB in 20 files (checked by Mohamed), so the 62 MB ZIP is no problem.
 
 ## 4. Manual acceptance checklist
 
@@ -98,7 +111,8 @@ original audio files.
 
 **Before submitting**
 - [x] Branch pushed; CI green on Windows and macOS
-- [ ] CI green on Ubuntu (rerun after the fix)
+- [x] Moodle upload limit checked
+- [x] CI green on Ubuntu, on `bb81f38`
 - [ ] Team reviews the integration changes in section 1
 - [ ] AI assistance and AI-generated assets declared; each member can explain their code
 

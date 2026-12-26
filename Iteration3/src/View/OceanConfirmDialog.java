@@ -6,6 +6,7 @@ import java.awt.Font;
 import java.awt.Graphics;
 
 import javax.swing.BoxLayout;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import View.components.CustomButton;
@@ -22,6 +23,9 @@ import View.ocean.OceanStyle;
  * once it has the new look, this class can be deleted and its two callers go back to ConfirmDialog.
  */
 public class OceanConfirmDialog extends ConfirmDialog {
+
+    /** The width of a line of text beside the badge. */
+    private static final int TEXT_WIDTH = 330;
 
     private final CustomButton confirm;
     private final CustomButton cancel;
@@ -40,9 +44,13 @@ public class OceanConfirmDialog extends ConfirmDialog {
         JPanel texts = new JPanel();
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
-        texts.add(OceanStyle.heading(title, 19f, OceanStyle.TEXT));
+        JLabel heading = OceanStyle.heading(title, 19f, OceanStyle.TEXT);
+        if (heading.getPreferredSize().width > TEXT_WIDTH) {
+            UiKit.setWrapped(heading, title, TEXT_WIDTH);   // fonts differ between systems (NFR-23)
+        }
+        texts.add(heading);
         texts.add(UiKit.vgap(6));
-        texts.add(UiKit.wrap(message, 330, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED));
+        texts.add(UiKit.wrap(message, TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED));
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.CENTER);
 

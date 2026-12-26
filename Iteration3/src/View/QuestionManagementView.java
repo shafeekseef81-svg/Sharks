@@ -118,6 +118,7 @@ public class QuestionManagementView extends OceanBackdrop implements ScreenView 
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
+        OceanTable.keepWhole(table, 0, 2);
         table.getSelectionModel().addListSelectionListener(e -> updateButtons());
         GlassPanel card = new GlassPanel(new BorderLayout(), false);
         card.setPadding(6, 6, 8, 6);

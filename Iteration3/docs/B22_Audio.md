@@ -141,12 +141,17 @@ No screen of Mohamed's or Shafeek's (`*View.java`, `BoardComponent`, `DiceCompon
 - The baseline on `main` is 1111 tests.
 - `build.sh` builds a 20.6 MB `EducationalLudo.jar`. It ran alone from a clean folder for 12 s, sound muted through its settings file, with no error output.
 
+**After merging `main` (B21 #199 and #201), 27/12/2026:**
+- `./test.sh` and `test.bat`: 1190 found, 1188 successful, 1 skipped, 0 failed.
+- `build.sh` builds a 21.7 MB `EducationalLudo.jar` with the 59 sound files and B21's 8 pictures.
+- Rakan played the game from the branch's JAR on 26/12: every scene and sound worked and sounded right.
+
 ## Limits
 - I can't judge by ear whether the mix and the loop joins sound right. The listening checklist below is for a person.
 - The opening plays to its end (8 s). A screen chosen during those seconds gets its music when the opening ends.
 - On Windows, the DirectSound line drains slowly for about the first second after it opens, then runs at real time. The first second of the opening may start late.
 - **Development settings file:** tests that switch the Sound off and on outside instant mode (B8's `SfxTest`) save the default settings to `build/classes/data/audio.properties`, next to the other development data. Every build deletes that folder. The JAR's own `data/` is never touched by the tests.
-- **ZIP size:** the release ZIP (`tools/make_iteration3_zip.py`) holds `resources/` (about 22 MB) and the JAR (about 21 MB), so about 43 MB. The Moodle upload limit has not been checked.
+- **ZIP size:** the release ZIP (`tools/make_iteration3_zip.py`) holds the sources with `resources/` (about 22 MB of sounds) and the JAR (21.7 MB, sounds and B21's pictures included). Measured after merging main on 27/12: 54.7 MB (the A6 submission was 17.5 MB). The Moodle upload limit has not been checked.
 - **Thunder:** the board can bring thunder with `VisualEvents.fire(VisualEvents.Event.LIGHTNING)` once Mohamed draws lightning on the Hard board. This needs agreeing with him.
 
 ## For teammates

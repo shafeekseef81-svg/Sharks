@@ -13,19 +13,25 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.Shape;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
@@ -35,12 +41,15 @@ import Model.LevelConfig;
 import Model.PlayerColor;
 import Model.SquareType;
 import View.components.CustomButton;
-import View.components.CustomPanel;
-import View.components.GradientBackground;
 import View.components.Icons;
-import View.components.SlimScrollBarUI;
 import View.components.Theme;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanArtwork;
+import View.ocean.OceanBackdrop;
+import View.ocean.OceanButton;
+import View.ocean.OceanScrollBarUI;
+import View.ocean.OceanStyle;
 
 /**
  * Bonus B12: the How to Play screen. It explains the goal, a turn, every kind of square, the dice of each level
@@ -57,30 +66,73 @@ import View.components.UiKit;
  *
  * <p>Owner: Rakan Ziyan (Assignment 7 bonus B12).
  */
-public class HowToPlayView extends GradientBackground implements ScreenView {
+public class HowToPlayView extends OceanBackdrop implements ScreenView {
 
     /** Width at which the text of a legend line wraps (the pictures take up to 150px on its left). */
     static final int LEGEND_TEXT_WIDTH = 600;
     /** Width at which the text of a full-width line wraps. */
     static final int LINE_TEXT_WIDTH = 760;
+    /** Width at which the goal wraps, beside the trophy. */
+    static final int GOAL_TEXT_WIDTH = 560;
     /** Side of a square picture in the legend. */
     static final int TILE = 44;
+    /** Client property of a section: its short name on the jump bar. */
+    private static final String JUMP = "howto.jump";
 
-    private final CustomButton back = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-            CustomButton.Variant.LIGHT);
+    private final CustomButton back = new OceanButton("Main Menu", Icons.Type.BACK, OceanButton.Kind.GLASS);
     private final JScrollPane scroller;
     private Runnable backAction = () -> { };
 
     public HowToPlayView() {
-        super(new BorderLayout(0, 16));
+        super(new BorderLayout(0, 16), Scene.DEEP);
         setName("howto.screen");
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
         back.setName("howto.back");
         back.addActionListener(e -> backAction.run());
-        add(UiKit.header(back, "How to Play", "The goal, a turn, the squares, the dice and the keys", null),
+        add(OceanStyle.header(back, "How to Play", "The goal, a turn, the squares, the dice and the keys", null),
                 BorderLayout.NORTH);
-        scroller = scrollable(rulesContent());
-        add(scroller, BorderLayout.CENTER);
+        JComponent content = rulesContent();
+        scroller = scrollable(content);
+        JPanel page = new JPanel(new BorderLayout(0, 12));
+        page.setOpaque(false);
+        page.add(jumpBar(content), BorderLayout.NORTH);
+        page.add(scroller, BorderLayout.CENTER);
+        add(page, BorderLayout.CENTER);
+        scrollKey(KeyEvent.VK_DOWN, 1, false);
+        scrollKey(KeyEvent.VK_UP, -1, false);
+        scrollKey(KeyEvent.VK_PAGE_DOWN, 1, true);
+        scrollKey(KeyEvent.VK_PAGE_UP, -1, true);
+    }
+
+    /** One button per section of the page; it brings the section to the top. */
+    private JComponent jumpBar(JComponent content) {
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        bar.setOpaque(false);
+        for (Component c : content.getComponents()) {
+            if (c instanceof JComponent section && section.getClientProperty(JUMP) instanceof String label) {
+                OceanButton jump = new OceanButton(label, null, OceanButton.Kind.GLASS);
+                jump.setName("howto.jump." + label.toLowerCase(Locale.ROOT));
+                jump.setToolTipText("Go to this part of the page");
+                jump.addActionListener(e -> scroller.getVerticalScrollBar().setValue(section.getY()));
+                bar.add(jump);
+                bar.add(UiKit.hgap(8));
+            }
+        }
+        return bar;
+    }
+
+    /** The page scrolls with the arrow and page keys, whichever button has the focus. */
+    private void scrollKey(int key, int direction, boolean page) {
+        String name = "howto.key." + key;
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(key, 0), name);
+        getActionMap().put(name, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                JScrollBar bar = scroller.getVerticalScrollBar();
+                int step = page ? bar.getBlockIncrement(direction) : 3 * bar.getUnitIncrement(direction);
+                bar.setValue(bar.getValue() + direction * step);
+            }
+        });
     }
 
     /** @param action what the Main Menu button does */
@@ -92,6 +144,7 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
     @Override
     public void onShow() {
         scroller.getVerticalScrollBar().setValue(0);
+        back.requestFocusInWindow();   // so the arrow and page keys scroll at once
     }
 
     @Override
@@ -109,15 +162,15 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
     public static JComponent rulesContent() {
         Column col = new Column();
         col.setName("howto.content");
-        col.add(section("The goal", Icons.Type.TROPHY, goalLines()));
+        col.add(goalSection());
         col.add(UiKit.vgap(14));
-        col.add(section("Your turn", Icons.Type.DICE, turnLines()));
+        col.add(card("Your turn", "Turn", Icons.Type.DICE, lines(turnLines(), LINE_TEXT_WIDTH)));
         col.add(UiKit.vgap(14));
         col.add(legendSection());
         col.add(UiKit.vgap(14));
         col.add(levelSection());
         col.add(UiKit.vgap(14));
-        col.add(section("Keys", Icons.Type.INFO, keyLines()));
+        col.add(card("Keys", "Keys", Icons.Type.INFO, lines(keyLines(), LINE_TEXT_WIDTH)));
         return col;
     }
 
@@ -193,11 +246,11 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
             row.setOpaque(false);
             row.setName("howto.square." + type.name().toLowerCase());
             row.add(tiles(type), BorderLayout.WEST);
-            row.add(UiKit.wrap(describe(type), LEGEND_TEXT_WIDTH, Theme.font(Font.PLAIN, 14f), Theme.TEXT),
+            row.add(UiKit.wrap(describe(type), LEGEND_TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.TEXT),
                     BorderLayout.CENTER);
             grid.add(row);
         }
-        return card("The squares", Icons.Type.BOARD, grid);
+        return card("The squares", "Squares", Icons.Type.BOARD, grid);
     }
 
     /** A question square has a colour per question level, so it gets one picture per level. */
@@ -226,7 +279,7 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
         for (Difficulty d : Difficulty.values()) {
             grid.add(levelCard(d));
         }
-        return card("The levels and their dice", Icons.Type.ROCKET, grid);
+        return card("The levels and their dice", "Levels", Icons.Type.ROCKET, grid);
     }
 
     /** One level, with every number taken from {@link LevelConfig}. */
@@ -249,24 +302,25 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
     }
 
     private static JComponent levelCard(Difficulty d) {
-        CustomPanel card = new CustomPanel(null, CustomPanel.Style.SOLID);
+        GlassPanel card = new GlassPanel(null, false);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setFill(Theme.levelLight(d));
-        card.setPadding(12);
+        card.setPicture(OceanStyle.sea(d));
+        card.setAccent(OceanStyle.level(d));
+        card.setPadding(14, 18, 16, 12);
         card.setName("howto.level." + d.name().toLowerCase());
-        JLabel name = UiKit.label(d.label(), Theme.font(Font.BOLD, 17f), Theme.level(d).darker());
+        JLabel name = OceanStyle.heading(d.label(), 18f, OceanStyle.level(d));
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.add(name);
         for (String line : levelLines(d)) {
             card.add(UiKit.vgap(6));
-            JLabel l = UiKit.wrap(line, 230, Theme.font(Font.PLAIN, 13f), Theme.TEXT);
+            JLabel l = UiKit.wrap(line, 225, Theme.font(Font.PLAIN, 13.5f), OceanStyle.TEXT);
             l.setAlignmentX(Component.LEFT_ALIGNMENT);
             card.add(l);
         }
         return card;
     }
 
-    private static JComponent section(String title, Icons.Type icon, List<String> lines) {
+    private static JComponent lines(List<String> lines, int width) {
         JPanel list = new JPanel();
         list.setOpaque(false);
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
@@ -274,21 +328,32 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
             if (i > 0) {
                 list.add(UiKit.vgap(6));
             }
-            JLabel l = UiKit.wrap(lines.get(i), LINE_TEXT_WIDTH, Theme.font(Font.PLAIN, 14f), Theme.TEXT);
-            l.setIcon(Icons.get(Icons.Type.ARROW_RIGHT, 12, Theme.PRIMARY));
+            JLabel l = UiKit.wrap(lines.get(i), width, Theme.font(Font.PLAIN, 14.5f), OceanStyle.TEXT);
+            l.setIcon(OceanStyle.bullet(l.getFontMetrics(l.getFont()).getHeight()));
             l.setIconTextGap(8);
             l.setVerticalTextPosition(SwingConstants.TOP);
             l.setAlignmentX(Component.LEFT_ALIGNMENT);
             list.add(l);
         }
-        return card(title, icon, list);
+        return list;
     }
 
-    private static JComponent card(String title, Icons.Type icon, JComponent body) {
-        CustomPanel card = new CustomPanel(new BorderLayout(0, 10), CustomPanel.Style.CARD);
-        card.setPadding(14, 18, 14, 18);
-        JLabel heading = UiKit.label(title, Theme.font(Font.BOLD, 18f), Theme.TEXT);
-        heading.setIcon(Icons.get(icon, 20, Theme.PRIMARY));
+    /** The goal beside the trophy the players race for. */
+    private static JComponent goalSection() {
+        JPanel body = new JPanel(new BorderLayout(18, 0));
+        body.setOpaque(false);
+        body.add(lines(goalLines(), GOAL_TEXT_WIDTH), BorderLayout.CENTER);
+        JComponent trophy = new OceanStyle.Picture(OceanArtwork.Art.TROPHY, 260, 130);
+        body.add(trophy, BorderLayout.EAST);
+        return card("The goal", "Goal", Icons.Type.TROPHY, body);
+    }
+
+    private static JComponent card(String title, String jump, Icons.Type icon, JComponent body) {
+        GlassPanel card = new GlassPanel(new BorderLayout(0, 12), false);
+        card.putClientProperty(JUMP, jump);
+        card.setPadding(16, 20, 18, 20);
+        JLabel heading = OceanStyle.heading(title, 18f, OceanStyle.TEXT);
+        heading.setIcon(Icons.get(icon, 20, OceanStyle.GOLD));
         heading.setIconTextGap(8);
         card.add(heading, BorderLayout.NORTH);
         card.add(body, BorderLayout.CENTER);
@@ -300,12 +365,7 @@ public class HowToPlayView extends GradientBackground implements ScreenView {
         JScrollPane sp = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         sp.setName("howto.scroll");
-        sp.setBorder(BorderFactory.createEmptyBorder());
-        sp.setOpaque(false);
-        sp.getViewport().setOpaque(false);
-        SlimScrollBarUI.apply(sp.getVerticalScrollBar());
-        sp.getVerticalScrollBar().setUnitIncrement(18);
-        return sp;
+        return OceanScrollBarUI.apply(sp);
     }
 
     /** A column that follows the width of the scroll pane, so only vertical scrolling is ever needed. */

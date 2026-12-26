@@ -14,6 +14,7 @@ import Model.QuestionRepository;
 import Model.QuestionValidator;
 import View.ChangePasswordDialog;
 import View.ConfirmDialog;
+import View.OceanConfirmDialog;
 import View.QuestionFormDialog;
 import View.QuestionManagementView;
 import View.components.Icons;
@@ -139,7 +140,7 @@ public final class QuestionManagementController {
             return;
         }
         ModalOverlay[] holder = new ModalOverlay[1];
-        ConfirmDialog confirm = new ConfirmDialog("Delete question " + question.id() + "?",
+        ConfirmDialog confirm = new OceanConfirmDialog("Delete question " + question.id() + "?",
                 "\"" + shorten(question.text()) + "\" will be removed. New games will no longer ask it.",
                 "Delete", "Cancel", true, Icons.Type.TRASH, () -> {
                     holder[0].close();
@@ -221,7 +222,7 @@ public final class QuestionManagementController {
 
     private void refuseDelete(String reason) {
         ModalOverlay[] holder = new ModalOverlay[1];
-        ConfirmDialog info = new ConfirmDialog("This question cannot be deleted", reason, "OK", null, false,
+        ConfirmDialog info = new OceanConfirmDialog("This question cannot be deleted", reason, "OK", null, false,
                 Icons.Type.INFO,
                 () -> holder[0].close(), () -> holder[0].close());
         holder[0] = ModalOverlay.show(host(), info);

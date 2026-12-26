@@ -2,10 +2,8 @@ package View;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagLayout;
 import java.io.IOException;
 import java.util.EnumMap;
 import java.util.List;
@@ -14,7 +12,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -27,13 +24,16 @@ import Model.GameHistoryQuery;
 import Model.GameRecord;
 import Model.HistoryStore;
 import View.components.CustomButton;
-import View.components.CustomPanel;
-import View.components.GradientBackground;
 import View.components.Icons;
-import View.components.StyledTable;
 import View.components.Theme;
-import View.components.ToggleChip;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanBackdrop;
+import View.ocean.OceanButton;
+import View.ocean.OceanChip;
+import View.ocean.OceanNotice;
+import View.ocean.OceanStyle;
+import View.ocean.OceanTable;
 
 /**
  * The Game History screen: the completed games newest first (FR-49), with a level filter (FR-50). Its
@@ -47,7 +47,7 @@ import View.components.UiKit;
  *
  * <p>Owner: Shafeek Saif (Iteration 3, task T3-05). The layout follows the Assignment 3 prototype screen.
  */
-public class GameHistoryView extends GradientBackground implements ScreenView {
+public class GameHistoryView extends OceanBackdrop implements ScreenView {
 
     /** Where the screen reads the history from: {@code HistoryStore::load} in the game (T3-02). */
     @FunctionalInterface
@@ -61,7 +61,7 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
 
     private static final String[] COLUMNS = {"Game ID", "Difficulty", "Date & Time", "1st Place", "2nd Place",
             "3rd Place", "4th Place", "Duration"};
-    private static final int[] WIDTHS = {80, 110, 175, 120, 120, 120, 120, 95};
+    private static final int[] WIDTHS = {80, 105, 175, 150, 120, 120, 120, 90};
     private static final String TABLE = "table";
     private static final String EMPTY = "empty";
     /** At most this many line numbers are listed in the damaged-rows notice; the rest are counted. */
@@ -69,15 +69,14 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
 
     private final RecordTable model = new RecordTable();
     private final JTable table = new JTable(model);
-    private final JLabel count = UiKit.label(" ", Theme.font(Font.BOLD, 14f), Theme.TEXT_ON_DARK_MUTED);
-    private final JLabel emptyText = UiKit.label(" ", Theme.font(Font.BOLD, 16f), Theme.TEXT_MUTED);
-    private final JLabel damagedText = UiKit.label(" ", Theme.font(Font.BOLD, 13f), Theme.GOLD);
+    private final JLabel count = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OceanStyle.MUTED);
+    private final JLabel emptyText = UiKit.label(" ", Theme.font(Font.BOLD, 17f), OceanStyle.TEXT);
+    private final JLabel damagedText = new OceanNotice(OceanNotice.Kind.WARNING, 13f);
     private final CardLayout cards = new CardLayout();
     private final JPanel tableArea = new JPanel(cards);
-    private final Map<Difficulty, ToggleChip> levelChips = new EnumMap<>(Difficulty.class);
-    private final ToggleChip allChip = new ToggleChip("All", true);
-    private final CustomButton back = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-            CustomButton.Variant.LIGHT);
+    private final Map<Difficulty, OceanChip> levelChips = new EnumMap<>(Difficulty.class);
+    private final OceanChip allChip = new OceanChip("All", null);
+    private final CustomButton back = new OceanButton("Main Menu", Icons.Type.BACK, OceanButton.Kind.GLASS);
     private Source source = () -> new HistoryStore.Contents(List.of(), List.of());
     private GameHistoryQuery query = new GameHistoryQuery(List.of());
     private List<Integer> damagedLines = List.of();
@@ -85,36 +84,38 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
     private Difficulty filter;
     private Runnable backAction = () -> { };
     /** Bonus B14 (Rakan): opens the Statistics screen. */
-    private final CustomButton statistics = new CustomButton("Statistics",
-            Icons.get(Icons.Type.TROPHY, 18, Color.WHITE), CustomButton.Variant.LIGHT);
+    private final CustomButton statistics = new OceanButton("Statistics", Icons.Type.TROPHY,
+            OceanButton.Kind.GLASS);
     private Runnable statisticsAction = () -> { };
     /** Bonus B15 (Rakan): writes the games shown to a CSV file for Excel. */
-    private final CustomButton export = new CustomButton("Export to Excel",
-            Icons.get(Icons.Type.LIST, 18, Color.WHITE), CustomButton.Variant.LIGHT);
+    private final CustomButton export = new OceanButton("Export to Excel", Icons.Type.LIST,
+            OceanButton.Kind.GLASS);
     private Runnable exportAction = () -> { };
 
     public GameHistoryView() {
-        super(new BorderLayout(0, 16));
+        super(new BorderLayout(0, 18), Scene.DEEP);
         setName("history.screen");
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
         back.setName("history.back");
         back.addActionListener(e -> backAction.run());
-        add(UiKit.header(back, "Game History", "Completed games, newest first", null), BorderLayout.NORTH);
+        add(OceanStyle.header(back, "Game History", "Completed games, newest first", actions()), BorderLayout.NORTH);
 
         JPanel center = new JPanel(new BorderLayout(0, 12));
         center.setOpaque(false);
         center.add(toolbar(), BorderLayout.NORTH);
 
-        StyledTable.style(table);
+        OceanTable.style(table);
         table.setName("history.table");
         for (int i = 0; i < WIDTHS.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(WIDTHS[i]);
         }
-        CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(6);
+        table.getColumnModel().getColumn(3).setCellRenderer(new OceanTable.Cell(true));
+        GlassPanel card = new GlassPanel(new BorderLayout(), false);
+        card.setPadding(6, 6, 8, 6);
         tableArea.setOpaque(false);
-        tableArea.add(StyledTable.scroll(table), TABLE);
-        tableArea.add(emptyState(), EMPTY);
+        tableArea.add(OceanTable.scroll(table), TABLE);
+        emptyText.setName("history.empty");
+        tableArea.add(OceanStyle.emptyState(emptyText), EMPTY);
         card.add(tableArea, BorderLayout.CENTER);
         center.add(card, BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
@@ -123,11 +124,9 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
         JPanel south = new JPanel(new BorderLayout(0, 4));
         south.setOpaque(false);
         damagedText.setName("history.damaged");
-        damagedText.setIcon(Icons.get(Icons.Type.WARNING, 16, Theme.GOLD));
-        damagedText.setIconTextGap(6);
         south.add(damagedText, BorderLayout.NORTH);
         south.add(UiKit.label("A game is saved here when it ends. A game that is left before it ends is not saved.",
-                Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED), BorderLayout.CENTER);
+                Theme.font(Font.PLAIN, 13f), OceanStyle.MUTED), BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
         show(query);
     }
@@ -137,58 +136,44 @@ public class GameHistoryView extends GradientBackground implements ScreenView {
         bar.setOpaque(false);
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         filters.setOpaque(false);
-        filters.add(UiKit.label("Filter by difficulty:  ", Theme.font(Font.BOLD, 14f), Color.WHITE));
+        filters.add(UiKit.label("Filter by difficulty:  ", Theme.font(Font.BOLD, 14f), OceanStyle.TEXT));
         ButtonGroup group = new ButtonGroup();
         addChip(filters, group, allChip, null);
         for (Difficulty d : Difficulty.values()) {
-            ToggleChip chip = new ToggleChip(d.label(), true);
-            chip.setSelectedColor(Theme.level(d));
+            OceanChip chip = new OceanChip(d.label(), d);
             levelChips.put(d, chip);
             addChip(filters, group, chip, d);
         }
         allChip.setSelected(true);
         bar.add(filters, BorderLayout.WEST);
         count.setName("history.count");
-        // B14: the Statistics button sits after the game count.
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
+        bar.add(count, BorderLayout.EAST);
+        return bar;
+    }
+
+    /** The Statistics (B14) and Export to Excel (B15) buttons, at the right of the header. */
+    private JComponent actions() {
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         right.setOpaque(false);
-        right.add(count);
         statistics.setName("history.statistics");
         statistics.setToolTipText("Hall of Fame: wins, podiums and the time of the games of each level");
         statistics.addActionListener(e -> statisticsAction.run());
         right.add(statistics);
+        right.add(UiKit.hgap(10));
         // B15: export the games shown (the level filter applies) to a file Excel opens with Hebrew intact.
         export.setName("history.export");
         export.setToolTipText("Save the games shown to a CSV file that Excel opens correctly, Hebrew names included");
         export.addActionListener(e -> exportAction.run());
         right.add(export);
-        bar.add(right, BorderLayout.EAST);
-        return bar;
+        return right;
     }
 
-    private void addChip(JPanel panel, ButtonGroup group, ToggleChip chip, Difficulty level) {
+    private void addChip(JPanel panel, ButtonGroup group, OceanChip chip, Difficulty level) {
         chip.setName("history.filter." + (level == null ? "all" : level.name().toLowerCase()));
         chip.addActionListener(e -> setFilter(level));
         group.add(chip);
         panel.add(chip);
         panel.add(UiKit.hgap(8));
-    }
-
-    private JComponent emptyState() {
-        JPanel empty = new JPanel(new GridBagLayout());
-        empty.setOpaque(false);
-        JPanel text = new JPanel();
-        text.setOpaque(false);
-        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-        JLabel icon = new JLabel(Icons.get(Icons.Type.HISTORY, 40, new Color(0xA8B0C6)));
-        icon.setAlignmentX(CENTER_ALIGNMENT);
-        text.add(icon);
-        text.add(UiKit.vgap(8));
-        emptyText.setName("history.empty");
-        emptyText.setAlignmentX(CENTER_ALIGNMENT);
-        text.add(emptyText);
-        empty.add(text);
-        return empty;
     }
 
     // ------------------------------------------------------------------ controller API

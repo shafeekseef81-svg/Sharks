@@ -1,6 +1,6 @@
 # Premium Ocean: integration, audio, evidence and release checks
 
-State on 2026-12-26. AI assistance: Claude Code wrote this code, its tests and this document for Mohamed, who
+State on 2026-12-26, feature-frozen at local commit `41f65d2`. AI assistance: Claude Code wrote this code, its tests and this document for Mohamed, who
 reviews them.
 
 ## 1. Branches and pull requests
@@ -12,7 +12,7 @@ reviews them.
 | `feature/mohamed/B19-sharks-lab` | none | 12 behind | contained in B20 |
 | `feature/mohamed/B20-tide` | none | 12 behind | merges cleanly |
 | `feature/mohamed/B18-answer-card` | none | 12 behind | merges cleanly |
-| `feature/mohamed/premium-ocean` | none | current `main` | uncommitted |
+| `feature/mohamed/premium-ocean` | none | current `main` | committed locally (`41f65d2`), not pushed |
 | `feature/mohamed/B3`, `B5` | drafts #162, #164 | old | not part of this plan; #162 conflicts |
 
 Rakan has no audio branch on the remote yet. `B8-reef-sound` is old and already in `main`.
@@ -41,6 +41,22 @@ order as three-way patches. No textual conflict. `./test.sh`: **1163 passed, 1 s
 Shared files between Premium Ocean and B18: `QuestionDialog`, `GameResultsView`, `CustomButton`, `Theme`. They
 merge, but **look at the answered question card with B18's learning text** at both window sizes.
 B18's Bug Hunter still needs its `NavigationController` hookup (Rakan's file).
+
+### Staged integration of Mohamed's branches
+
+Worktree `C:\Ludo\Sharks-Integration` (detached at `main` `0db2a7a`, changes staged, nothing committed). Patches in
+`C:\Ludo\SHARKS-DESIGN\integration\`, applied in this order. B20 already contains B19, so step 2 is only the
+commit B20 adds on top. No teammate work is included.
+
+| Step | Patch | `build.bat` | `test.sh` |
+|---|---|---|---|
+| 1 | `1-B19.patch` | ok | 1116 passed, 1 skipped, 0 failed |
+| 2 | `2-B20-on-B19.patch` | ok | 1122 passed, 1 skipped, 0 failed |
+| 3 | `3-B18.patch` | ok | 1137 passed, 1 skipped, 0 failed |
+| 4 | `4-premium.patch` | ok | 1146 passed, 1 skipped, 0 failed |
+
+B18 works without further changes except its "Bug Hunter" line on the results screen, which stays hidden until
+`NavigationController.showResults` calls `resultsView.setMatch(game.matchRecord())` (Rakan's file, not approved).
 
 ## 2. Audio instructions (Rakan)
 
@@ -84,6 +100,7 @@ No bonus points are guaranteed. "Requirement" means the SRS already asks for it,
 | Visual event hooks | Audio without touching game code | Engineering | `VisualEvents` | `VisualEventsTest` | none | No consumer yet |
 | Rendering speed-up | Board stays responsive | NFR quality | `OceanBoard`, `OceanBackground` | measurements only | report | Measured on one PC at 125% |
 | Question card shows all of itself | Verdict and question both visible | Bug fix | `ModalOverlay`, `QuestionDialog` | `LayoutFitTest` | none | Was in `main`: 113 px hidden |
+| Tested release package | The ZIP builds and passes its tests after extraction | Engineering | git archive | full suite from the ZIP | none | Windows only |
 | Reduced motion and RTL names | Accessibility | NFR-24, B9 extension | `Theme`, `BoardComponent` | `LayoutFitTest`, `VisualEventsTest` | `hebrew-*.png`, `reduced-motion.png` | Not tried with a screen reader |
 
 Pictures are in `C:\Ludo\SHARKS-DESIGN\screenshots\` (outside the repository): copy those you use into the bonus
@@ -94,18 +111,22 @@ document. The artwork in `res/images` is AI-generated and must be declared.
 Dates: code to the other group **29/12 23:59**; Assignment 7 **01/01 23:59**; talk 04/01.
 
 **Build and package**
-- [ ] `build.bat` and `build.sh` both succeed from a freshly extracted ZIP (not from the working folder)
-- [ ] `run.bat` and `run.sh` start the game with no network
-- [x] Premium tree alone: JAR 6.7 MB
-- [x] Combined trial tree: JAR 6.8 MB; ZIP with sources, assets, libraries and JAR 25.9 MB
-- [ ] ZIP is under the Moodle upload limit (limit not known yet)
+- [x] `git archive` ZIP of `41f65d2`, extracted into a folder with Hebrew letters and spaces: `build.bat` ok,
+      `test.sh` 1119 passed, 1 skipped, 0 failed (Git Bash on Windows)
+- [x] JAR 6.7 MB: main class `Controller.Main`, 23 pictures and the H2 driver inside; screens render from it
+- [x] ZIP of sources, libraries and pictures 18.1 MB (no built JAR in it)
+- [ ] `build.sh` on a real Linux or macOS; `run.bat` / `run.sh` start the game with no network
+- [ ] Submission ZIP with the JAR is under the Moodle upload limit (limit not known yet)
 - [ ] B21's `assets/images` decided: packed into the JAR or shipped beside it
 
 **Platforms**
-- [ ] CI green on Windows, macOS and Ubuntu (B21 currently fails Ubuntu; Premium has not run in CI)
-- [ ] Check long names on Linux: font widths differ, and `LayoutFitTest` measures them
+- [x] Static Linux checks in WSL: scripts are LF and parse, class names match file names, imports and picture
+      names match case
+- [ ] **Linux build and tests not run**: the WSL Ubuntu has no JDK
+- [ ] CI green on Windows, macOS and Ubuntu (B21 fails Ubuntu; Premium has not run in CI)
+- [ ] Long names on Linux: font widths differ, and `LayoutFitTest` measures them
 - [ ] A second computer; display scaling 100%, 125% and 150%
-- [ ] Project in a folder whose path has Hebrew letters and spaces
+- Note: `*.sh` files are stored without the executable bit, as on `main`; run them as `bash test.sh`
 
 **Full game by hand, once per level**
 - [ ] 2, 3 and 4 players, to the results screen; Play Again; Main Menu

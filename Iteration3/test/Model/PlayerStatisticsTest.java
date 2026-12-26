@@ -228,4 +228,25 @@ class PlayerStatisticsTest {
         assertEquals(1, s.totalGames(null));
         assertFalse(s.players(null).isEmpty());
     }
+
+    // ------------------------------------------------------------------ B16: tests added for surviving mutants
+
+    @Test
+    @DisplayName("B16 (line 74): a full tie is broken by the name, not by who played first")
+    void fullTieIsOrderedByName() {
+        PlayerStatistics s = new PlayerStatistics(List.of(
+                game(1, Difficulty.EASY, "00:10:00", "Zed", "Yan"),
+                game(2, Difficulty.EASY, "00:10:00", "amy", "Bob")));
+        assertEquals(List.of("amy", "Zed", "Bob", "Yan"),
+                s.players(null).stream().map(PlayerStatistics.PlayerRow::name).toList(),
+                "Zed played first, but amy comes first by name (upper or lower case does not matter)");
+    }
+
+    @Test
+    @DisplayName("B16 (line 166): 59 minutes and 59 seconds are valid, 60 is not")
+    void fiftyNineIsTheLastValidMinuteAndSecond() {
+        assertEquals(java.time.Duration.ofSeconds(3599), PlayerStatistics.parseDuration("00:59:59"));
+        assertEquals(java.time.Duration.ofSeconds(3600 + 59 * 60), PlayerStatistics.parseDuration("01:59:00"));
+        assertThrows(IllegalArgumentException.class, () -> PlayerStatistics.parseDuration("00:59:60"));
+    }
 }

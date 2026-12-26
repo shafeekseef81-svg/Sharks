@@ -1,0 +1,64 @@
+# Secondary screens in the Premium Ocean look
+
+Owner: Shafeek. Working name B21; rename it if the team gives that number to something else.
+AI assistance: Claude Code (Anthropic) wrote this code, its tests and this document for Shafeek, who reviews them
+(SRS R-8, SDP [9]).
+
+## What changed
+Only the look, the layout and the keyboard use. Validation, data, callbacks and component names are as before.
+
+| Screen | Main changes |
+|---|---|
+| Game History | Statistics and Export in the header; gold winner column; empty state with the compass |
+| Statistics | Level cards over each level's sea; medals for ranks 1-3 |
+| How to Play | Jump buttons to the five sections; arrow and page keys scroll; trophy beside the goal |
+| Administrator Login | Card on the left over the main menu's shark; error and lock messages with an icon |
+| Question Management | Gold Add button; success and problem strips; Enter edits and Delete asks to delete the selected row; empty state |
+| Question form, Change Password, delete cards | Dark glass cards with the same fields and messages |
+
+In every table Tab now leaves the table (the arrow keys move inside it). No animation was added, so reduced motion
+needs nothing new.
+
+## Not changed, on purpose
+- **Match Replay (`ReplayView`)**: B20 (`feature/mohamed/B20-tide`) changes this file. It keeps its old look until B20
+  is merged; then `View.ocean` can be applied to it.
+- **`ConfirmDialog`**: the game and the menu use it too. So the cards after *Export to Excel* and the "database was
+  damaged" card, both opened by `NavigationController`, keep the old look.
+- `Theme`, `CustomButton`, the other shared components, `NavigationController`, `GameController` and `build.*`.
+
+## Effects outside these screens
+- `PauseMenu` shows `HowToPlayView.rulesContent()`, so its rules card has the new sections (checked at both sizes).
+- `QuestionManagementController`: one import, and its two `new ConfirmDialog(` are now `new OceanConfirmDialog(`.
+
+## Temporary adapters, for Mohamed
+All are in `View.ocean`, except `View.OceanConfirmDialog`.
+
+| Adapter | Extends / replaces | To integrate |
+|---|---|---|
+| `OceanArtwork` | the shared asset loader | Replace the body of `get(Art)` with a call to the shared loader |
+| `OceanButton` | `CustomButton` | `GOLD` = `PRIMARY`, `GLASS` = `LIGHT`, `DANGER` = `DANGER` |
+| `OceanChip` | `ToggleChip` | Second argument is the level whose dot it shows |
+| `OceanField.Text`, `.Password` | `StyledTextField`, `.Password` | Same constructor order; the icon is an `Icons.Type` |
+| `OceanTable`, `OceanScrollBarUI` | `StyledTable`, `SlimScrollBarUI` | `style(table)` and `scroll(table)` have the same names |
+| `GlassPanel`, `OceanBackdrop` | `CustomPanel`, `GradientBackground` | |
+| `OceanStyle`, `OceanNotice` | `Theme` and `UiKit` parts | Colours, header, headings, empty state, message strip |
+| `OceanConfirmDialog` | `ConfirmDialog` | Delete it once `ConfirmDialog` has the new look |
+
+## Artwork at run time
+`OceanArtwork` looks in the JAR (`/assets/images/`), then in `assets/images/` beside the program, then in the project
+folder. The submission ZIP is made with `git archive`, so it already has the folder beside the JAR. A JAR copied
+**alone** to another folder shows the drawn background instead. To pack the pictures into the JAR, Rakan can add one
+step before the `jar --create` line of `build.sh` (and the same in `build.bat`):
+
+    mkdir -p build/classes/assets && cp -r assets/images build/classes/assets/
+
+## Merging
+Merge B20, B18 and B16 in any order. The open PRs #162 (B3) and #164 (B5) also edit `QuestionManagementView`,
+`QuestionFormDialog` and `QuestionManagementController`: whichever is merged second has to resolve those files by
+keeping the other branch's logic and these looks.
+
+## Pictures
+`tools/screens/SecondaryScreens.java` opens the real window with sample data and saves every screen at 1280x760 and
+1024x640:
+
+    java -cp "build/classes;lib/h2-2.5.252.jar" tools/screens/SecondaryScreens.java OUTPUT_FOLDER

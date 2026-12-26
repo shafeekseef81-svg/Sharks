@@ -127,8 +127,30 @@ public final class MatchReplayer {
         return new GameModel(record.settings(), new Random(record.seed()), record.bank());
     }
 
+    /**
+     * B20: a copy of the game as it was after {@code step} decisions, whose future is not the recorded one: from
+     * here on its dice and surprises come from {@code futureSeed}; a surprise that was waiting but not yet
+     * decided is not drawn here, so its recorded outcome is not carried over. The question decks keep the order
+     * they were already shuffled into, so a fork may ask the same questions as the match did. That does not matter
+     * to a forecast, whose players answer by chance without reading them; it would matter to anything that shows
+     * the questions. Safe to call from several threads at once.
+     */
+    GameModel fork(int step, long futureSeed) {
+        Random random = new Random(record.seed());
+        GameModel game = new GameModel(record.settings(), random, record.bank());
+        for (int i = 0; i < step; i++) {
+            apply(game, i, i < step - 1);
+        }
+        random.setSeed(futureSeed);
+        return game;
+    }
+
     /** Applies decision {@code index}, then draws the next card at the same point as the live game does. */
     private Object apply(GameModel game, int index) {
+        return apply(game, index, true);
+    }
+
+    private Object apply(GameModel game, int index, boolean drawNext) {
         MatchRecord.Decision decision = record.decisions().get(index);
         try {
             Object outcome = null;
@@ -152,7 +174,7 @@ public final class MatchReplayer {
                 game.applySurprise(result);
                 outcome = result;
             }
-            if (game.phase() == TurnPhase.RESOLVING) {
+            if (drawNext && game.phase() == TurnPhase.RESOLVING) {
                 if (game.pendingEffect().type() == SquareType.QUESTION) {
                     game.pendingQuestion();
                 } else {

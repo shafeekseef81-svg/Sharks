@@ -58,6 +58,10 @@ the program, then in the project folder (for a start from an IDE). A new picture
 Only the fields scroll; the title, the levels, *Cancel* and *Save* stay in view. After a refused save the first message
 is scrolled into view, and Tab brings each field into view.
 
+## Fonts of other systems
+The Linux fonts are wider than Segoe UI. `OceanTable.keepWhole` keeps IDs, dates, times and levels whole and lets the
+names and questions share the rest; a long title in `OceanConfirmDialog` continues on a second line.
+
 ## Merging
 Merge B20, B18 and B16 in any order. The open PRs #162 (B3) and #164 (B5) also edit `QuestionManagementView`,
 `QuestionFormDialog` and `QuestionManagementController`: whichever is merged second has to resolve those files by

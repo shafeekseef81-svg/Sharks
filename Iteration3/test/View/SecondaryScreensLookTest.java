@@ -182,6 +182,63 @@ class SecondaryScreensLookTest {
     }
 
     @Test
+    @DisplayName("NFR-23: IDs, dates, times and levels are never cut in the smallest window, also with a wider font")
+    void theShortColumnsStayWhole() {
+        onEdt(() -> {
+            for (float wider : new float[] {1f, 1.2f}) {   // the Linux fonts are up to 1.2 times as wide as Segoe UI
+                GameHistoryView history = new GameHistoryView();
+                JTable games = history.table();
+                games.setFont(games.getFont().deriveFont(games.getFont().getSize2D() * wider));
+                history.setSource(() -> new HistoryStore.Contents(GAMES, List.of()));
+                history.onShow();
+                layoutAt(history, SIZES[1][0], SIZES[1][1]);
+                assertWhole(games, 0, 1, 2, 7);
+                QuestionManagementView questions = new QuestionManagementView();
+                JTable bank = questions.table();
+                bank.setFont(bank.getFont().deriveFont(bank.getFont().getSize2D() * wider));
+                questions.showQuestions(CourseQuestions.all());
+                layoutAt(questions, SIZES[1][0], SIZES[1][1]);
+                assertWhole(bank, 0, 2);
+            }
+        });
+    }
+
+    private static void assertWhole(JTable t, int... columns) {
+        for (int column : columns) {
+            int width = t.getColumnModel().getColumn(column).getWidth();
+            Component header = t.getTableHeader().getDefaultRenderer()
+                    .getTableCellRendererComponent(t, t.getColumnName(column), false, false, -1, column);
+            assertTrue(header.getPreferredSize().width <= width, "header " + t.getColumnName(column) + " needs "
+                    + header.getPreferredSize().width + " px, has " + width);
+            for (int row = 0; row < t.getRowCount(); row++) {
+                int needs = t.prepareRenderer(t.getCellRenderer(row, column), row, column).getPreferredSize().width;
+                assertTrue(needs > 0 && needs <= width, t.getColumnName(column) + " " + t.getValueAt(row, column)
+                        + " needs " + needs + " px, has " + width);
+            }
+        }
+        assertTrue(t.getWidth() <= t.getParent().getWidth(), "the table is not wider than its card");
+    }
+
+    @Test
+    @DisplayName("NFR-23: a title too long for its card continues on a second line")
+    void aLongDialogTitleWraps() {
+        onEdt(() -> {
+            for (String title : new String[] {"This question cannot be deleted",
+                    "This question cannot be deleted from the question bank"}) {
+                ConfirmDialog card = new OceanConfirmDialog(title, "The reason.", "OK", null, false, Icons.Type.INFO,
+                        () -> { }, () -> { });
+                layoutAt(card, card.getPreferredSize().width, card.getPreferredSize().height);
+                for (Component c : all(card)) {
+                    if (c instanceof JLabel) {
+                        assertTrue(c.getPreferredSize().width <= c.getWidth() && c.getPreferredSize().height <= c.getHeight(),
+                                "\"" + title + "\" needs " + c.getPreferredSize() + ", has " + c.getSize());
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
     @DisplayName("NFR-23: the line under the question table becomes two lines when its font is too wide for one")
     void theQuestionFooterReflows() {
         onEdt(() -> {

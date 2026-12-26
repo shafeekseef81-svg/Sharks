@@ -27,6 +27,8 @@ echo Adding the pictures...
 mkdir build\classes\assets\images
 copy /y assets\images\*.* build\classes\assets\images >nul
 if errorlevel 1 goto failed
+rem The packed images (res\) go into the JAR beside the classes.
+xcopy res build\classes /E /I /Q /Y >nul || exit /b 1
 
 echo Adding the H2 database engine...
 pushd build\h2

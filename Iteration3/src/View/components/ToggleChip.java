@@ -47,6 +47,14 @@ public class ToggleChip extends JToggleButton {
         });
     }
 
+    /** A thin edge around the chosen chip. */
+    public void setSelectedBorder(Color border) {
+        selectedBorder = border;
+        repaint();
+    }
+
+    private Color selectedBorder;
+
     public void setSelectedColor(Color selectedColor) {
         this.selectedColor = selectedColor;
         repaint();
@@ -69,6 +77,11 @@ public class ToggleChip extends JToggleButton {
         if (isSelected()) {
             g2.setColor(isEnabled() ? selectedColor : Theme.alpha(selectedColor, 120));
             g2.fill(shape);
+            if (selectedBorder != null) {
+                g2.setColor(selectedBorder);
+                g2.setStroke(new BasicStroke(1.6f));
+                g2.draw(shape);
+            }
             text = isLight(selectedColor) ? Theme.TEXT : Color.WHITE;
         } else {
             if (onDark) {

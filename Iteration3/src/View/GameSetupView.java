@@ -8,14 +8,16 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.LinearGradientPaint;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -38,7 +40,9 @@ import View.components.Animations;
 import View.components.ColorSwatch;
 import View.components.CustomButton;
 import View.components.CustomPanel;
-import View.components.GradientBackground;
+import View.components.Brand;
+import View.components.OceanBackground;
+import View.components.Picture;
 import View.components.Icons;
 import View.components.StyledTextField;
 import View.components.Theme;
@@ -49,15 +53,15 @@ import Model.GameSettings;
 import Model.PlayerColor;
 
 /** Screen 2: game setup (FR-04..FR-09) with inline validation messages. */
-public class GameSetupView extends GradientBackground implements ScreenView {
+public class GameSetupView extends OceanBackground implements ScreenView {
 
     private static final PlayerColor[] DEFAULT_COLORS = {PlayerColor.RED, PlayerColor.YELLOW, PlayerColor.GREEN,
             PlayerColor.BLUE};
 
     private final CustomButton back = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-            CustomButton.Variant.LIGHT);
-    private final CustomButton start = new CustomButton("Start Game", Icons.get(Icons.Type.PLAY, 18, Color.WHITE),
-            CustomButton.Variant.PRIMARY);
+            CustomButton.Variant.OUTLINE);
+    private final CustomButton start = new CustomButton("Start Game", Icons.get(Icons.Type.PLAY, 20, Theme.NAVY),
+            CustomButton.Variant.HERO);
     private final Map<Integer, ToggleChip> countChips = new java.util.HashMap<>();
     private final Map<Difficulty, DifficultyCard> difficultyCards = new EnumMap<>(Difficulty.class);
     private final List<PlayerRow> rows = new ArrayList<>();
@@ -67,34 +71,29 @@ public class GameSetupView extends GradientBackground implements ScreenView {
     private BiFunction<Difficulty, List<GameSettings.PlayerSetup>, List<GameSettings.FieldError>> startHandler;
 
     public GameSetupView() {
-        super(new BorderLayout(0, 18));
-        setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
+        super("setup", new BorderLayout(0, 10));
+        setFocus(0.5, 0);
+        setBorder(BorderFactory.createEmptyBorder(14, 24, 14, 24));
         back.setName("setup.back");
         start.setName("setup.start");
-        start.setFont(Theme.font(Font.BOLD, 17f));
-        add(UiKit.header(back, "New Game",
+        start.setFont(Theme.brand(22f));
+        add(UiKit.header(back, "Match setup",
                 "Choose the number of players and the difficulty, then each name and colour.",
                 motionChoice()),
                 BorderLayout.NORTH);
 
-        JPanel center = new JPanel(new GridBagLayout());
+        JPanel center = new JPanel(new BorderLayout(0, 10));
         center.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-        c.weighty = 1;
-        c.weightx = 0.43;
-        c.insets = new Insets(0, 0, 0, 14);
-        center.add(optionsCard(), c);
-        c.weightx = 0.57;
-        c.insets = new Insets(0, 0, 0, 0);
-        center.add(playersCard(), c);
+        center.add(countRow(), BorderLayout.NORTH);
+        center.add(playerCards(), BorderLayout.CENTER);
+        center.add(levelCards(), BorderLayout.SOUTH);
         add(center, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout(16, 0));
         footer.setOpaque(false);
         summary.setName("setup.summary");
         footer.add(summary, BorderLayout.CENTER);
-        start.setPreferredSize(new Dimension(220, 54));
+        start.setPreferredSize(new Dimension(250, 52));
         footer.add(start, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
 
@@ -110,7 +109,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
     static final String NAME_HINT = "Player name";
 
     /** B9: fill of the chosen Motion chip; a little darker than ACCENT so its white text reaches 4.5:1 (WCAG 1.4.3). */
-    public static final Color MOTION_SELECTED = Theme.mix(Theme.ACCENT, Color.BLACK, 0.10);
+    public static final Color MOTION_SELECTED = new Color(0x0B6E66);
 
     /**
      * B9 (accessibility): a calmer game for players who are bothered by movement on screen. It sits in the header,
@@ -133,6 +132,8 @@ public class GameSetupView extends GradientBackground implements ScreenView {
         reduced.setName("setup.motion.reduced");
         full.setSelectedColor(MOTION_SELECTED);
         reduced.setSelectedColor(MOTION_SELECTED);
+        full.setSelectedBorder(Theme.GOLD);
+        reduced.setSelectedBorder(Theme.GOLD);
         full.setToolTipText("Dice tumble and pieces hop");
         reduced.setToolTipText("Reduced motion: no bouncing, spinning or confetti; every result still shows");
         full.getAccessibleContext().setAccessibleName("Full motion");
@@ -151,20 +152,17 @@ public class GameSetupView extends GradientBackground implements ScreenView {
         return box;
     }
 
-    private JComponent optionsCard() {
-        CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(18, 16, 18, 16);
-        JPanel body = new JPanel();
-        body.setOpaque(false);
-        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        body.add(section("Number of players"));
-        body.add(UiKit.vgap(10));
+    private JComponent countRow() {
+        JPanel row = new JPanel(new BorderLayout());
+        row.setOpaque(false);
         JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         chips.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
         for (int n = 2; n <= 4; n++) {
-            ToggleChip chip = new ToggleChip(n + " players", false);
+            ToggleChip chip = new ToggleChip(n + " players", true);
             chip.setName("setup.players." + n);
+            chip.setSelectedColor(MOTION_SELECTED);
+            chip.setSelectedBorder(Theme.GOLD);
             int count = n;
             chip.addActionListener(e -> setPlayerCount(count));
             group.add(chip);
@@ -172,11 +170,46 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             chips.add(chip);
             chips.add(UiKit.hgap(8));
         }
-        chips.setAlignmentX(Component.LEFT_ALIGNMENT);
-        body.add(chips);
-        body.add(UiKit.vgap(14));
-        body.add(section("Difficulty"));
-        body.add(UiKit.vgap(10));
+        row.add(chips, BorderLayout.WEST);
+        row.add(UiKit.label("Turns go from left to right", Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED),
+                BorderLayout.EAST);
+        return row;
+    }
+
+    /** Four places side by side; a place without a player is drawn as an empty outline. */
+    private JComponent playerCards() {
+        JPanel cards = new JPanel(new GridLayout(1, 4, 12, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Theme.antialias(g2);
+                g2.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f,
+                        new float[] {6f, 6f}, 0f));
+                double width = (getWidth() - 36) / 4.0;
+                for (int i = playerCount; i < 4; i++) {
+                    RoundRectangle2D slot = new RoundRectangle2D.Double(i * (width + 12) + 1, 1, width - 2,
+                            getHeight() - 2, 16, 16);
+                    g2.setColor(Theme.alpha(Theme.NAVY, 110));
+                    g2.fill(slot);
+                    g2.setColor(new Color(255, 255, 255, 60));
+                    g2.draw(slot);
+                }
+                g2.dispose();
+            }
+        };
+        cards.setOpaque(false);
+        for (int i = 0; i < 4; i++) {
+            PlayerRow row = new PlayerRow(i, DEFAULT_COLORS[i]);
+            rows.add(row);
+            cards.add(row);
+        }
+        return cards;
+    }
+
+    private JComponent levelCards() {
+        CustomPanel panel = new CustomPanel(new GridLayout(1, 3, 12, 0), CustomPanel.Style.SOLID);
+        panel.setFill(new Color(0, 0, 0, 0));
+        panel.setPadding(0);
         ButtonGroup levels = new ButtonGroup();
         for (Difficulty d : Difficulty.values()) {
             DifficultyCard dc = new DifficultyCard(d);
@@ -186,43 +219,17 @@ public class GameSetupView extends GradientBackground implements ScreenView {
                     + d.diceDescription());
             levels.add(dc);
             difficultyCards.put(d, dc);
-            dc.setAlignmentX(Component.LEFT_ALIGNMENT);
-            body.add(dc);
-            body.add(UiKit.vgap(8));
+            panel.add(dc);
         }
-        card.add(body, BorderLayout.NORTH);
-        return card;
+        return panel;
     }
 
-    private JComponent playersCard() {
-        CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(18, 16, 12, 16);
-        JPanel body = new JPanel();
-        body.setOpaque(false);
-        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        JPanel head = new JPanel(new BorderLayout());
-        head.setOpaque(false);
-        head.add(section("Players"), BorderLayout.WEST);
-        head.add(UiKit.label("Turn order follows this list", Theme.font(Font.PLAIN, 13f), Theme.TEXT_MUTED),
-                BorderLayout.EAST);
-        head.setAlignmentX(Component.LEFT_ALIGNMENT);
-        head.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
-        body.add(head);
-        body.add(UiKit.vgap(12));
-        for (int i = 0; i < 4; i++) {
-            PlayerRow row = new PlayerRow(i, DEFAULT_COLORS[i]);
-            rows.add(row);
-            row.setAlignmentX(Component.LEFT_ALIGNMENT);
-            body.add(row);
-        }
-        card.add(body, BorderLayout.NORTH);
-        return card;
-    }
-
-    private static JLabel section(String text) {
-        JLabel l = UiKit.label(text, Theme.font(Font.BOLD, 16f), Theme.TEXT);
-        l.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return l;
+    /** Darker at the top, where the title and its subtitle lie on the bright surface (WCAG 1.4.3). */
+    @Override
+    protected void paintShade(Graphics2D g, int width, int height) {
+        super.paintShade(g, width, height);
+        g.setPaint(new GradientPaint(0, 0, Theme.alpha(Theme.NAVY, 205), 0, 150, Theme.alpha(Theme.NAVY, 0)));
+        g.fillRect(0, 0, width, 150);
     }
 
     // ------------------------------------------------------------------ behaviour
@@ -413,19 +420,23 @@ public class GameSetupView extends GradientBackground implements ScreenView {
     }
 
     private final class PlayerRow extends JPanel {
+        private final Picture portrait = new Picture();
         private final StyledTextField name = new StyledTextField(NAME_HINT,
                 Icons.get(Icons.Type.USER, 16, new Color(0x8C94AE)));
-        private final JLabel counter = UiKit.label("0/12", Theme.font(Font.PLAIN, 12.5f), Theme.TEXT_MUTED);
-        private final JLabel error = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.DANGER);
+        private final JLabel counter = UiKit.label("0/12", Theme.font(Font.PLAIN, 12.5f),
+                Theme.TEXT_ON_DARK_MUTED);
+        private final JLabel error = UiKit.label(" ", Theme.font(Font.PLAIN, 12f), new Color(0xFFB4B4));
         private final List<ColorSwatch> swatches = new ArrayList<>();
         private final Badge badge;
         private PlayerColor color;
 
         PlayerRow(int index, PlayerColor initial) {
-            super(new BorderLayout(0, 2));
+            super(new GridBagLayout());
             setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(6, 6, 4, 6));
             this.color = initial;
             badge = new Badge(index + 1);
+            name.useOceanStyle();
             name.setName("setup.name." + index);
             name.setToolTipText("Player name, 1-12 characters");
             // At the smallest window the row gets less than its preferred width; GridBagLayout then uses minimum
@@ -451,24 +462,33 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             });
             JPanel line = new JPanel(new GridBagLayout());
             line.setOpaque(false);
+            // Two lines in one panel: the name with its counter, then the number badge and the colours.
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(0, 0, 0, 10);
-            line.add(badge, c);
+            c.gridy = 0;
+            c.gridx = 0;
+            c.gridwidth = 5;
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = new Insets(0, 0, 0, 8);
             line.add(name, c);
+            c.gridx = 5;
+            c.gridwidth = 1;
             c.weightx = 0;
             c.fill = GridBagConstraints.NONE;
+            c.insets = new Insets(0, 4, 0, 0);
             // As wide as the longest count in this font (fonts differ between Windows, macOS and Linux).
             counter.setPreferredSize(new Dimension(
                     Math.max(36, counter.getFontMetrics(counter.getFont()).stringWidth("12/12") + 2), 20));
             counter.setMinimumSize(counter.getPreferredSize());
             line.add(counter, c);
+            c.gridy = 1;
+            c.gridx = 0;
+            c.insets = new Insets(4, 0, 0, 2);
+            line.add(badge, c);
             ButtonGroup group = new ButtonGroup();
-            c.insets = new Insets(0, 0, 0, 2);
+            c.insets = new Insets(4, 0, 0, 0);
             for (PlayerColor pc : PlayerColor.values()) {
                 ColorSwatch sw = new ColorSwatch(pc);
+                sw.useFinStyle();
                 sw.setName("setup.color." + index + "." + pc.name().toLowerCase());
                 sw.setSelected(pc == initial);
                 sw.addActionListener(e -> {
@@ -477,13 +497,72 @@ public class GameSetupView extends GradientBackground implements ScreenView {
                 });
                 group.add(sw);
                 swatches.add(sw);
+                // A little narrower than usual, so badge, colours and counter fit the smallest window.
+                sw.setPreferredSize(new Dimension(34, 36));
+                sw.setMinimumSize(sw.getPreferredSize());
+                c.gridx++;
+                // Any spare width of the last column lies after its colour, so the four stay together.
+                c.anchor = GridBagConstraints.WEST;
                 line.add(sw, c);
             }
-            add(line, BorderLayout.CENTER);
-            error.setBorder(BorderFactory.createEmptyBorder(0, 50, 6, 0));
+            GridBagConstraints at = new GridBagConstraints();
+            at.gridx = 0;
+            at.weightx = 1;
+            at.weighty = 1;
+            at.fill = GridBagConstraints.BOTH;
+            add(new Portrait(), at);
+            at.weighty = 0;
+            at.fill = GridBagConstraints.HORIZONTAL;
+            add(line, at);
             error.setName("setup.error." + index);
-            add(error, BorderLayout.SOUTH);
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
+            add(error, at);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            Theme.antialias(g2);
+            RoundRectangle2D card = new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 16, 16);
+            g2.setPaint(new GradientPaint(0, 0, Theme.alpha(Theme.NAVY, 170), 0, getHeight(),
+                    Theme.alpha(Theme.mix(Theme.NAVY, Theme.playerDark(color), 0.35), 240)));
+            g2.fill(card);
+            // A metallic frame: light catches the top left and the bottom right.
+            Color main = Theme.player(color);
+            g2.setPaint(new LinearGradientPaint(0, 0, getWidth(), getHeight(), new float[] {0f, 0.3f, 0.7f, 1f},
+                    new Color[] {Theme.mix(main, Color.WHITE, 0.55), main, Theme.playerDark(color), main}));
+            g2.setStroke(new BasicStroke(2f));
+            g2.draw(card);
+            g2.dispose();
+        }
+
+        /** The shark of the chosen colour, with its name. */
+        private final class Portrait extends JComponent {
+            Portrait() {
+                setPreferredSize(new Dimension(180, 150));
+                setMinimumSize(new Dimension(120, 60));
+            }
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Theme.antialias(g2);
+                int w = getWidth();
+                int h = getHeight();
+                g2.clip(new RoundRectangle2D.Double(0, 0, w, h, 12, 12));
+                if (!portrait.paint(g2, "portrait-" + Brand.shark(color), w, h, 0.6, 0.4)) {
+                    g2.setColor(Theme.playerDark(color));
+                    g2.fillRect(0, 0, w, h);
+                }
+                g2.setPaint(new GradientPaint(0, h - 34, Theme.alpha(Theme.NAVY, 0), 0, h,
+                        Theme.alpha(Theme.NAVY, 235)));
+                g2.fillRect(0, h - 34, w, 34);
+                g2.setFont(Theme.brand(16f));
+                FontMetrics fm = g2.getFontMetrics();
+                String shark = Brand.sharkName(color);
+                g2.setColor(Color.WHITE);
+                g2.drawString(shark, (w - fm.stringWidth(shark)) / 2f, h - 8f);
+                g2.dispose();
+            }
         }
 
         void setColor(PlayerColor c) {
@@ -492,6 +571,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
                 sw.setSelected(sw.playerColor() == c);
             }
             badge.repaint();
+            repaint();
         }
 
         private void changed() {
@@ -508,6 +588,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             }
             String current = error.getText().isBlank() ? "" : error.getText() + "  ";
             error.setText(current + message);
+            error.setToolTipText(error.getText());
         }
 
         void clearError() {
@@ -521,7 +602,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
 
             Badge(int number) {
                 this.number = number;
-                setPreferredSize(new Dimension(38, 38));
+                setPreferredSize(new Dimension(30, 30));
                 setMinimumSize(getPreferredSize());     // never squeezed away at the smallest window
             }
 
@@ -530,15 +611,15 @@ public class GameSetupView extends GradientBackground implements ScreenView {
                 Graphics2D g2 = (Graphics2D) g.create();
                 Theme.antialias(g2);
                 g2.setColor(Theme.player(color));
-                g2.fill(new Ellipse2D.Double(2, 2, 34, 34));
+                g2.fill(new Ellipse2D.Double(1, 1, 28, 28));
                 g2.setColor(Theme.playerDark(color));
                 g2.setStroke(new BasicStroke(1.5f));
-                g2.draw(new Ellipse2D.Double(2, 2, 34, 34));
+                g2.draw(new Ellipse2D.Double(1, 1, 28, 28));
                 g2.setFont(Theme.font(Font.BOLD, 16f));
                 FontMetrics fm = g2.getFontMetrics();
                 String s = String.valueOf(number);
                 g2.setColor(Theme.textOn(color));
-                g2.drawString(s, 19 - fm.stringWidth(s) / 2f, 19 + (fm.getAscent() - fm.getDescent()) / 2f);
+                g2.drawString(s, 15 - fm.stringWidth(s) / 2f, 15 + (fm.getAscent() - fm.getDescent()) / 2f);
                 g2.dispose();
             }
         }
@@ -546,10 +627,11 @@ public class GameSetupView extends GradientBackground implements ScreenView {
 
     /** Selectable card describing a difficulty level (board size, special squares, dice). */
     private static final class DifficultyCard extends JToggleButton {
-        /** 74 px (was 80): the three cards fit the smallest window; the text keeps 6-7 px above and below. */
-        private static final int CARD_HEIGHT = 74;
+        /** The three cards stand side by side under the players. */
+        private static final int CARD_HEIGHT = 100;
 
         private final Difficulty level;
+        private final Picture picture = new Picture();
         private boolean hover;
 
         DifficultyCard(Difficulty level) {
@@ -559,7 +641,7 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             setFocusPainted(false);
             setOpaque(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setPreferredSize(new Dimension(420, CARD_HEIGHT));
+            setPreferredSize(new Dimension(320, CARD_HEIGHT));
             setMaximumSize(new Dimension(Integer.MAX_VALUE, CARD_HEIGHT));
             getAccessibleContext().setAccessibleName(level.label());
             addMouseListener(new java.awt.event.MouseAdapter() {
@@ -577,48 +659,53 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             });
         }
 
-        /**
-         * Wide enough for the longest line of text (from TEXT_X) and the selection check (the last 34 px), so the
-         * layout never makes the card narrower than its text at the smallest window.
-         */
+        /** Wide enough for the longest line of text and the selection check (the last 34 px). */
         @Override
         public Dimension getMinimumSize() {
-            return new Dimension(textRight() + 40, CARD_HEIGHT);
+            return new Dimension(textRight() + 34, CARD_HEIGHT);
         }
 
-        /** Where the text starts: after the ring icon (x 14 to 54). */
-        private static final int TEXT_X = 66;
+        /** Where the text starts. */
+        private static final int TEXT_X = 14;
 
         private static Font titleFont() {
-            return Theme.font(Font.BOLD, 17f);
+            return Theme.brand(20f);
         }
 
         private static Font detailFont() {
-            return Theme.font(Font.PLAIN, 12.5f);
+            return Theme.font(Font.BOLD, 12f);
         }
 
         /** Where the longest line of text ends. */
         int textRight() {
             FontMetrics title = getFontMetrics(titleFont());
             FontMetrics body = getFontMetrics(detailFont());
-            int widest = Math.max(title.stringWidth(level.label()),
-                    Math.max(body.stringWidth(line1()), body.stringWidth(line2())));
+            int widest = Math.max(title.stringWidth(level.label()), Math.max(body.stringWidth(line1()),
+                    Math.max(body.stringWidth(line2()), body.stringWidth(line3()))));
             return TEXT_X + widest;
         }
 
         private String line1() {
             return switch (level) {
-                case EASY -> "Classic 15 x 15 board • 52 track squares";
-                case MEDIUM -> "17 x 17 board • 52 + 64 track squares";
-                case HARD -> "19 x 19 board • 52 + 64 + 72 track squares";
+                case EASY -> "15 x 15 board • 52 squares";
+                case MEDIUM -> "17 x 17 board • 52 + 64 squares";
+                case HARD -> "19 x 19 • 52 + 64 + 72 squares";
             };
         }
 
         private String line2() {
             return switch (level) {
-                case EASY -> "4 protection • 4 arrows • Regular die";
-                case MEDIUM -> "6 questions • 2 surprises • Regular + Boost dice";
-                case HARD -> "9 questions • 3 surprises • Regular + UltraBoost dice";
+                case EASY -> "4 protection • 4 arrows";
+                case MEDIUM -> "6 questions • 2 surprises";
+                case HARD -> "9 questions • 3 surprises";
+            };
+        }
+
+        private String line3() {
+            return switch (level) {
+                case EASY -> "Regular die";
+                case MEDIUM -> "Regular + Boost dice";
+                case HARD -> "Regular + UltraBoost dice";
             };
         }
 
@@ -628,40 +715,52 @@ public class GameSetupView extends GradientBackground implements ScreenView {
             Theme.antialias(g2);
             int w = getWidth();
             int h = getHeight();
-            boolean available = isEnabled();
-            Color accent = available ? Theme.level(level) : Theme.alpha(Theme.level(level), 90);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 14, 14);
-            g2.setColor(!available ? new Color(0xF4F6FA)
-                    : isSelected() ? Theme.levelLight(level) : hover ? new Color(0xF6F8FC) : Color.WHITE);
-            g2.fill(shape);
-            g2.setColor(isSelected() && available ? accent : Theme.BORDER);
-            g2.setStroke(new BasicStroke(isSelected() && available ? 2.4f : 1.2f));
+            RoundRectangle2D shape = new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 14, 14);
+            Graphics2D art = (Graphics2D) g2.create();
+            art.clip(shape);
+            if (!picture.paint(art, "level-" + level.name().toLowerCase(), w, h, 0.5, 0.5)) {
+                art.setColor(Theme.NAVY);
+                art.fillRect(0, 0, w, h);
+            }
+            // The veil keeps the white text readable over any part of the picture (WCAG 1.4.3).
+            art.setPaint(new GradientPaint(0, 0, Theme.alpha(Theme.NAVY, 225), w * 0.85f, 0,
+                    Theme.alpha(Theme.NAVY, isSelected() || hover ? 10 : 90)));
+            art.fillRect(0, 0, w, h);
+            art.dispose();
+            if (isSelected()) {
+                g2.setColor(Theme.alpha(Theme.GOLD, 70));
+                g2.setStroke(new BasicStroke(6f));
+                g2.draw(shape);
+                g2.setPaint(new LinearGradientPaint(0, 0, w, h, new float[] {0f, 0.4f, 0.7f, 1f}, new Color[] {
+                        new Color(0xFFF0A8), Theme.GOLD, new Color(0xA9780C), new Color(0xFFD95E)}));
+                g2.setStroke(new BasicStroke(2.6f));
+            } else {
+                g2.setColor(new Color(255, 255, 255, 70));
+                g2.setStroke(new BasicStroke(1.2f));
+            }
             g2.draw(shape);
             if (isFocusOwner()) {
-                Theme.paintFocusRing(g2, new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 11, 11));
+                Theme.paintFocusRing(g2, new RoundRectangle2D.Double(5, 5, w - 10, h - 10, 11, 11));
             }
-            // ring icon: one square per track ring
-            double ix = 14;
-            double iy = (h - 40) / 2.0;
-            int rings = level.outerRings() + 1;
-            for (int i = 0; i < rings; i++) {
-                double inset = i * 6;
-                g2.setColor(i == rings - 1 ? accent : Theme.alpha(accent, 120));
-                g2.setStroke(new BasicStroke(2.2f));
-                g2.draw(new Rectangle2D.Double(ix + inset, iy + inset, 40 - inset * 2, 40 - inset * 2));
-            }
-            int tx = TEXT_X;
+            java.awt.geom.Path2D.Double slash = new java.awt.geom.Path2D.Double();
+            slash.moveTo(TEXT_X + 4, 13);
+            slash.lineTo(TEXT_X + 9, 13);
+            slash.lineTo(TEXT_X + 4, 31);
+            slash.lineTo(TEXT_X - 1, 31);
+            slash.closePath();
+            g2.setColor(Theme.SHARK_YELLOW);
+            g2.fill(slash);
+            g2.setColor(Color.WHITE);
             g2.setFont(titleFont());
-            g2.setColor(available ? Theme.TEXT : Theme.TEXT_MUTED);
-            g2.drawString(level.label(), tx, 23);
+            g2.drawString(level.label(), TEXT_X + 14, 30);
             g2.setFont(detailFont());
-            g2.setColor(Theme.TEXT_MUTED);
-            g2.drawString(line1(), tx, 44);
-            g2.drawString(line2(), tx, 63);
-            if (isSelected() && available) {
-                g2.setColor(accent);
-                g2.fill(new Ellipse2D.Double(w - 34, h / 2.0 - 11, 22, 22));
-                Icons.paint(g2, Icons.Type.CHECK, w - 30, h / 2.0 - 7, 14, Color.WHITE);
+            g2.drawString(line1(), TEXT_X, 52);
+            g2.drawString(line2(), TEXT_X, 70);
+            g2.drawString(line3(), TEXT_X, 88);
+            if (isSelected()) {
+                g2.setColor(Theme.SHARK_YELLOW);
+                g2.fill(new Ellipse2D.Double(w - 34, 10, 24, 24));
+                Icons.paint(g2, Icons.Type.CHECK, w - 29, 15, 14, Theme.NAVY);
             }
             g2.dispose();
         }

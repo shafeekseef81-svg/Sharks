@@ -31,6 +31,15 @@ public class StyledTextField extends JTextField {
         look = new FieldLook(this, placeholder, icon);
     }
 
+    /** Premium Ocean: a dark, translucent field for use over the sea. */
+    public void useOceanStyle() {
+        look.dark = true;
+        setForeground(Color.WHITE);
+        setCaretColor(Theme.SHARK_YELLOW);
+        setSelectionColor(new Color(0x1C5C86));
+        setSelectedTextColor(Color.WHITE);
+    }
+
     /** Limits the text length while typing (e.g. 12 characters for player names). */
     public void setMaxLength(int max) {
         FieldLook.limit(this, max);
@@ -89,6 +98,7 @@ public class StyledTextField extends JTextField {
         private final String placeholder;
         private final Icon icon;
         private boolean error;
+        private boolean dark;
 
         FieldLook(JTextComponent field, String placeholder, Icon icon) {
             this.field = field;
@@ -150,9 +160,11 @@ public class StyledTextField extends JTextField {
             int w = field.getWidth();
             int h = field.getHeight();
             RoundRectangle2D shape = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12);
-            g2.setColor(field.isEnabled() ? Color.WHITE : new Color(0xF1F3F8));
+            g2.setColor(dark ? new Color(2, 12, 28, 205) : field.isEnabled() ? Color.WHITE : new Color(0xF1F3F8));
             g2.fill(shape);
-            Color border = error ? Theme.DANGER : field.isFocusOwner() ? Theme.ACCENT : new Color(0xC9D0E0);
+            Color border = dark ? error ? new Color(0xFF8E8E) : field.isFocusOwner() ? Theme.SHARK_YELLOW
+                    : new Color(255, 255, 255, 80)
+                    : error ? Theme.DANGER : field.isFocusOwner() ? Theme.ACCENT : new Color(0xC9D0E0);
             g2.setColor(border);
             g2.setStroke(new BasicStroke(field.isFocusOwner() || error ? 2f : 1.2f));
             g2.draw(shape);
@@ -169,7 +181,7 @@ public class StyledTextField extends JTextField {
             if (field.getDocument().getLength() == 0 && placeholder != null) {
                 Insets in = field.getInsets();
                 g2.setFont(field.getFont());
-                g2.setColor(new Color(0x8C94AE));
+                g2.setColor(new Color(dark ? 0x93A9C4 : 0x8C94AE));
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(placeholder, in.left + 1, (h + fm.getAscent() - fm.getDescent()) / 2f);
             }

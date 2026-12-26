@@ -131,6 +131,13 @@ public class SurpriseDialog extends CustomPanel {
         add(header(), BorderLayout.NORTH);
         add(body(), BorderLayout.CENTER);
         add(footer(), BorderLayout.SOUTH);
+        View.components.VisualEvents.fire(View.components.VisualEvents.Type.SURPRISE_OPENED);
+    }
+
+    @Override
+    protected void paintComponent(java.awt.Graphics g) {
+        super.paintComponent(g);
+        View.components.CardCrest.paint(g, getSize(), getInsets().left - 26, Theme.SURPRISE);
     }
 
     private JPanel header() {
@@ -263,6 +270,7 @@ public class SurpriseDialog extends CustomPanel {
         confirmButton.setEnabled(true);
         error.setVisible(false);
         revalidate();
+        View.components.ModalOverlay.fit(this);
         repaint();
     }
 
@@ -312,6 +320,7 @@ public class SurpriseDialog extends CustomPanel {
                 CARD_WIDTH - 60);
         error.setVisible(true);
         revalidate();
+        View.components.ModalOverlay.fit(this);
         repaint();
     }
 

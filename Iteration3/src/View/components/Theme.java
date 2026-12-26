@@ -46,6 +46,9 @@ public final class Theme {
     public static final Color GOLD = new Color(0xF2B705);
     public static final Color SILVER = new Color(0xAEB8C8);
     public static final Color BRONZE = new Color(0xCD8445);
+    /** Premium Ocean: the deep water behind text, and the yellow of the main action. */
+    public static final Color NAVY = new Color(0x041226);
+    public static final Color SHARK_YELLOW = new Color(0xFFD60A);
 
     private static final String[] BODY_FAMILIES = {"Segoe UI", "Helvetica Neue", "Arial", "SansSerif"};
     private static final String[] DISPLAY_FAMILIES = {"Segoe UI Black", "Arial Black", "Segoe UI", "SansSerif"};
@@ -61,19 +64,19 @@ public final class Theme {
 
     public static Color player(PlayerColor c) {
         return switch (c) {
-            case RED -> new Color(0xE8252B);
-            case GREEN -> new Color(0x13A24B);
-            case YELLOW -> new Color(0xFFC619);
-            case BLUE -> new Color(0x1E8BEA);
+            case RED -> new Color(0xDC4A4E);      // coral
+            case GREEN -> new Color(0x0F9472);    // ocean emerald
+            case YELLOW -> new Color(0xE9B53C);   // metallic gold
+            case BLUE -> new Color(0x1C78C8);     // ocean blue
         };
     }
 
     public static Color playerDark(PlayerColor c) {
         return switch (c) {
-            case RED -> new Color(0xA8141A);
-            case GREEN -> new Color(0x0A7034);
-            case YELLOW -> new Color(0xB98400);
-            case BLUE -> new Color(0x125EAA);
+            case RED -> new Color(0x9E2A33);
+            case GREEN -> new Color(0x07634C);
+            case YELLOW -> new Color(0x9C7218);
+            case BLUE -> new Color(0x0F518C);
         };
     }
 
@@ -154,6 +157,20 @@ public final class Theme {
         initFonts();
         int style = displayFamily.endsWith("Black") ? Font.PLAIN : Font.BOLD;
         return new Font(displayFamily, style, 12).deriveFont(style, size);
+    }
+
+    /** The slanted heavy face of the brand: the logo and the main actions. */
+    public static Font brand(float size) {
+        return display(size).deriveFont(display(size).getStyle() | Font.ITALIC);
+    }
+
+    /**
+     * The brand font for a player's own words. The display face has no Hebrew or Arabic, so a name it cannot
+     * show is set in the body font instead of as empty boxes.
+     */
+    public static Font brandFor(String text, float size) {
+        Font brand = brand(size);
+        return brand.canDisplayUpTo(text) < 0 ? brand : font(Font.BOLD, size);   // the italic face has no Hebrew
     }
 
     /** Monospaced digits for the game clock. */

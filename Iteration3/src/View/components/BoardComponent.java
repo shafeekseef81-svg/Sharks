@@ -93,10 +93,17 @@ public class BoardComponent extends JComponent {
             }
             long now = System.currentTimeMillis();
             ripples.removeIf(r -> now - r.start() > RIPPLE_MILLIS);
-            if (!interactive && ripples.isEmpty()) {
-                updatePulse();
+            waterMoving();                                     // drops the foam and bursts that have faded
+            if (bannerText != null && !Animations.instant && now - bannerStart > BANNER_MILLIS) {
+                bannerText = null;
             }
             repaint();
+            updatePulse();
+        });
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
+                updatePulse();
+            }
         });
         MouseAdapter mouse = new MouseAdapter() {
             @Override
@@ -185,6 +192,7 @@ public class BoardComponent extends JComponent {
         bannerText = UiKit.ltr(text);
         bannerColor = color;
         bannerStart = System.currentTimeMillis();
+        updatePulse();
         repaint();
     }
 
@@ -200,8 +208,26 @@ public class BoardComponent extends JComponent {
         super.removeNotify();
     }
 
+    /** Full speed while something is moving; a third of it when only the water is. */
+    private void updateRate() {
+        boolean busy = interactive && !Animations.reducedMotion || !ripples.isEmpty() || !foam.isEmpty() || !rocking.isEmpty()
+                || !bursts.isEmpty() || animating();
+        int delay = busy ? 30 : 90;
+        if (pulse.getDelay() != delay) {
+            pulse.setDelay(delay);
+        }
+    }
+
+    /**
+     * Runs the pulse only while the board is on screen and something on it changes with time. With reduced motion
+     * the legal-move glow stands still, so it needs no timer; a banner still has to be taken down.
+     */
     private void updatePulse() {
-        if ((interactive || !ripples.isEmpty()) && isDisplayable()) {
+        updateRate();
+        boolean changing = interactive && !Animations.reducedMotion || !ripples.isEmpty() || !foam.isEmpty()
+                || !rocking.isEmpty() || !bursts.isEmpty() || bannerText != null && !Animations.instant
+                || ambient();
+        if (changing && isShowing()) {
             pulse.start();
         } else {
             pulse.stop();
@@ -310,6 +336,7 @@ public class BoardComponent extends JComponent {
             if (i > landed[0]) {
                 landed[0] = i;
                 ripple(cellCenter(cells.get(i)), 0.45, dust);   // a light touch on every square passed
+                VisualEvents.fire(VisualEvents.Type.SHARK_STEP);
                 if (pace <= 1) {
                     Sfx.play(Sfx.Sound.STEP);   // B17: faster than the game, the step sounds would pile up
                 }
@@ -321,12 +348,29 @@ public class BoardComponent extends JComponent {
             overrides.put(piece, new Point2D.Double(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e));
             lifts.put(piece, Math.sin(f * Math.PI) * STEP_HOP);
             squash.put(piece, deform(f));
+            if (effects()) {
+                double heading = direction(a, b);
+                if (i + 1 < steps && f > 0.6) {
+                    double next = direction(b, cellCenter(cells.get(i + 2)));
+                    heading += Math.IEEEremainder(next - heading, Math.PI * 2) * (f - 0.6) / 0.8;
+                } else if (i > 0 && f < 0.4) {
+                    double last = direction(cellCenter(cells.get(i - 1)), a);
+                    heading += Math.IEEEremainder(last - heading, Math.PI * 2) * (0.4 - f) / 0.8;
+                }
+                headings.put(piece, heading);
+                swimming.put(piece, pos * Math.PI * 1.4);
+                wake(overrides.get(piece), heading);
+            }
             repaint();
         }, () -> {
             overrides.remove(piece);
             lifts.remove(piece);
             squash.remove(piece);
+            headings.remove(piece);
+            swimming.remove(piece);
             ripple(cellCenter(cells.get(steps)), 1.0, dust);     // the final landing
+            VisualEvents.fire(VisualEvents.Type.SHARK_LANDED);
+            landedOn(piece, cells.get(steps));
             Sfx.play(Sfx.Sound.LAND);
             repaint();
             done.run();
@@ -345,8 +389,14 @@ public class BoardComponent extends JComponent {
         double height = Math.min(2.2, 0.6 + dist * 0.12);
         // The Model has already moved the piece: one sent home from the track was captured (FR-29).
         boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
+        boolean launched = !knockedHome && from.equals(castleSpot(piece));
         if (knockedHome) {
             Sfx.play(Sfx.Sound.CAPTURE);
+            splash(from);
+            VisualEvents.fire(VisualEvents.Type.SHARK_CAPTURED);
+        } else if (launched) {
+            rock(piece.color());
+            VisualEvents.fire(VisualEvents.Type.SHARK_LAUNCHED);
         }
         Color dust = Theme.player(piece.color());
         ripple(from, 0.7, dust);                                  // take-off, e.g. a captured piece knocked away
@@ -355,12 +405,26 @@ public class BoardComponent extends JComponent {
             overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e));
             lifts.put(piece, Math.sin(t * Math.PI) * height);
             squash.put(piece, deform(t));
+            if (effects() && dist > 0) {
+                headings.put(piece, direction(from, to));
+                swimming.put(piece, t * Math.PI * 8);
+                wake(overrides.get(piece), direction(from, to));
+            }
             repaint();
         }, () -> {
             overrides.remove(piece);
             lifts.remove(piece);
             squash.remove(piece);
+            headings.remove(piece);
+            swimming.remove(piece);
             ripple(to, 1.0, dust);
+            if (knockedHome) {
+                rock(piece.color());
+            }
+            VisualEvents.fire(piece.finished() ? VisualEvents.Type.SHARK_FINISHED : VisualEvents.Type.SHARK_LANDED);
+            if (piece.finished()) {
+                burst(to, true, piece.color());
+            }
             Sfx.play(piece.finished() ? Sfx.Sound.FINISH : Sfx.Sound.LAND);
             repaint();
             done.run();
@@ -402,6 +466,11 @@ public class BoardComponent extends JComponent {
         lifts.clear();
         squash.clear();
         ripples.clear();
+        foam.clear();
+        rocking.clear();
+        bursts.clear();
+        headings.clear();
+        swimming.clear();
         updatePulse();
         repaint();
     }
@@ -471,7 +540,7 @@ public class BoardComponent extends JComponent {
         int w = getWidth();
         int h = getHeight();
         if (cache == null || cacheW != w || cacheH != h || cacheScale != scale) {
-            cache = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale), BufferedImage.TYPE_INT_ARGB);
+            cache = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale), BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D cg = cache.createGraphics();
             Theme.antialias(cg);
             cg.scale(scale, scale);
@@ -481,7 +550,7 @@ public class BoardComponent extends JComponent {
             cacheH = h;
             cacheScale = scale;
         }
-        g2.drawImage(cache, 0, 0, w, h, null);
+        OceanBoard.blit(g2, cache, 0, 0);
         paintDynamic(g2);
         g2.dispose();
     }
@@ -508,8 +577,12 @@ public class BoardComponent extends JComponent {
             g.fill(new RoundRectangle2D.Double(ox + d, oy + d, side, side, arc, arc));
         }
         RoundRectangle2D outline = new RoundRectangle2D.Double(ox, oy, side, side, arc, arc);
+        boolean ocean = OceanBoard.active();
         g.setColor(Color.WHITE);
         g.fill(outline);
+        if (ocean) {
+            OceanBoard.paintSea(g, state.difficulty(), outline.getBounds2D(), outline);
+        }
         Shape oldClip = g.getClip();
         g.clip(outline);
         BasicStroke grid = new BasicStroke((float) Math.max(1.0, cell * 0.045));
@@ -521,9 +594,13 @@ public class BoardComponent extends JComponent {
         }
         drawCenter(g);
         g.setClip(oldClip);
-        g.setColor(Theme.BOARD_LINE);
-        g.setStroke(new BasicStroke((float) Math.max(2.0, cell * 0.09)));
-        g.draw(outline);
+        if (ocean) {
+            OceanBoard.paintRim(g, outline, outline.getBounds2D(), cell);
+        } else {
+            g.setColor(Theme.BOARD_LINE);
+            g.setStroke(new BasicStroke((float) Math.max(2.0, cell * 0.09)));
+            g.draw(outline);
+        }
     }
 
     private void drawSquare(Graphics2D g, Square s, BasicStroke grid) {
@@ -539,13 +616,17 @@ public class BoardComponent extends JComponent {
                 }
             }
         }
-        g.setPaint(new GradientPaint((float) r.getX(), (float) r.getY(), Theme.mix(fill, Color.WHITE, 0.18),
-                (float) r.getX(), (float) r.getMaxY(), Theme.mix(fill, Color.BLACK, 0.06)));
-        g.fill(r);
-        bevel(g, r);
-        g.setColor(Theme.BOARD_LINE);
-        g.setStroke(grid);
-        g.draw(r);
+        if (OceanBoard.active()) {
+            OceanBoard.paintTile(g, r, Color.WHITE.equals(fill) ? null : fill, c.row() * 31 + c.col());
+        } else {
+            g.setPaint(new GradientPaint((float) r.getX(), (float) r.getY(), Theme.mix(fill, Color.WHITE, 0.18),
+                    (float) r.getX(), (float) r.getMaxY(), Theme.mix(fill, Color.BLACK, 0.06)));
+            g.fill(r);
+            bevel(g, r);
+            g.setColor(Theme.BOARD_LINE);
+            g.setStroke(grid);
+            g.draw(r);
+        }
         double cx = r.getCenterX();
         double cy = r.getCenterY();
         switch (s.type()) {
@@ -629,6 +710,11 @@ public class BoardComponent extends JComponent {
             base = Theme.mix(base, new Color(0xC9CED9), 0.55);
             dark = Theme.mix(dark, new Color(0x8C93A8), 0.55);
         }
+        if (OceanBoard.active()) {
+            OceanBoard.paintHarbour(g, r, cell, color, playing);
+            drawCastleName(g, color, r, playing ? player.name() : "Not playing", Color.WHITE);
+            return;
+        }
         double inset = cell * 0.08;
         RoundRectangle2D outer = new RoundRectangle2D.Double(r.getX() + inset, r.getY() + inset,
                 r.getWidth() - inset * 2, r.getHeight() - inset * 2, cell * 0.8, cell * 0.8);
@@ -664,7 +750,11 @@ public class BoardComponent extends JComponent {
             g.draw(new Ellipse2D.Double(sx - sr, sy - sr, sr * 2, sr * 2));
         }
         String label = playing ? player.name() : "Not playing";
-        Color text = playing ? Theme.textOn(color) : new Color(0x5E6784);
+        drawCastleName(g, color, r, label, playing ? Theme.textOn(color) : new Color(0x5E6784));
+    }
+
+    /** The player's name on the outer edge of the home. */
+    private void drawCastleName(Graphics2D g, PlayerColor color, Rectangle2D r, String label, Color text) {
         float size = (float) Math.max(12, Math.min(20, cell * 0.5));
         Font font = Theme.font(Font.BOLD, size);
         FontMetrics fm = g.getFontMetrics(font);
@@ -676,6 +766,18 @@ public class BoardComponent extends JComponent {
         boolean top = state.board().corner(color) == Board.Corner.TOP_LEFT
                 || state.board().corner(color) == Board.Corner.TOP_RIGHT;
         double bandCenter = top ? r.getY() + cell * 0.54 : r.getMaxY() - cell * 0.54;
+        if (OceanBoard.active()) {
+            double wide = fm.stringWidth(label) + cell * 0.8;
+            double tall = fm.getHeight() + cell * 0.08;
+            RoundRectangle2D plaque = new RoundRectangle2D.Double(r.getCenterX() - wide / 2, bandCenter - tall / 2,
+                    wide, tall, tall, tall);
+            g.setPaint(new GradientPaint(0, (float) plaque.getY(), new Color(20, 52, 86, 240), 0,
+                    (float) plaque.getMaxY(), new Color(3, 14, 30, 240)));
+            g.fill(plaque);
+            g.setColor(new Color(0xD9B24E));
+            g.setStroke(new BasicStroke((float) Math.max(1.0, cell * 0.06)));
+            g.draw(plaque);
+        }
         g.setFont(font);
         g.setColor(text);
         g.drawString(label, (float) (r.getCenterX() - fm.stringWidth(label) / 2.0),
@@ -698,6 +800,10 @@ public class BoardComponent extends JComponent {
         g.setColor(Theme.BOARD_LINE);
         g.setStroke(new BasicStroke((float) Math.max(1.2, cell * 0.06)));
         g.draw(new Rectangle2D.Double(x0, y0, x1 - x0, y1 - y0));
+        if (OceanBoard.active()) {
+            OceanBoard.paintFinishFrame(g, new Rectangle2D.Double(x0, y0, x1 - x0, y1 - y0), cell);
+            OceanBoard.paintGoal(g, new Rectangle2D.Double(x0, y0, x1 - x0, y1 - y0), cell);
+        }
     }
 
     private void triangle(Graphics2D g, PlayerColor color, double ax, double ay, double bx, double by, double cx,
@@ -735,8 +841,13 @@ public class BoardComponent extends JComponent {
         if (hovered != null && targets.containsKey(hovered)) {
             drawPreview(g, hovered, targets.get(hovered));
         }
+        drawWeather(g);
+        drawMoorings(g);
+        drawBlocks(g);
         drawRipples(g);
+        drawWater(g);
         drawPieces(g);
+        drawBursts(g);
         drawBanner(g);
     }
 
@@ -845,7 +956,7 @@ public class BoardComponent extends JComponent {
                 moving.translate(x, ground);
                 moving.scale(1 + d, 1 - d);
                 moving.translate(-x, -ground);
-                paintPawn(moving, x, y, r, piece.color(), lift * cell);
+                paintPiece(moving, x, y, r, piece, lift * cell);
                 moving.dispose();
                 continue;
             }
@@ -858,8 +969,267 @@ public class BoardComponent extends JComponent {
                 g.setStroke(new BasicStroke((float) (cell * 0.055)));
                 g.draw(new Ellipse2D.Double(x - gr, y - gr - r * 0.12, gr * 2, gr * 2));
             }
-            paintPawn(g, x, y, r, piece.color());
+            paintPiece(g, x, y, r, piece, 0);
         }
+    }
+
+    // ------------------------------------------------------------------ water effects (decoration only)
+
+    private static final int WAKE_MILLIS = 450;
+    private static final int SPLASH_MILLIS = 650;
+    private static final int ROCK_MILLIS = 1100;
+
+    /** A bubble of foam behind a swimming shark, or one drop of a splash, in cell units. */
+    private record Foam(double x, double y, double dx, double dy, long start, int millis, double size) {
+    }
+
+    private final java.util.List<Foam> foam = new java.util.ArrayList<>();
+    private final Map<PlayerColor, Long> rocking = new HashMap<>();
+    private final Map<Piece, Double> headings = new HashMap<>();
+    private final Map<Piece, Double> swimming = new HashMap<>();
+
+    /** A short flourish on one spot: a shark reaches the finish, or comes to rest under protection. */
+    private record Burst(double x, double y, long start, boolean finish, Color color) {
+    }
+
+    private static final int BURST_MILLIS = 800;
+    private final java.util.List<Burst> bursts = new java.util.ArrayList<>();
+
+    private void burst(Point2D.Double at, boolean finish, PlayerColor color) {
+        if (effects()) {
+            bursts.add(new Burst(at.x, at.y, System.currentTimeMillis(), finish, Theme.player(color)));
+            updatePulse();
+        }
+    }
+
+    /** A landing under protection (FR-27) shows the shield that now covers the piece. */
+    private void landedOn(Piece piece, Cell cell) {
+        Square square = state.board().squareAt(cell);
+        if (square != null && square.type().isProtected()) {
+            VisualEvents.fire(VisualEvents.Type.SHARK_PROTECTED);
+            burst(cellCenter(cell), false, piece.color());
+        }
+    }
+
+    private void drawBursts(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        for (Burst b : bursts) {
+            double age = (now - b.start()) / (double) BURST_MILLIS;
+            if (age < 0 || age >= 1) {
+                continue;
+            }
+            double x = px(b.x());
+            double y = py(b.y());
+            double grow = Animations.easeOut(age);
+            int alpha = (int) (235 * (1 - age));
+            Color light = b.finish() ? new Color(255, 214, 90) : new Color(150, 226, 255);
+            g.setColor(Theme.alpha(light, alpha));
+            g.setStroke(new BasicStroke((float) (cell * 0.12 * (1 - age) + 1), BasicStroke.CAP_ROUND,
+                    BasicStroke.JOIN_ROUND));
+            if (b.finish()) {
+                for (int i = 0; i < 12; i++) {
+                    double a = Math.PI * i / 6;
+                    g.draw(new Line2D.Double(x + Math.cos(a) * cell * (0.4 + grow), y + Math.sin(a) * cell
+                            * (0.4 + grow), x + Math.cos(a) * cell * (0.7 + 1.7 * grow),
+                            y + Math.sin(a) * cell * (0.7 + 1.7 * grow)));
+                }
+                double r = cell * (0.4 + 1.3 * grow);
+                g.draw(new Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r));
+            } else {
+                double r = cell * (0.55 + 0.35 * grow);
+                Path2D shield = new Path2D.Double();
+                shield.moveTo(x, y - r);
+                shield.lineTo(x + r * 0.86, y - r * 0.55);
+                shield.curveTo(x + r * 0.8, y + r * 0.35, x + r * 0.45, y + r * 0.75, x, y + r);
+                shield.curveTo(x - r * 0.45, y + r * 0.75, x - r * 0.8, y + r * 0.35, x - r * 0.86, y - r * 0.55);
+                shield.closePath();
+                g.setColor(Theme.alpha(Theme.NAVY, alpha));
+                g.setStroke(new BasicStroke((float) (cell * 0.24 * (1 - age) + 2), BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND));
+                g.draw(shield);
+                g.setColor(Theme.alpha(light, alpha));
+                g.setStroke(new BasicStroke((float) (cell * 0.12 * (1 - age) + 1), BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND));
+                g.draw(shield);
+                g.setColor(Theme.alpha(light, alpha / 4));
+                g.fill(shield);
+            }
+        }
+    }
+
+    /**
+     * A chain ring round a Double Block (FR-28): two or more sharks of one colour on one square of the shared
+     * route. It follows the positions, exactly as the rule does.
+     */
+    private void drawBlocks(Graphics2D g) {
+        if (!OceanBoard.active()) {
+            return;
+        }
+        for (Player player : state.players()) {
+            Map<Cell, Integer> count = new HashMap<>();
+            for (Piece piece : player.pieces()) {
+                if (piece.onBoard() && !overrides.containsKey(piece)
+                        && piece.progress() < state.board().homeStartIndex()) {
+                    count.merge(state.board().cellAt(piece.color(), piece.progress()), 1, Integer::sum);
+                }
+            }
+            count.forEach((at, pieces) -> {
+                if (pieces < 2) {
+                    return;
+                }
+                Point2D.Double c = cellCenter(at);
+                double r = cell * 0.68;
+                Ellipse2D ring = new Ellipse2D.Double(px(c.x) - r, py(c.y) - r, 2 * r, 2 * r);
+                g.setColor(Theme.playerDark(player.color()));
+                g.setStroke(new BasicStroke((float) (cell * 0.2)));
+                g.draw(ring);
+                g.setColor(new Color(255, 226, 130));
+                g.setStroke(new BasicStroke((float) (cell * 0.09), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f,
+                        new float[] {(float) (cell * 0.28), (float) (cell * 0.18)}, 0f));
+                g.draw(ring);
+            });
+        }
+    }
+
+    private boolean atmosphere;
+
+    /** Lets the level's weather move in the water: for the live game; a replay board stays still. */
+    public void setAtmosphere(boolean atmosphere) {
+        this.atmosphere = atmosphere;
+        updatePulse();
+    }
+
+    /** Whether the water should keep moving: on screen, with effects allowed. */
+    private boolean ambient() {
+        return atmosphere && state != null && effects() && isShowing();
+    }
+
+    /** Sparkles, glints or rain in the water of the homes; never over a tile. */
+    private void drawWeather(Graphics2D g) {
+        if (!ambient()) {
+            return;
+        }
+        java.awt.geom.Area water = new java.awt.geom.Area();
+        for (Board.Corner corner : Board.Corner.values()) {
+            Rectangle2D r = castleRect(state.board().colorAt(corner));
+            water.add(new java.awt.geom.Area(new RoundRectangle2D.Double(r.getX() + cell * 0.2,
+                    r.getY() + cell * 0.2, r.getWidth() - cell * 0.4, r.getHeight() - cell * 0.4, cell * 0.8,
+                    cell * 0.8)));
+        }
+        OceanWeather.paintLive(g, state.difficulty(), water, cell, System.currentTimeMillis());
+    }
+
+    private static boolean effects() {
+        return !Animations.instant && !Animations.reducedMotion && OceanBoard.active();
+    }
+
+    private void wake(Point2D.Double at, double heading) {
+        if (effects()) {
+            double side = (Math.random() - 0.5) * 0.35;
+            foam.add(new Foam(at.x - Math.cos(heading) * 0.45 - Math.sin(heading) * side,
+                    at.y - Math.sin(heading) * 0.45 + Math.cos(heading) * side, 0, 0, System.currentTimeMillis(),
+                    WAKE_MILLIS, 0.1 + Math.random() * 0.1));
+        }
+    }
+
+    private void splash(Point2D.Double at) {
+        if (effects()) {
+            for (int i = 0; i < 26; i++) {
+                double angle = Math.PI * 2 * i / 26 + Math.random() * 0.3;
+                double speed = 0.5 + Math.random() * 1.1;
+                foam.add(new Foam(at.x, at.y, Math.cos(angle) * speed, Math.sin(angle) * speed,
+                        System.currentTimeMillis(), SPLASH_MILLIS, 0.1 + Math.random() * 0.16));
+            }
+            updatePulse();
+        }
+    }
+
+    private void rock(PlayerColor color) {
+        if (effects()) {
+            rocking.put(color, System.currentTimeMillis());
+            updatePulse();
+        }
+    }
+
+    /** Drops what has faded. @return whether any water is still moving */
+    private boolean waterMoving() {
+        long now = System.currentTimeMillis();
+        foam.removeIf(f -> now - f.start() >= f.millis());
+        rocking.values().removeIf(start -> now - start >= ROCK_MILLIS);
+        bursts.removeIf(b -> now - b.start() >= BURST_MILLIS);
+        return !foam.isEmpty() || !rocking.isEmpty() || !bursts.isEmpty();
+    }
+
+    private void drawMoorings(Graphics2D g) {
+        if (!OceanBoard.active()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        for (Board.Corner corner : Board.Corner.values()) {
+            PlayerColor color = state.board().colorAt(corner);
+            double roll = 0;
+            Long start = rocking.get(color);
+            if (start != null) {
+                double age = Math.min(1, (now - start) / (double) ROCK_MILLIS);
+                roll = Math.sin(age * Math.PI * 5) * (1 - age) * 0.11;
+            }
+            Rectangle2D home = castleRect(color);
+            boolean playing = state.playerOf(color) != null;
+            if (roll != 0) {
+                OceanBoard.paintMooring(g, home, cell, color, playing, SPOTS, roll);
+            } else {
+                double angle = roll;
+                OceanBoard.stamp(g, "mooring " + color + " " + cell + " " + playing, home,
+                        into -> OceanBoard.paintMooring(into, home, cell, color, playing, SPOTS, angle));
+            }
+        }
+    }
+
+    private void drawWater(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        for (Foam f : foam) {
+            double age = (now - f.start()) / (double) f.millis();
+            if (age < 0 || age >= 1) {
+                continue;
+            }
+            double travel = Animations.easeOut(age);
+            double size = cell * f.size() * (1 + age);
+            g.setColor(new Color(235, 250, 255, (int) (210 * (1 - age) * (1 - age))));
+            g.fill(new Ellipse2D.Double(px(f.x() + f.dx() * travel) - size / 2,
+                    py(f.y() + f.dy() * travel) - size / 2, size, size));
+        }
+    }
+
+    private void paintPiece(Graphics2D g, double x, double y, double r, Piece piece, double lift) {
+        if (OceanBoard.active()) {
+            Double turned = headings.get(piece);
+            Double swim = swimming.get(piece);
+            double look = turned != null ? turned : heading(piece);
+            if (lift == 0 && swim == null && turned == null) {
+                OceanBoard.stamp(g, "piece " + piece.color() + " " + r + " " + look,
+                        new Rectangle2D.Double(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6),
+                        into -> OceanBoard.paintPiece(into, x, y, r, piece.color(), 0, look, Double.NaN));
+            } else {
+                OceanBoard.paintPiece(g, x, y, r, piece.color(), lift, look, swim != null ? swim : Double.NaN);
+            }
+        } else {
+            paintPawn(g, x, y, r, piece.color(), lift);
+        }
+    }
+
+    private static double direction(Point2D.Double from, Point2D.Double to) {
+        return Math.atan2(to.y - from.y, to.x - from.x);
+    }
+
+    /** Towards the next square of its route; at home and in the middle the shark looks up. */
+    private double heading(Piece piece) {
+        Board b = state.board();
+        if (!piece.onBoard() || piece.progress() + 1 >= b.finishIndex()) {
+            return -Math.PI / 2;
+        }
+        Cell here = b.cellAt(piece.color(), piece.progress());
+        Cell next = b.cellAt(piece.color(), piece.progress() + 1);
+        return Math.atan2(next.row() - here.row(), next.col() - here.col());
     }
 
     private int order(Piece p) {
@@ -891,7 +1261,11 @@ public class BoardComponent extends JComponent {
             public void paintIcon(java.awt.Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 Theme.antialias(g2);
-                paintPawn(g2, x + size / 2.0, y + size * 0.55, size * 0.46, color);
+                if (OceanBoard.active()) {
+                    Brand.paintMedallion(g2, color, x + size / 2.0, y + size / 2.0, size * 0.45);
+                } else {
+                    paintPawn(g2, x + size / 2.0, y + size * 0.55, size * 0.46, color);
+                }
                 g2.dispose();
             }
 
@@ -964,6 +1338,9 @@ public class BoardComponent extends JComponent {
         Theme.paintMark(g, color, cx, y - r * 0.61, r * 0.6);
     }
 
+    /** How long a banner stays (ms). */
+    private static final int BANNER_MILLIS = 2300;
+
     private void drawBanner(Graphics2D g) {
         if (bannerText == null) {
             return;
@@ -971,7 +1348,7 @@ public class BoardComponent extends JComponent {
         double alpha = 1.0;
         if (!Animations.instant) {
             long t = System.currentTimeMillis() - bannerStart;
-            if (t > 2300) {
+            if (t > BANNER_MILLIS) {
                 bannerText = null;
                 return;
             }
@@ -989,7 +1366,7 @@ public class BoardComponent extends JComponent {
         g2.fill(new RoundRectangle2D.Double(x + 2, y + 5, w, h, h, h));
         g2.setColor(bannerColor);
         g2.fill(new RoundRectangle2D.Double(x, y, w, h, h, h));
-        g2.setColor(Color.WHITE);
+        g2.setColor(OceanBoard.active() ? new Color(0xF2CC55) : Color.WHITE);
         g2.setStroke(new BasicStroke(2.5f));
         g2.draw(new RoundRectangle2D.Double(x, y, w, h, h, h));
         g2.setFont(font);

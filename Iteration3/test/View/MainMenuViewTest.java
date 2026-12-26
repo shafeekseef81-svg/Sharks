@@ -88,8 +88,6 @@ class MainMenuViewTest {
     private static final String[] OPTION_LABELS = {"New Game", "Game History", "Question Management", "How to Play",
             "Exit"};
     private static final String[] TEXT_NAMES = {"menu.eyebrow", "menu.subtitle"};
-    /** Smallest board preview that still reads as a Ludo board rather than a coloured smudge. */
-    private static final int READABLE_BOARD = 150;
 
     // ------------------------------------------------------------------ FR-01: the four menu options
 
@@ -255,38 +253,21 @@ class MainMenuViewTest {
     }
 
     @Test
-    @DisplayName("NFR-23: the board preview is shown and readable at every supported window size")
-    void boardPreviewIsShownAtEverySupportedSize() {
+    @DisplayName("NFR-23: the menu picture is packed, and the column leaves the shark's side of the screen free")
+    void theColumnLeavesThePictureFree() {
         onEdt(() -> {
+            assertNotNull(View.components.Assets.image("menu"), "the menu picture must be in the build");
             MainMenuView menu = newMenu();
             for (int[] size : SUPPORTED_SIZES) {
                 layoutAt(menu, size[0], size[1]);
-                Component hero = child(menu, "menu.hero");
-                Component board = child(menu, "menu.board");
-                assertTrue(hero.isVisible() && board.isVisible(),
-                        "the board preview is not shown at " + name(size));
-                assertTrue(insideScreen(menu, hero),
-                        "the board preview is not fully inside the screen at " + name(size)
-                                + ": " + box(hero));
-                assertTrue(board.getWidth() >= READABLE_BOARD && board.getHeight() >= READABLE_BOARD,
-                        "the board shrank to " + box(board) + " at " + name(size)
-                                + ", which is below the readable size of " + READABLE_BOARD + "px");
+                Component col = child(menu, "menu.column");
+                Rectangle r = SwingUtilities.convertRectangle(col.getParent(), col.getBounds(), menu);
+                assertTrue(r.x + r.width <= size[0] * 0.56,
+                        "at " + name(size) + " the column reaches " + (r.x + r.width) + " px of " + size[0]);
             }
         });
     }
 
-    @Test
-    @DisplayName("NFR-23: at the smallest supported window the board is still a good size")
-    void boardKeepsAGoodSizeAtTheSmallestWindow() {
-        onEdt(() -> {
-            MainMenuView menu = newMenu();
-            layoutAt(menu, MINIMUM[0], MINIMUM[1]);
-            Component board = child(menu, "menu.board");
-            assertTrue(board.getWidth() >= 300,
-                    "at " + name(MINIMUM) + " the board is only " + box(board)
-                            + "; the menu column leaves enough room for at least 300px");
-        });
-    }
 
     @Test
     @DisplayName("FR-01: the title is never cut off, whichever display font the computer has")
@@ -324,13 +305,10 @@ class MainMenuViewTest {
         onEdt(() -> {
             MainMenuView menu = newMenu();
             layoutAt(menu, NORMAL[0], NORMAL[1]);
-            Component hero = child(menu, "menu.hero");
             Component title = child(menu, "menu.title");
             assertAll("designed layout",
-                    () -> assertEquals(540, hero.getWidth(), "board preview width"),
-                    () -> assertEquals(470, hero.getHeight(), "board preview height"),
-                    () -> assertEquals(430, title.getWidth(), "title width"),
-                    () -> assertTrue(title.getHeight() >= 140, "title height must not shrink below the design"),
+                    () -> assertEquals(430, title.getWidth(), "logo width"),
+                    () -> assertEquals(150, title.getHeight(), "logo height"),
                     () -> assertEquals(390, button(menu, "menu.newGame").getWidth(), "menu button width"),
                     () -> assertEquals(60, button(menu, "menu.newGame").getHeight(), "New Game height"),
                     () -> assertEquals(54, button(menu, "menu.exit").getHeight(), "Exit height"));

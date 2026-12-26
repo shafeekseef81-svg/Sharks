@@ -40,7 +40,13 @@ public class CustomButton extends JButton {
         /** Destructive action. */
         DANGER,
         /** Small dashed button (unused since the prototype demo panel was removed; T01 may delete it). */
-        DEMO
+        DEMO,
+        /** Premium Ocean: the slanted yellow main action. */
+        HERO,
+        /** Premium Ocean: a slanted outline beside the main action. */
+        OUTLINE,
+        /** Premium Ocean: a row of the main menu, icon and text from the left with a line under it. */
+        MENU
     }
 
     private final Variant variant;
@@ -199,6 +205,9 @@ public class CustomButton extends JButton {
             case GHOST -> new Color(255, 255, 255, 0);
             case DANGER -> Theme.DANGER;
             case DEMO -> new Color(255, 255, 255, 14);
+            case HERO -> Theme.SHARK_YELLOW;
+            case OUTLINE -> Theme.alpha(Theme.NAVY, 170);
+            case MENU -> new Color(255, 255, 255, 0);
         };
     }
 
@@ -217,10 +226,65 @@ public class CustomButton extends JButton {
         return (c.getRed() * 299 + c.getGreen() * 587 + c.getBlue() * 114) / 1000 > 170;
     }
 
+    /** The three Premium Ocean styles; one line of text each. */
+    private void paintOcean(Graphics2D g2) {
+        int w = getWidth();
+        int h = getHeight();
+        boolean pressed = getModel().isArmed() && getModel().isPressed();
+        double slant = h * 0.24;
+        java.awt.geom.Path2D.Double shape = new java.awt.geom.Path2D.Double();
+        if (variant == Variant.MENU) {
+            shape.append(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 4, 8, 8), false);
+        } else {
+            shape.moveTo(slant + 1.5, 1.5);
+            shape.lineTo(w - 1.5, 1.5);
+            shape.lineTo(w - 1.5 - slant, h - 2.5);
+            shape.lineTo(1.5, h - 2.5);
+            shape.closePath();
+        }
+        Color fill = fillColor();
+        if (variant == Variant.MENU) {
+            fill = Theme.alpha(Color.WHITE, (int) (34 * hover) + (pressed ? 30 : 0));
+        } else if (!isEnabled()) {
+            fill = new Color(0x8E97B3);
+        } else {
+            fill = Theme.mix(fill, pressed ? Color.BLACK : Color.WHITE, pressed ? 0.12 : 0.28 * hover);
+        }
+        g2.setColor(fill);
+        g2.fill(shape);
+        if (variant == Variant.OUTLINE) {
+            g2.setColor(Theme.SHARK_YELLOW);
+            g2.setStroke(new BasicStroke(1.8f));
+            g2.draw(shape);
+        } else if (variant == Variant.MENU) {
+            g2.setColor(new Color(255, 255, 255, 80));
+            g2.fillRect(10, h - 1, w - 20, 1);
+        }
+        if (isFocusOwner() && isEnabled()) {
+            Theme.paintFocusRing(g2, new RoundRectangle2D.Double(slant / 2 + 4, 4.5, w - slant - 8, h - 10, 8, 8));
+        }
+        g2.setFont(getFont());
+        FontMetrics fm = g2.getFontMetrics();
+        Icon icon = getIcon();
+        int iconW = icon == null ? 0 : icon.getIconWidth() + getIconTextGap();
+        int x = getHorizontalAlignment() == SwingConstants.LEFT ? getInsets().left
+                : (w - iconW - fm.stringWidth(getText())) / 2;
+        if (icon != null) {
+            icon.paintIcon(this, g2, x, (h - icon.getIconHeight()) / 2);
+        }
+        g2.setColor(variant == Variant.HERO ? Theme.NAVY : Color.WHITE);
+        g2.drawString(getText(), x + iconW, (h + fm.getAscent() - fm.getDescent()) / 2f);
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         Theme.antialias(g2);
+        if (variant == Variant.HERO || variant == Variant.OUTLINE || variant == Variant.MENU) {
+            paintOcean(g2);
+            g2.dispose();
+            return;
+        }
         int w = getWidth();
         int h = getHeight();
         boolean enabled = isEnabled();

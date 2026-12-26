@@ -61,7 +61,8 @@ class GameRecordTest {
         assertThrows(IllegalArgumentException.class, () -> record("Shafeek", "", "", ""));
         assertThrows(IllegalArgumentException.class, () -> record("Shafeek", "Rakan"));
         assertThrows(IllegalArgumentException.class, () -> record("A", "B", "C", "D", "E"));
-        assertThrows(IllegalArgumentException.class, () -> record("Shafeek", "Rakan", "", "Noa"));
+        assertEquals("place 4 follows an empty place", assertThrows(IllegalArgumentException.class,
+                () -> record("Shafeek", "Rakan", "", "Noa")).getMessage(), "B16: the message names the right place");
         assertThrows(NullPointerException.class, () -> record("Shafeek", "Rakan", null, ""));
         assertThrows(NullPointerException.class,
                 () -> new GameRecord(1, Difficulty.EASY, END, null, "00:00:00"));

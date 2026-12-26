@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The hooks that let other features follow the animations, without being able to change them. */
-class VisualEventsTest {
+class AnimationEventsTest {
 
     private final boolean instant = Animations.instant;
     private final List<VisualEvents.Type> seen = new ArrayList<>();
@@ -48,7 +48,7 @@ class VisualEventsTest {
     void aSixAndTheTurnAreReportedWithoutChangingTheGame() throws Exception {
         GameModel game = game();
         Player before = game.currentPlayer();
-        stops.add(VisualEvents.listen(seen::add));
+        stops.add(VisualEvents.observe(seen::add));
         SwingUtilities.invokeAndWait(() -> {
             GameBoardView view = new GameBoardView();
             view.bind(game);
@@ -64,7 +64,7 @@ class VisualEventsTest {
         GameModel game = game();
         Piece piece = game.currentPlayer().pieces().get(0);
         PiecePlacement.place(piece, 0);                       // the start square is protected (FR-27)
-        stops.add(VisualEvents.listen(seen::add));
+        stops.add(VisualEvents.observe(seen::add));
         SwingUtilities.invokeAndWait(() -> {
             BoardComponent board = new BoardComponent();
             board.setGame(game);
@@ -94,17 +94,17 @@ class VisualEventsTest {
 
     @Test
     void aRollReportsItsStartAndItsResult() throws Exception {
-        stops.add(VisualEvents.listen(seen::add));
+        stops.add(VisualEvents.observe(seen::add));
         roll(() -> { });
         assertEquals(List.of(VisualEvents.Type.DICE_ROLL_STARTED, VisualEvents.Type.DICE_LANDED), seen);
     }
 
     @Test
     void aFailingListenerDoesNotStopTheRollOrTheOtherListeners() throws Exception {
-        stops.add(VisualEvents.listen(type -> {
+        stops.add(VisualEvents.observe(type -> {
             throw new IllegalStateException("broken listener");
         }));
-        stops.add(VisualEvents.listen(seen::add));
+        stops.add(VisualEvents.observe(seen::add));
         int[] finished = {0};
         roll(() -> finished[0]++);
         assertEquals(1, finished[0], "the game still hears that the roll ended");
@@ -113,7 +113,7 @@ class VisualEventsTest {
 
     @Test
     void aRemovedListenerHearsNothing() throws Exception {
-        VisualEvents.listen(seen::add).run();
+        VisualEvents.observe(seen::add).run();
         roll(() -> { });
         assertEquals(List.of(), seen);
     }

@@ -1,0 +1,122 @@
+Educational Ludo - Team Sharks, Premium Ocean Edition: sound assets (bonus B22)
+
+All 32 sounds in this folder are AI-generated originals, supplied by Mohamed Zereny on 26/12/2026
+(OpenAI Sound via ChatGPT). No existing recordings, samples, voices or known melodies were requested.
+music/ and ambience/ are IMA ADPCM (converted by tools/audio/ConvertAssets.java); sfx/ are 16-bit PCM.
+The originals and the asset manifest stay outside Git. The prompts follow, as recorded with the files.
+
+== music-easy.wav ==
+music-easy.wav: OpenAI Sound via ChatGPT. Original instrumental tropical gameplay, relaxed 100 BPM requested, nylon guitar, marimba, shaker, electric bass, warm synth pad, no vocals, stable loopable groove. The approved 48s take was time-stretched to a 60s loop with a short circular crossfade and gain adjustment; exported as stereo PCM16 44.1kHz. Tempo target is approximately 80 BPM; actual tempo and perceived seam not independently auditioned.
+
+== Music and ambience ==
+Original AI-generated Sound plugin audio, 26/12/2026. No existing recordings requested. All loops circular-crossfaded, resampled to PCM16 44.1kHz, loudness/peak leveled. Actual tempo and musical seam quality require listening.
+
+SHARKS Premium Ocean Edition — AI-generated asset batch
+Date: 2026-12-26. Original generated artwork and music for the Sharks team.
+Images: OpenAI ImageGen via ChatGPT.
+top-hammerhead.png: single anatomically accurate hammerhead, overhead dorsal view, head east, neutral swimming, daylight from upper left, realistic skin, transparent background, no water or other elements.
+top-whale.png: same top-view direction/framing/light, whale shark with blunt head and natural cream spots on slate blue.
+top-tiger.png: same top-view direction/framing/light, tiger shark with natural dark stripes and olive-gray back.
+top-white.png: same top-view direction/framing/light, great white with steel gray back and crescent caudal fin.
+yacht.png: premium photorealistic white luxury expedition yacht, straight overhead, bow up, white and teak without player stripe, isolated transparent background.
+compass.png: brushed stainless steel round medallion, shark fin and two waves in relief, front overhead view, transparent exterior, no lettering.
+sea-easy.png: directly overhead tropical turquoise water, subdued reefs and foam at edges, calm middle, no game objects.
+Transparent images were proportionally fitted and padded to the specified canvas sizes; top shark originals were enlarged from 1254 px square.
+music-easy.wav: OpenAI Sound via ChatGPT. Original instrumental tropical gameplay, relaxed 100 BPM requested, nylon guitar, marimba, shaker, electric bass, warm synth pad, no vocals, stable loopable groove. The approved 48s take was time-stretched to a 60s loop with a short circular crossfade and gain adjustment; exported as stereo PCM16 44.1kHz. Tempo target is approximately 80 BPM; actual tempo and perceived seam not independently auditioned.
+
+
+music-opening.wav
+A brief cinematic underwater instrumental rise from deep low oceanic resonance, muted strings and glistening harmonics, ending in a gentle deep hit with a clean decay; premium original eight-second game opening
+
+music-menu.wav
+64 BPM steady 4/4 instrumental cinematic underwater score, dark warm sustained strings, subtle synth pad and occasional softly plucked harmonics, mysterious peaceful depth, no drums. Consistent tonal center and texture.
+
+music-setup.wav
+80 BPM 4/4 instrumental preparation score, deep warm ambient pads and gentle soft muted mallet pulse, subtle bass, anticipation, sophisticated oceanic cinematic feel. Even gentle groove throughout.
+
+music-medium.wav
+96 BPM 4/4 original cinematic maritime adventure score, warm chamber strings and mellow marimba, elegant steady percussion, sunset at sea, confident rhythmic groove, low distraction.
+
+music-hard.wav
+120 BPM 4/4 original cinematic maritime storm score, restrained low drums, dark minor key strings, pulsing low bass and subtle metallic accents, competitive focused urgency, comfortable looping.
+
+music-question.wav
+64 BPM 4/4 quiet instrumental thinking music, sparse soft felt piano single notes and unobtrusive ambient pad, subtle tension and calm for reading, no rhythmic distraction.
+
+music-final.wav
+120 BPM 4/4 original cinematic ocean racing final-stage underscore, energetic low percussion, warm urgent staccato strings and rising hopeful harmonies, no explosive climax, steady repeat-friendly tension.
+
+music-victory.wav
+100 BPM original triumphant cinematic instrumental game victory, confident noble brass and warm uplifting strings, percussion and shimmer, build to a clear satisfying final chord and decay before end
+
+amb-underwater.wav
+Underwater ambience only, softly muffled deep low rumble and occasional tiny gentle bubbles, calm diffuse underwater listening perspective. Steady texture, no music.
+
+amb-easy.wav
+Gentle real tropical shoreline ocean waves, lapping rhythm, quiet water bubbles, steady low surf, no voices or birds or music.
+
+amb-medium.wav
+Moderate rolling ocean waves and light soft sea wind at sunset, natural rhythmic surf, consistent texture, no music.
+
+amb-hard.wav
+Strong realistic open Atlantic waves and wind at night, continuous distant turbulent surf, no thunder or lightning hit, no music.
+
+== Sound effects ==
+Sound plugin — original generated audio, 26/12/2026. Technical processing: resample mono 44.1kHz PCM16; onset trim; duration limit; short fade; peak leveling.
+
+sfx-button.wav
+A single very short gentle watery UI tick, crisp soft droplet contact, no tail
+
+sfx-screen.wav
+A single soft underwater whoosh for page transition, airy swish rises and falls quickly
+
+sfx-turn.wav
+Two soft clear glassy notes, a gentle player-turn notification, close together and immediate
+
+sfx-tail-slap.wav
+Heavy realistic shark tail slapping the surface of water once, sharp watery impact then short splash
+
+sfx-roll.wav
+One hard resin die tumbling across a hard wooden and stone tray, rapid little irregular rattling knocks slowing down; no final big knock
+
+sfx-dice-land.wav
+A single solid hard resin dice landing knock on a shallow wood tray, dry and substantial
+
+sfx-six.wav
+Bright short reward sound, a rising original three-tone mallet and shimmering accent, positive and refined
+
+sfx-special-die.wav
+Short energetic underwater charge rising rapidly then a powerful clean release with subtle metallic resonance
+
+sfx-step.wav
+One tiny quiet swimming blip, soft short water bubble pop, perfect for repeated game steps
+
+sfx-land.wav
+One small neatly bounded water splash, like a small fish darting and stopping
+
+sfx-capture.wav
+A strong sudden water splash with low impact thump and a scattering of droplets, like a large shark lunging, no animal cry
+
+sfx-double-block.wav
+Two machined metal mechanisms click together in tandem and lock firmly, with a soft underwater characteristic
+
+sfx-protection.wav
+A soft shield shimmer, gently rising airy glass resonances with a delicate watery ripple
+
+sfx-correct.wav
+A gentle rising two or three-note original positive chime, soft glass mallet, polished and clear
+
+sfx-wrong.wav
+A soft falling muted two-note notification, reassuring and restrained, no abrasive buzzer
+
+sfx-surprise.wav
+A short fast circular whirlpool swirl builds and resolves into a mysterious reveal chime, cinematic aquatic
+
+sfx-finish.wav
+A satisfying positive arrival chime with a brief elegant water splash, warm original three-note rising tone
+
+sfx-victory.wav
+Short original triumphant brass and percussion fanfare hit, heroic but compact, no recognizable melody
+
+sfx-thunder.wav
+Distant deep thunder rumbling over open sea, subdued and diffuse without a close sharp crack

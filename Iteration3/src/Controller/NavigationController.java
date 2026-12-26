@@ -32,9 +32,11 @@ import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import View.audio.AudioDirector;
 import View.components.Icons;
 import View.components.ModalOverlay;
 import View.components.Theme;
+import View.components.VisualEvents;
 import Model.AdminAccount;
 import Model.AdminAccountStore;
 import Model.AdminAuthenticator;
@@ -71,7 +73,9 @@ import View.StatisticsView;
  * <p>Owner: Rakan Ziyan (Task 02). In Iteration 3 every menu option opens its screen (FR-01, FR-02): Game
  * History (T3-05, Shafeek), and Question Management through the administrator login (T3-03, T3-04, Mohamed).
  * Assignment 7 adds How to Play (bonus B12, Rakan), and Statistics opened from Game History (B14, Rakan) with
- * Export to Excel there (B15, Rakan).
+ * Export to Excel there (B15, Rakan). Bonus B22 (Rakan): every screen tells the {@link AudioDirector} where the
+ * player is, so the music and the ambience follow the screens; a screen change and every button press are
+ * announced through {@link VisualEvents}, which gives them their sounds.
  */
 public final class NavigationController {
 
@@ -113,6 +117,10 @@ public final class NavigationController {
     private GameBoardView gameView;
     private GameSettings lastSettings;
     private String current;
+    /** B22: music and ambience by screen. */
+    private final AudioDirector audio = AudioDirector.shared();
+    /** B22: the results are shown again after a replay: no victory music and no whoosh (as B17's sequence). */
+    private boolean quietResults;
     /** B15: asks where to save the export; null means cancelled. Tests replace it. */
     private Function<String, Path> exportChooser = this::chooseExportFile;
     private Runnable exitHandler = () -> {
@@ -204,6 +212,7 @@ public final class NavigationController {
         }
         frame.setIconImages(icons);
         frame.setMinimumSize(new Dimension(1024, 640));
+        VisualEvents.watchButtons();            // B22: every button press, on every screen, is announced
         show(MENU);
     }
 
@@ -216,7 +225,12 @@ public final class NavigationController {
 
     private void show(String name) {
         ModalOverlay.closeAll();
+        boolean backFromReplay = RESULTS.equals(name) && quietResults;
+        if (current != null && !name.equals(current) && !backFromReplay) {
+            VisualEvents.fire(VisualEvents.Event.SCREEN_SHOWN);
+        }
         current = name;
+        playSceneOf(name);
         cardLayout.show(cards, name);
         JComponent screen = screens.get(name);
         frame.getRootPane().setDefaultButton(defaultButtonOf(screen));
@@ -225,6 +239,17 @@ public final class NavigationController {
         }
         cards.revalidate();
         cards.repaint();
+    }
+
+    /** B22: the music and ambience of a screen; the menu's own screens keep the menu's music. */
+    private void playSceneOf(String name) {
+        switch (name) {
+            case SETUP -> audio.scene(AudioDirector.Scene.SETUP);
+            case GAME -> audio.game(lastSettings == null ? Difficulty.EASY : lastSettings.difficulty());
+            case RESULTS -> audio.scene(quietResults ? AudioDirector.Scene.RESULTS : AudioDirector.Scene.VICTORY);
+            case REPLAY -> audio.replay(game.model() == null ? Difficulty.EASY : game.model().difficulty());
+            default -> audio.scene(AudioDirector.Scene.MENU);
+        }
     }
 
     private static JButton defaultButtonOf(JComponent screen) {
@@ -434,6 +459,7 @@ public final class NavigationController {
     public void showResults(List<Player> ranking, Difficulty difficulty, String durationText) {
         resultsView.showResults(ranking, difficulty, durationText);
         resultsView.setReplayAvailable(game.matchRecord() != null);
+        quietResults = false;
         show(RESULTS);
     }
 
@@ -451,6 +477,7 @@ public final class NavigationController {
     /** B17: back to the same results; the victory sequence does not start again. */
     private void closeReplay() {
         resultsView.keepOnNextShow();
+        quietResults = true;
         show(RESULTS);
     }
 

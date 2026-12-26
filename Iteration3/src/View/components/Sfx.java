@@ -2,25 +2,30 @@ package View.components;
 
 import java.awt.GraphicsEnvironment;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
-import java.util.concurrent.LinkedBlockingQueue;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.SourceDataLine;
+import View.audio.AudioDirector;
+import View.audio.AudioEngine;
+import View.audio.AudioSettings;
+import View.audio.SoundEffect;
 
 /**
- * Game sounds (bonus B8, "Tabletop Reef"). Every sound is synthesised here in code: no sound files and no
- * library. Sounds are mixed on one background thread into one audio line, so they can overlap and the game
- * never waits for them.
+ * Game sounds (bonus B8, "Tabletop Reef"; recorded sounds since bonus B22). The game's screens call
+ * {@link #play} at the moment a sound belongs to, exactly as in B8. Since B22, each call plays the recorded
+ * sound of the Premium Ocean Edition ({@link SoundEffect} of the same name). The {@link AudioDirector} plays
+ * it on the effects channel, mixed with the music and the ambience. B8's own mixing line is gone, so nothing is
+ * heard twice. The sound B8 makes in code ({@link #synthesise}) is now the fallback, used when a recorded file
+ * is missing.
+ *
+ * <p>Moments that had no sound in B8 (a button, a screen change, a new turn, the dice landing...) are not added
+ * here. The screen announces them through {@link VisualEvents}, and the audio system gives them their sounds.
  *
  * <p>Sound only adds to what the screen already shows; it never carries information of its own. It is
  * silent in instant mode (the tests), on a computer without a display or an audio device, when the player
  * mutes it, or with {@code -Dsharks.sound=off}. Any audio error turns sound off for the session, without a
- * message: the game goes on.
+ * message: the game goes on. Mute is kept with the other sound settings ({@link AudioSettings}): it mutes the
+ * music and the ambience too, and it is remembered between runs.
  */
 public final class Sfx {
 
@@ -43,22 +48,26 @@ public final class Sfx {
         /** A piece reaches the finish. */
         FINISH,
         /** The game is won. */
-        VICTORY
+        VICTORY;
+
+        /** @return the recorded effect this sound plays (B22) */
+        public SoundEffect effect() {
+            return SoundEffect.valueOf(name());
+        }
     }
 
     private static final float RATE = 44_100f;
-    private static final Map<Sound, float[]> SAMPLES = new EnumMap<>(Sound.class);
-    private static final LinkedBlockingQueue<float[]> QUEUE = new LinkedBlockingQueue<>();
-    private static volatile boolean muted;
-    private static volatile boolean broken = "off".equalsIgnoreCase(System.getProperty("sharks.sound"));
-    private static Thread mixer;
+    private static final boolean OFF = "off".equalsIgnoreCase(System.getProperty("sharks.sound"));
     /** For tests: the sounds asked for, in order (also when silent). */
     private static final List<Sound> requested = new ArrayList<>();
 
     private Sfx() {
     }
 
-    /** Plays {@code sound} soon, mixed with any sound already playing; returns at once. */
+    /**
+     * Plays {@code sound} soon, mixed with any sound already playing; returns at once. The audio system decides
+     * whether it is heard (sound on, not muted, not too soon after the same sound).
+     */
     public static void play(Sound sound) {
         synchronized (requested) {
             requested.add(sound);
@@ -66,28 +75,23 @@ public final class Sfx {
                 requested.remove(0);
             }
         }
-        if (!audible()) {
-            return;
-        }
-        float[] samples;
-        synchronized (SAMPLES) {
-            samples = SAMPLES.computeIfAbsent(sound, Sfx::synthesise);
-        }
-        startMixer();
-        QUEUE.offer(samples);
+        AudioDirector.shared().effect(sound.effect(), () -> synthesise(sound));
     }
 
     /** Whether sound would be heard now. */
     public static boolean audible() {
-        return !muted && !broken && !Animations.instant && !GraphicsEnvironment.isHeadless();
+        return !isMuted() && !OFF && !Animations.instant && !GraphicsEnvironment.isHeadless()
+                && !AudioEngine.shared().failed();
     }
 
     public static boolean isMuted() {
-        return muted;
+        return AudioSettings.shared().muted();
     }
 
+    /** Mutes or unmutes all the game's sound: effects, music and ambience (M key, the Sound switches). */
     public static void setMuted(boolean on) {
-        muted = on;
+        AudioDirector.shared();                             // it follows the settings and tells the mixer
+        AudioSettings.shared().setMuted(on);
     }
 
     /** For tests: the sounds asked for since the last call, oldest first. */
@@ -99,67 +103,9 @@ public final class Sfx {
         }
     }
 
-    // ------------------------------------------------------------------ mixing
-
-    private static synchronized void startMixer() {
-        if (mixer != null) {
-            return;
-        }
-        mixer = new Thread(Sfx::mixLoop, "sharks-sound");
-        mixer.setDaemon(true);
-        mixer.start();
-    }
-
-    private static void mixLoop() {
-        AudioFormat format = new AudioFormat(RATE, 16, 1, true, false);
-        try (SourceDataLine line = AudioSystem.getSourceDataLine(format)) {
-            int chunk = (int) (RATE / 100);                  // 10 ms
-            line.open(format, chunk * 2 * 8);
-            line.start();
-            List<int[]> voices = new ArrayList<>();          // {index into samples} paired with the samples
-            List<float[]> playing = new ArrayList<>();
-            byte[] out = new byte[chunk * 2];
-            while (true) {
-                if (playing.isEmpty()) {
-                    float[] next = QUEUE.take();               // sleeps while there is nothing to play
-                    playing.add(next);
-                    voices.add(new int[] {0});
-                }
-                for (float[] next; (next = QUEUE.poll()) != null; ) {
-                    playing.add(next);
-                    voices.add(new int[] {0});
-                }
-                for (int i = 0; i < chunk; i++) {
-                    float sum = 0;
-                    for (int v = 0; v < playing.size(); v++) {
-                        int[] at = voices.get(v);
-                        float[] s = playing.get(v);
-                        if (at[0] < s.length) {
-                            sum += s[at[0]++];
-                        }
-                    }
-                    // Soft limiter: overlapping sounds never clip harshly.
-                    float limited = (float) Math.tanh(sum * 1.2);
-                    int pcm = (int) (limited * 32767 * 0.8);
-                    out[2 * i] = (byte) pcm;
-                    out[2 * i + 1] = (byte) (pcm >> 8);
-                }
-                for (int v = playing.size() - 1; v >= 0; v--) {
-                    if (voices.get(v)[0] >= playing.get(v).length) {
-                        playing.remove(v);
-                        voices.remove(v);
-                    }
-                }
-                line.write(out, 0, out.length);
-            }
-        } catch (Exception | LinkageError e) {
-            broken = true;                                   // no device, or it failed: the game stays silent
-            QUEUE.clear();
-        }
-    }
-
     // ------------------------------------------------------------------ synthesis
 
+    /** B8's sound made in code: the fallback when the recorded file of {@code sound} is missing. */
     static float[] synthesise(Sound sound) {
         Random noise = new Random(sound.ordinal() * 7919L);
         return switch (sound) {

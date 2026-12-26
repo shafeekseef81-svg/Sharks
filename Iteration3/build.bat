@@ -1,5 +1,6 @@
 @echo off
-rem Builds EducationalLudo.jar from src\ (Model, View, View\components, View\ocean, Controller).
+rem Builds EducationalLudo.jar from src\ (Model, View, View\components, View\ocean, View\audio, Controller),
+rem the pictures (assets\images, res\) and the sounds (resources\).
 rem Needs a JDK 17 or later; no internet connection. Uses only relative paths, so it also works
 rem from folders whose names contain Hebrew letters.
 rem A new package must be added to the javac line below (owner: Rakan, SM).
@@ -20,7 +21,7 @@ mkdir build\classes
 mkdir build\h2
 
 echo Compiling the sources...
-javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\View\ocean\*.java src\Controller\*.java
+javac --release 17 -encoding UTF-8 -cp %H2% -d build\classes src\Model\*.java src\View\*.java src\View\components\*.java src\View\ocean\*.java src\View\audio\*.java src\Controller\*.java
 if errorlevel 1 goto failed
 
 echo Adding the pictures...
@@ -28,7 +29,14 @@ mkdir build\classes\assets\images
 copy /y assets\images\*.* build\classes\assets\images >nul
 if errorlevel 1 goto failed
 rem The packed images (res\) go into the JAR beside the classes.
-xcopy res build\classes /E /I /Q /Y >nul || exit /b 1
+xcopy res build\classes /e /i /q /y >nul
+if errorlevel 1 goto failed
+rem B22: the sounds (resources\audio) go next to the classes, so the tests and the JAR find them as /audio/...
+if not exist resources goto nosounds
+echo Adding the sounds...
+xcopy /e /i /q /y resources build\classes >nul
+if errorlevel 1 goto failed
+:nosounds
 
 echo Adding the H2 database engine...
 pushd build\h2

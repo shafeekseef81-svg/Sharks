@@ -72,7 +72,7 @@ All classes are in the package `View.audio`. The package imports nothing from `C
 - **Gain:** the square of the slider position.
 
 ## Integration hooks
-`docs/B22_integration.patch` holds every change below. To apply it, run `git apply Iteration3/docs/B22_integration.patch` from the repository root. On 26/12 it applied cleanly to `main` 0db2a7a, giving 9 files, +436 −92.
+`docs/B22_integration.patch` holds every change below. To apply it, run `git apply Iteration3/docs/B22_integration.patch` from the repository root. `docs/.gitattributes` keeps the patch's bytes exact. If a copy of the patch has gained Windows line endings anyway, add `--ignore-whitespace`. On 26/12 it applied cleanly to `main` 0db2a7a, giving 9 files, +436 −92.
 
 | File (owner) | Change |
 |---|---|

@@ -1,6 +1,6 @@
 # B16 – Mutation testing and coverage report (bonus, Assignment 7)
 
-Owner: Rakan Ziyan. Date: 24/12/2026. Branch: `feature/rakan/B16-qa`.
+Owner: Rakan Ziyan. Date: 26/12/2026, on `main` at `0db2a7a` (B12–B15 and B17 merged). Branch: `feature/rakan/B16-qa`.
 
 This is QA work beyond what the assignments asked for. Coverage shows which lines the tests *run*. Mutation
 testing shows whether the tests would *notice* if a line were wrong: PIT makes small changes to the code
@@ -29,13 +29,14 @@ sh tools/qa/run_qa.sh mutation   # PIT only, about 1 minute
 | | Coverage (JaCoCo) | Mutation testing (PIT) |
 |---|---|---|
 | Classes | the whole program | 8 Model classes: `HistoryStore`, `GameHistoryQuery`, `GameRecord`, `GameClock`, `PlayerStatistics`, `HistoryExporter`, `StandardSquareRules`, `StandardMoveEngine` |
-| Tests | the whole suite (1083 tests) | the Model tests (`Model.*Test`) |
+| Tests | the whole suite (1120 tests) | the Model tests (`Model.*Test`) |
 | Why these classes | – | the game history (Game.csv, statistics, export), the game clock and the two core rule classes: the places where a wrong `<` or a lost line would give a wrong result without a crash |
 
 ## 3. Mutation testing: before and after
 
-"Before" is the code at the start of B16 (after B12–B15). "After" adds 9 new test methods (7 in `HistoryStoreTest`,
-2 in `PlayerStatisticsTest`) and two stronger assertions (`HistoryExporterTest`, `GameRecordTest`). No game
+"Before" is the code at the start of B16 (24/12, after B12–B15). "After" adds 9 new test methods (7 in
+`HistoryStoreTest`, 2 in `PlayerStatisticsTest`) and two stronger assertions (`HistoryExporterTest`,
+`GameRecordTest`). It was run again on 26/12 on `main` with B17 merged, with exactly the same result. No game
 code was changed.
 
 | Class | Mutants | Killed before | Killed after | Not killed now, and why |
@@ -70,7 +71,7 @@ code was changed.
 | PlayerStatistics line 74 | In a full tie the name decides the order. No test had the names in reverse order of first appearance, so the name rule could be removed unnoticed. | `fullTieIsOrderedByName` |
 | PlayerStatistics line 166 | `59` minutes/seconds was never tested as valid, so `< 60` → `<= 59`-style changes survived. | `fiftyNineIsTheLastValidMinuteAndSecond` |
 | HistoryExporter line 114 | A trailing space must be quoted so Excel keeps it; only a leading space was tested. | one assertion in `rfc4180Quoting` |
-| GameRecord line 64 | The error message named the wrong place and no test noticed. | the message is now checked in `damagedPlacesAreRefused` |
+| GameRecord, the "place follows an empty place" check | The error message could name the wrong place and no test noticed. | the message is now checked in `damagedPlacesAreRefused` |
 
 ### 3.2 Mutants that cannot be killed (with reasons)
 
@@ -100,17 +101,17 @@ getters, so they are reported here and not tested:
 `StandardMoveEngine.board()`, `players()`, `squareRules()`, `homePathRules()`; `StandardSquareRules.board()`,
 `players()`; `GameClock.timeSource()`. They can be deleted in a later clean-up (see 5).
 
-## 4. Coverage (JaCoCo, whole suite, after B16)
+## 4. Coverage (JaCoCo, whole suite, on `main` with B16)
 
 | | Lines | Branches |
 |---|---:|---:|
-| **Whole program** | **92.4%** (8011/8674) | **83.1%** (2556/3074) |
-| Model | 95.9% | 92.7% |
-| Controller | 92.8% | 80.5% |
-| View | 93.8% | 79.8% |
-| View.components | 86.8% | 72.8% |
+| **Whole program** | **94.1%** (9083/9651) | **86.0%** (2992/3480) |
+| Model | 96.2% | 93.1% |
+| Controller | 94.1% | 84.6% |
+| View | 94.7% | 81.8% |
+| View.components | 91.0% | 79.7% |
 
-Methods: 91.4% (1432/1566).
+Methods: 92.8% (1627/1753). (On 24/12, before B17 was merged: lines 92.4%, branches 83.1%.)
 
 Classes from Assignment 7:
 
@@ -120,15 +121,17 @@ Classes from Assignment 7:
 | PlayerStatistics (B14) | 100% | 91.7% |
 | HistoryExporter (B15) | 94.3% | 96.4% |
 | StatisticsView (B14) | 100% | 94.1% |
-| HowToPlayView (B12) | 100% | 96.6% |
-| PauseMenu (B13) | 95.7% | 50.0% |
+| HowToPlayView (B12) | 100% | 96.8% |
+| PauseMenu (B13) | 98.7% | 75.0% |
 | GameHistoryView | 100% | 100% |
-| NavigationController | 93.5% | 79.5% |
-| GameController | 98.2% | 77.5% |
+| NavigationController | 92.8% | 80.4% |
+| GameController | 99.0% | 81.8% |
+| MatchReplayer (B17, Mohamed) | 100% | 96.2% |
+| ReplayView (B17, Mohamed) | 99.7% | 95.2% |
 
 Lowest classes with at least 20 lines (all are drawing code that tests do not paint):
-`QuestionFormDialog.CorrectDot` 40%, `GameSetupView.DifficultyCard` 43%, `QuestionFormDialog.RoundedArea`
-53%, `SlimScrollBarUI` 58%, `Icons` 62%, `MainMenuView.Title` 62%.
+`QuestionFormDialog.CorrectDot` 40%, `GameSetupView.DifficultyCard` 43%, `ReplayView.Marks` 50%,
+`QuestionFormDialog.RoundedArea` 53%, `CustomPanel` 67%, `Icons` 71%.
 
 ## 5. Findings for the team
 
@@ -137,8 +140,8 @@ Lowest classes with at least 20 lines (all are drawing code that tests do not pa
    navigation tests use in-memory stores. Suggested fix: use the same isolated setup as
    `NavigationControllerTest`.
 2. **Unused code:** the 7 getters in 3.2. They are harmless, but deleting them would make the classes smaller.
-3. **PauseMenu branches 50%:** the tests open the pause card with the sound in one state only, so the
-   other side of `!Sfx.isMuted()` (and of the chip's listener) is never run.
+3. **PauseMenu branches 75%:** the tests always open the pause card with the sound on, so the other side of
+   `!Sfx.isMuted()` is never run.
 4. **GUI drawing** (`paintComponent` of small custom components) is the main part of the code that no test
    runs. This is expected for Swing; the screens themselves are checked by the manual checklist.
 
@@ -147,5 +150,5 @@ Lowest classes with at least 20 lines (all are drawing code that tests do not pa
 - PIT mutates only the 8 Model classes above and runs only the Model tests. The GUI and controllers are
   measured by coverage only (mutating Swing code with timers gives slow and unstable results).
 - GUI coverage moves by a few tenths of a percent between runs, because some screens use timers.
-- The numbers are from Windows 11, Java 17, on 24/12/2026. A run on another computer can differ slightly in
+- The numbers are from Windows 11, Java 17, on 26/12/2026. A run on another computer can differ slightly in
   the GUI classes; the Model numbers are stable.

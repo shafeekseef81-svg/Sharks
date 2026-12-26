@@ -15,7 +15,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -33,12 +32,17 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 
 import View.components.CustomButton;
-import View.components.CustomPanel;
 import View.components.Icons;
 import View.components.StyledTextField;
 import View.components.Theme;
-import View.components.ToggleChip;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanButton;
+import View.ocean.OceanChip;
+import View.ocean.OceanField;
+import View.ocean.OceanNotice;
+import View.ocean.OceanScrollBarUI;
+import View.ocean.OceanStyle;
 import Model.Difficulty;
 import Model.Question;
 import Model.QuestionValidator;
@@ -49,7 +53,7 @@ import Model.QuestionValidator;
  * <p>Based on Rakan's Assignment 3 prototype ({@code Assignment3_Prototype/src/view}). Changed for Iteration 3:
  * the messages come from {@link QuestionValidator}, and the lengths follow its limits.
  */
-public class QuestionFormDialog extends CustomPanel {
+public class QuestionFormDialog extends GlassPanel {
 
     /** Values entered in the form. */
     public record FormData(String text, String[] answers, int correctIndex, Difficulty level) {
@@ -59,7 +63,7 @@ public class QuestionFormDialog extends CustomPanel {
     /** Height of the question box: three lines of text and its padding. */
     private static final int TEXT_BOX_HEIGHT = 88;
 
-    private final Map<Difficulty, ToggleChip> levelChips = new EnumMap<>(Difficulty.class);
+    private final Map<Difficulty, OceanChip> levelChips = new EnumMap<>(Difficulty.class);
     private final JTextArea text = new JTextArea(3, 40);
     private final RoundedArea textBox;
     private final List<StyledTextField> answers = new ArrayList<>();
@@ -68,30 +72,29 @@ public class QuestionFormDialog extends CustomPanel {
     private final JLabel levelError = error();
     private final JLabel textError = error();
     private final JLabel correctError = error();
-    private final JLabel problem = error();
+    private final JLabel problem = new OceanNotice(OceanNotice.Kind.PROBLEM, 13f);
     private String problemText = "";
     private final CustomButton save;
     private Difficulty level;
     private int correct = -1;
 
     public QuestionFormDialog(Question existing, Consumer<FormData> onSave, Runnable onCancel) {
-        super(new BorderLayout(), Style.CARD);
+        super(new BorderLayout(), true);
         setPadding(22, 26, 20, 26);
         setName("dialog.questionForm");
 
         JPanel head = new JPanel(new BorderLayout(12, 0));
         head.setOpaque(false);
-        JLabel title = UiKit.label(existing == null ? "Add Question" : "Edit Question " + existing.id(),
-                Theme.font(Font.BOLD, 22f), Theme.TEXT);
+        JLabel title = OceanStyle.heading(existing == null ? "Add Question" : "Edit Question " + existing.id(), 22f,
+                OceanStyle.TEXT);
         head.add(title, BorderLayout.WEST);
         JPanel chips = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         chips.setOpaque(false);
-        chips.add(UiKit.label("Level  ", Theme.font(Font.BOLD, 14f), Theme.TEXT_MUTED));
+        chips.add(UiKit.label("Level  ", Theme.font(Font.BOLD, 14f), OceanStyle.MUTED));
         ButtonGroup group = new ButtonGroup();
         for (Difficulty d : Difficulty.values()) {
-            ToggleChip chip = new ToggleChip(d.label(), false);
+            OceanChip chip = new OceanChip(d.label(), d);
             chip.setName("form.level." + d.name().toLowerCase());
-            chip.setSelectedColor(Theme.level(d));
             chip.setToolTipText("Difficulty level of the question");
             chip.addActionListener(e -> {
                 level = d;
@@ -119,7 +122,7 @@ public class QuestionFormDialog extends CustomPanel {
         text.setLineWrap(true);
         text.setWrapStyleWord(true);
         text.setFont(Theme.font(Font.PLAIN, 15f));
-        text.setForeground(Theme.TEXT);
+        OceanField.setUp(text);
         text.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         textBox = new RoundedArea(text);
         body.add(left(textBox));
@@ -130,7 +133,7 @@ public class QuestionFormDialog extends CustomPanel {
         answersHead.setOpaque(false);
         answersHead.add(label("Answers"), BorderLayout.WEST);
         answersHead.add(UiKit.label("Click the circle next to the correct answer", Theme.font(Font.PLAIN, 13f),
-                Theme.TEXT_MUTED), BorderLayout.EAST);
+                OceanStyle.MUTED), BorderLayout.EAST);
         body.add(left(answersHead));
         body.add(UiKit.vgap(5));
         ButtonGroup correctGroup = new ButtonGroup();
@@ -149,9 +152,9 @@ public class QuestionFormDialog extends CustomPanel {
             correctGroup.add(dot);
             dots.add(dot);
             row.add(dot, c);
-            JLabel letter = UiKit.label(String.valueOf((char) ('A' + i)), Theme.font(Font.BOLD, 15f), Theme.TEXT_MUTED);
+            JLabel letter = UiKit.label(String.valueOf((char) ('A' + i)), Theme.font(Font.BOLD, 15f), OceanStyle.MUTED);
             row.add(letter, c);
-            StyledTextField field = new StyledTextField("Answer " + (char) ('A' + i), null);
+            StyledTextField field = new OceanField.Text("Answer " + (char) ('A' + i), null);
             field.setName("form.answer." + i);
             field.setMaxLength(QuestionValidator.MAX_ANSWER);
             answers.add(field);
@@ -172,18 +175,19 @@ public class QuestionFormDialog extends CustomPanel {
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         footer.setOpaque(false);
         footer.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-        footer.add(UiKit.label("All fields are required.   ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_MUTED));
-        CustomButton cancel = new CustomButton("Cancel", CustomButton.Variant.SECONDARY);
+        footer.add(UiKit.label("All fields are required.   ", Theme.font(Font.PLAIN, 13f), OceanStyle.MUTED));
+        CustomButton cancel = new OceanButton("Cancel", null, OceanButton.Kind.GLASS);
         cancel.setName("form.cancel");
         cancel.addActionListener(e -> onCancel.run());
-        save = new CustomButton(existing == null ? "Add Question" : "Save Changes",
-                Icons.get(Icons.Type.CHECK, 18, Color.WHITE), CustomButton.Variant.PRIMARY);
+        save = new OceanButton(existing == null ? "Add Question" : "Save Changes", Icons.Type.CHECK,
+                OceanButton.Kind.GOLD);
         save.setName("form.save");
         save.addActionListener(e -> onSave.accept(data()));
         footer.add(cancel);
         footer.add(save);
         // A save problem is shown here, in the open form, not behind it (NFR-11).
         problem.setName("form.problem");
+        problem.setVisible(false);
         JPanel south = new JPanel(new BorderLayout());
         south.setOpaque(false);
         south.add(problem, BorderLayout.NORTH);
@@ -201,12 +205,12 @@ public class QuestionFormDialog extends CustomPanel {
     }
 
     private static JLabel label(String s) {
-        return UiKit.label(s, Theme.font(Font.BOLD, 14.5f), Theme.TEXT);
+        return UiKit.label(s, Theme.font(Font.BOLD, 14.5f), OceanStyle.TEXT);
     }
 
     /** Error line that only takes space while it shows a message. */
     private static JLabel error() {
-        JLabel l = UiKit.label(" ", Theme.font(Font.PLAIN, 12.5f), Theme.DANGER);
+        JLabel l = UiKit.label(" ", Theme.font(Font.BOLD, 12.5f), OceanStyle.PROBLEM);
         l.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 0));
         l.setVisible(false);
         return l;
@@ -238,7 +242,7 @@ public class QuestionFormDialog extends CustomPanel {
     /** Shows a problem with saving above the buttons; the typed text stays in the form (NFR-11). */
     public void showProblem(String text) {
         problemText = text;
-        UiKit.setWrapped(problem, text, CARD_WIDTH - 2 * 26 - 16);
+        UiKit.setWrapped(problem, text, CARD_WIDTH - 2 * 26 - 24 - 16 - 9);
         problem.setVisible(true);
         revalidate();
         repaint();
@@ -297,10 +301,7 @@ public class QuestionFormDialog extends CustomPanel {
             this.area = area;
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
-            JScrollPane sp = new JScrollPane(area);
-            sp.setBorder(BorderFactory.createEmptyBorder());
-            sp.setOpaque(false);
-            sp.getViewport().setOpaque(false);
+            JScrollPane sp = OceanScrollBarUI.apply(new JScrollPane(area));
             area.setOpaque(false);
             add(sp, BorderLayout.CENTER);
             // Three lines show without a scroll bar; a longer question (up to 600 characters) scrolls inside.
@@ -326,17 +327,12 @@ public class QuestionFormDialog extends CustomPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
+            OceanField.paintBox(g, this, error, area.isFocusOwner());
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.antialias(g2);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 12, 12);
-            g2.setColor(Color.WHITE);
-            g2.fill(shape);
-            g2.setColor(error ? Theme.DANGER : area.isFocusOwner() ? Theme.ACCENT : new Color(0xC9D0E0));
-            g2.setStroke(new BasicStroke(error || area.isFocusOwner() ? 2f : 1.2f));
-            g2.draw(shape);
             if (area.getDocument().getLength() == 0) {
                 g2.setFont(area.getFont());
-                g2.setColor(new Color(0x8C94AE));
+                g2.setColor(new Color(0x8FA6BF));
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString("Type the question, e.g. \"Which UML diagram shows classes?\"", 14, 10 + fm.getAscent());
             }
@@ -362,16 +358,16 @@ public class QuestionFormDialog extends CustomPanel {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.antialias(g2);
             Ellipse2D circle = new Ellipse2D.Double(3, 3, 24, 24);
-            g2.setColor(isSelected() ? Theme.SUCCESS : Color.WHITE);
+            g2.setColor(isSelected() ? Theme.SUCCESS : new Color(0x020A1A));
             g2.fill(circle);
-            g2.setColor(isSelected() ? Theme.SUCCESS : new Color(0xAEB6CC));
+            g2.setColor(isSelected() ? OceanStyle.OK : new Color(0x9FBAD2));
             g2.setStroke(new BasicStroke(1.8f));
             g2.draw(circle);
             if (isSelected()) {
                 Icons.paint(g2, Icons.Type.CHECK, 7, 7, 16, Color.WHITE);
             }
             if (isFocusOwner()) {
-                g2.setColor(Theme.ACCENT);
+                g2.setColor(OceanStyle.GOLD);
                 g2.draw(new Ellipse2D.Double(0.5, 0.5, 29, 29));
             }
             g2.dispose();

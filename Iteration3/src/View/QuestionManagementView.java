@@ -1,30 +1,37 @@
 package View;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.CardLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.function.Consumer;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 
 import View.components.CustomButton;
-import View.components.CustomPanel;
-import View.components.GradientBackground;
 import View.components.Icons;
-import View.components.StyledTable;
 import View.components.Theme;
-import View.components.ToggleChip;
 import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanBackdrop;
+import View.ocean.OceanButton;
+import View.ocean.OceanChip;
+import View.ocean.OceanNotice;
+import View.ocean.OceanStyle;
+import View.ocean.OceanTable;
 import Model.Difficulty;
 import Model.Question;
 import Model.QuestionBank;
@@ -37,39 +44,36 @@ import java.util.ArrayList;
  * the screen holds no data source of its own; {@link Controller.QuestionManagementController} gives it the
  * questions ({@link #showQuestions}) and does every change through the repository (NFR-08).
  */
-public class QuestionManagementView extends GradientBackground implements ScreenView {
+public class QuestionManagementView extends OceanBackdrop implements ScreenView {
 
     private static final String[] COLUMNS = {"ID", "Question", "Difficulty", "Correct Answer"};
 
     private List<Question> all = List.of();
     private final QuestionModel model = new QuestionModel();
     private final JTable table = new JTable(model);
-    private final CustomButton add = new CustomButton("Add Question", Icons.get(Icons.Type.PLUS, 18, Color.WHITE),
-            CustomButton.Variant.PRIMARY);
-    private final CustomButton edit = new CustomButton("Edit", Icons.get(Icons.Type.EDIT, 17, Color.WHITE),
-            CustomButton.Variant.LIGHT);
-    private final CustomButton delete = new CustomButton("Delete", Icons.get(Icons.Type.TRASH, 17, Color.WHITE),
-            CustomButton.Variant.LIGHT);
-    private final CustomButton changePassword = new CustomButton("Change Password",
-            Icons.get(Icons.Type.LOCK, 17, Color.WHITE), CustomButton.Variant.LIGHT);
-    private final CustomButton logout = new CustomButton("Log Out", Icons.get(Icons.Type.EXIT, 18, Color.WHITE),
-            CustomButton.Variant.LIGHT);
-    private final JLabel stats = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), Theme.TEXT_ON_DARK_MUTED);
-    private static final Color OK = new Color(0x6EE7A5);
-    private static final Color PROBLEM = new Color(0xFFB4B4);
-    private final JLabel message = UiKit.label(" ", Theme.font(Font.BOLD, 14f), OK);
+    private final CustomButton add = new OceanButton("Add Question", Icons.Type.PLUS, OceanButton.Kind.GOLD);
+    private final CustomButton edit = new OceanButton("Edit", Icons.Type.EDIT, OceanButton.Kind.GLASS);
+    private final CustomButton delete = new OceanButton("Delete", Icons.Type.TRASH, OceanButton.Kind.GLASS);
+    private final CustomButton changePassword = new OceanButton("Change Password", Icons.Type.LOCK,
+            OceanButton.Kind.GLASS);
+    private final CustomButton logout = new OceanButton("Log Out", Icons.Type.EXIT, OceanButton.Kind.GLASS);
+    private final JLabel stats = UiKit.label(" ", Theme.font(Font.PLAIN, 13.5f), OceanStyle.MUTED);
+    private final OceanNotice message = new OceanNotice(OceanNotice.Kind.OK, 13.5f);
+    private final CardLayout cards = new CardLayout();
+    private final JPanel tableArea = new JPanel(cards);
+    private final JLabel emptyText = UiKit.label(" ", Theme.font(Font.BOLD, 17f), OceanStyle.TEXT);
     private Difficulty filter;
-    private final java.util.Map<Difficulty, ToggleChip> filterChips = new java.util.HashMap<>();
+    private final java.util.Map<Difficulty, OceanChip> filterChips = new java.util.HashMap<>();
     private Runnable onChangePassword;
 
     public QuestionManagementView() {
-        super(new BorderLayout(0, 14));
+        super(new BorderLayout(0, 14), Scene.DEEP);
         setBorder(BorderFactory.createEmptyBorder(22, 40, 20, 40));
         changePassword.setName("questions.changePassword");
         changePassword.setToolTipText("Change the administrator password (FR-55)");
         logout.setName("questions.logout");
         logout.setToolTipText("End the administrator session and return to the main menu");
-        add(UiKit.header(null, "Question Management",
+        add(OceanStyle.header(null, "Question Management",
                 "Signed in as administrator. Changes apply from the next game.", accountActions()),
                 BorderLayout.NORTH);
 
@@ -104,7 +108,7 @@ public class QuestionManagementView extends GradientBackground implements Screen
         top.add(message, BorderLayout.SOUTH);
         center.add(top, BorderLayout.NORTH);
 
-        StyledTable.style(table);
+        OceanTable.style(table);
         table.setName("questions.table");
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         int[] widths = {70, 560, 110, 260};
@@ -112,9 +116,13 @@ public class QuestionManagementView extends GradientBackground implements Screen
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
         table.getSelectionModel().addListSelectionListener(e -> updateButtons());
-        CustomPanel card = new CustomPanel(new BorderLayout(), CustomPanel.Style.CARD);
-        card.setPadding(6);
-        card.add(StyledTable.scroll(table), BorderLayout.CENTER);
+        GlassPanel card = new GlassPanel(new BorderLayout(), false);
+        card.setPadding(6, 6, 8, 6);
+        emptyText.setName("questions.empty");
+        tableArea.setOpaque(false);
+        tableArea.add(OceanTable.scroll(table), "table");
+        tableArea.add(OceanStyle.emptyState(emptyText), "empty");
+        card.add(tableArea, BorderLayout.CENTER);
         center.add(card, BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
 
@@ -124,12 +132,9 @@ public class QuestionManagementView extends GradientBackground implements Screen
     }
 
     private void addFilter(JPanel panel, ButtonGroup group, String label, Difficulty level, boolean selected) {
-        ToggleChip chip = new ToggleChip(label, true);
+        OceanChip chip = new OceanChip(label, level);
         chip.setName("questions.filter." + (level == null ? "all" : level.name().toLowerCase()));
         chip.setSelected(selected);
-        if (level != null) {
-            chip.setSelectedColor(Theme.level(level));
-        }
         chip.addActionListener(e -> setFilter(level));
         filterChips.put(level, chip);
         group.add(chip);
@@ -163,6 +168,20 @@ public class QuestionManagementView extends GradientBackground implements Screen
                 if (e.getClickCount() == 2 && selectedQuestion() != null) {
                     onEdit.accept(selectedQuestion());
                 }
+            }
+        });
+        // The keyboard does what the mouse does: Enter edits the selected row and Delete asks to delete it.
+        rowKey(KeyEvent.VK_ENTER, edit);
+        rowKey(KeyEvent.VK_DELETE, delete);
+    }
+
+    private void rowKey(int key, CustomButton button) {
+        String name = "questions.row." + key;
+        table.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(key, 0), name);
+        table.getActionMap().put(name, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                button.doClick();
             }
         });
     }
@@ -207,12 +226,15 @@ public class QuestionManagementView extends GradientBackground implements Screen
             }
         }
         model.setRows(rows);
+        emptyText.setText(filter == null || all.isEmpty() ? "No questions to show."
+                : "No " + filter.label() + " questions to show.");
+        cards.show(tableArea, rows.isEmpty() ? "empty" : "table");
         if (selected != null) {
             select(selected.id());
         }
         stats.setText(all.size() + " questions in the bank  •  Easy " + count(Difficulty.EASY)
                 + "  •  Medium " + count(Difficulty.MEDIUM) + "  •  Hard " + count(Difficulty.HARD)
-                + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain  •  double-click a row to edit");
+                + "  •  at least " + QuestionBank.MINIMUM_QUESTIONS + " must remain  •  double-click a row, or press Enter on it, to edit");
         updateButtons();
     }
 
@@ -241,13 +263,13 @@ public class QuestionManagementView extends GradientBackground implements Screen
 
     /** Short confirmation text next to the toolbar, e.g. "Question Q-037 added". */
     public void showMessage(String text) {
-        message.setForeground(OK);
+        message.setKind(OceanNotice.Kind.OK);
         message.setText(text);
     }
 
     /** A problem in the same place, in red, e.g. when the file could not be written (NFR-11). */
     public void showProblem(String text) {
-        message.setForeground(PROBLEM);
+        message.setKind(OceanNotice.Kind.PROBLEM);
         message.setText(text);
     }
 

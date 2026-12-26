@@ -1,0 +1,78 @@
+package View;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+
+import javax.swing.BoxLayout;
+import javax.swing.JPanel;
+
+import View.components.CustomButton;
+import View.components.Icons;
+import View.components.Theme;
+import View.components.UiKit;
+import View.ocean.GlassPanel;
+import View.ocean.OceanButton;
+import View.ocean.OceanStyle;
+
+/**
+ * TEMPORARY ADAPTER: a {@link ConfirmDialog} in the Premium Ocean look, for the cards that only Question
+ * Management opens. The shared ConfirmDialog is also used by the game and the menu, so it is not changed here;
+ * once it has the new look, this class can be deleted and its two callers go back to ConfirmDialog.
+ */
+public class OceanConfirmDialog extends ConfirmDialog {
+
+    private final CustomButton confirm;
+    private final CustomButton cancel;
+
+    /** The parameters are those of {@link ConfirmDialog}. */
+    public OceanConfirmDialog(String title, String message, String confirmText, String cancelText, boolean danger,
+                              Icons.Type icon, Runnable onConfirm, Runnable onCancel) {
+        super(title, message, confirmText, cancelText, danger, icon, onConfirm, onCancel);
+        removeAll();
+        JPanel top = new JPanel(new BorderLayout(16, 0));
+        top.setOpaque(false);
+        JPanel badge = new JPanel(new BorderLayout());
+        badge.setOpaque(false);
+        badge.add(new IconBadge(icon, danger ? OceanStyle.PROBLEM : OceanStyle.GOLD), BorderLayout.NORTH);
+        top.add(badge, BorderLayout.WEST);
+        JPanel texts = new JPanel();
+        texts.setOpaque(false);
+        texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
+        texts.add(OceanStyle.heading(title, 19f, OceanStyle.TEXT));
+        texts.add(UiKit.vgap(6));
+        texts.add(UiKit.wrap(message, 330, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED));
+        top.add(texts, BorderLayout.CENTER);
+        add(top, BorderLayout.CENTER);
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        buttons.setOpaque(false);
+        cancel = cancelText == null ? null : new OceanButton(cancelText, null, OceanButton.Kind.GLASS);
+        if (cancel != null) {
+            cancel.setName("dialog.cancel");
+            cancel.addActionListener(e -> onCancel.run());
+            buttons.add(cancel);
+        }
+        confirm = new OceanButton(confirmText, null, danger ? OceanButton.Kind.DANGER : OceanButton.Kind.GOLD);
+        confirm.setName("dialog.confirm");
+        confirm.addActionListener(e -> onConfirm.run());
+        buttons.add(confirm);
+        add(buttons, BorderLayout.SOUTH);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        GlassPanel.paintGlass(g, this, true, null, null);
+    }
+
+    @Override
+    public CustomButton confirmButton() {
+        return confirm;
+    }
+
+    @Override
+    public CustomButton cancelButton() {
+        return cancel;
+    }
+}

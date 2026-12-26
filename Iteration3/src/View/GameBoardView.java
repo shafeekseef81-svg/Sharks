@@ -95,7 +95,7 @@ public class GameBoardView extends OceanBackground implements ScreenView {
             new Color(0xFFE27A));
     private final UiKit.Pill levelPill = (UiKit.Pill) UiKit.pill("EASY", Color.WHITE, Theme.TEXT);
     private final JLabel boardSize = UiKit.label(" ", Theme.font(Font.BOLD, 14f), Color.WHITE);
-    private final JLabel trackInfo = UiKit.label(" ", Theme.font(Font.PLAIN, 13f), Theme.TEXT_ON_DARK_MUTED);
+    private final JLabel trackInfo = UiKit.label(" ", Theme.font(Font.PLAIN, 12f), Theme.TEXT_ON_DARK_MUTED);
     private final JPanel playerList = new JPanel();
     private final JPanel legend = new JPanel();
     private final View.components.ToggleChip sound = new View.components.ToggleChip("Sound", true);

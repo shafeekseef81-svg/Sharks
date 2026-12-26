@@ -110,6 +110,7 @@ public class GameHistoryView extends OceanBackdrop implements ScreenView {
             table.getColumnModel().getColumn(i).setPreferredWidth(WIDTHS[i]);
         }
         table.getColumnModel().getColumn(3).setCellRenderer(new OceanTable.Cell(true));
+        OceanTable.keepWhole(table, 0, 1, 2, 7);
         GlassPanel card = new GlassPanel(new BorderLayout(), false);
         card.setPadding(6, 6, 8, 6);
         tableArea.setOpaque(false);

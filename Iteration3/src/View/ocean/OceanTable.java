@@ -79,6 +79,27 @@ public final class OceanTable {
         return pane;
     }
 
+    /**
+     * Keeps these columns wide enough for their header and every value, in the fonts of this system; the other
+     * columns share what is left. For short values that mean nothing when cut, such as an ID or a time (NFR-23).
+     */
+    public static void keepWhole(JTable table, int... columns) {
+        Runnable fit = () -> {
+            for (int column : columns) {
+                Component header = table.getTableHeader().getDefaultRenderer().getTableCellRendererComponent(table,
+                        table.getColumnName(column), false, false, -1, column);
+                int width = header.getPreferredSize().width;
+                for (int row = 0; row < table.getRowCount(); row++) {
+                    width = Math.max(width, table.prepareRenderer(table.getCellRenderer(row, column), row, column)
+                            .getPreferredSize().width);
+                }
+                table.getColumnModel().getColumn(column).setMinWidth(width);
+            }
+        };
+        table.getModel().addTableModelListener(e -> fit.run());
+        fit.run();
+    }
+
     private static void paintRow(Graphics g, JTable table, int row, int column, boolean selected, int w, int h) {
         if (selected) {
             g.setColor(new Color(255, 210, 26, table.isFocusOwner() ? 74 : 44));
@@ -207,6 +228,8 @@ public final class OceanTable {
 
     /** The level tag, in the colours the board gives the level. */
     private static final class LevelCell extends JLabel implements javax.swing.table.TableCellRenderer {
+        private static final int LEFT = 14;
+        private static final int PADDING = 11;
         private Difficulty level;
         private JTable table;
         private int row;
@@ -225,21 +248,31 @@ public final class OceanTable {
             return this;
         }
 
+        private static Font tagFont() {
+            return Theme.font(Font.BOLD, 12.5f);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            int text = level == null ? 0 : getFontMetrics(tagFont()).stringWidth(level.label());
+            return new Dimension(LEFT + text + 2 * PADDING + 6, 24);
+        }
+
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             Theme.antialias(g2);
             paintRow(g2, table, row, column, selected, getWidth(), getHeight());
             if (level != null) {
-                g2.setFont(Theme.font(Font.BOLD, 12.5f));
+                g2.setFont(tagFont());
                 FontMetrics fm = g2.getFontMetrics();
-                int w = fm.stringWidth(level.label()) + 22;
+                int w = fm.stringWidth(level.label()) + 2 * PADDING;
                 int h = 24;
                 int y = (getHeight() - h) / 2;
                 g2.setColor(Theme.levelLight(level));
-                g2.fill(new RoundRectangle2D.Double(14, y, w, h, h, h));
+                g2.fill(new RoundRectangle2D.Double(LEFT, y, w, h, h, h));
                 g2.setColor(Theme.mix(Theme.level(level), Color.BLACK, 0.45));
-                g2.drawString(level.label(), 25, y + (h + fm.getAscent() - fm.getDescent()) / 2f);
+                g2.drawString(level.label(), LEFT + PADDING, y + (h + fm.getAscent() - fm.getDescent()) / 2f);
             }
             g2.dispose();
         }

@@ -40,17 +40,27 @@ public final class Assets {
     private static Optional<BufferedImage> read(String name) {
         String folder = "/images/";
         String file = Assets.class.getResource(folder + name + ".png") != null ? name + ".png" : name + ".jpg";
-        try (InputStream in = Assets.class.getResourceAsStream(folder + file)) {
+        return Optional.ofNullable(packed(folder + file));
+    }
+
+    /**
+     * The one decoder of packed pictures, used for every screen.
+     *
+     * @param path an absolute resource path, such as {@code /images/menu.jpg}
+     * @return the picture, or {@code null} if it is missing or unreadable
+     */
+    public static BufferedImage packed(String path) {
+        try (InputStream in = Assets.class.getResourceAsStream(path)) {
             if (in == null) {
-                return Optional.empty();
+                return null;
             }
             // Decoded through memory. ImageIO's default writes a temporary cache file, and naming the first one
             // seeds SecureRandom, which stalled the first paint for about 0.4 s on the Swing thread.
             // read(ImageInputStream) closes its stream itself; closing it again would throw.
-            return Optional.ofNullable(ImageIO.read(new MemoryCacheImageInputStream(in)));
+            return ImageIO.read(new MemoryCacheImageInputStream(in));
         } catch (IOException e) {
-            System.getLogger(Assets.class.getName()).log(System.Logger.Level.WARNING, "Cannot read " + name, e);
-            return Optional.empty();
+            System.getLogger(Assets.class.getName()).log(System.Logger.Level.WARNING, "Cannot read " + path, e);
+            return null;
         }
     }
 }

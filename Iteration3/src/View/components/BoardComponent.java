@@ -75,6 +75,8 @@ public class BoardComponent extends JComponent {
     private double cacheScale;
     private final Timer pulse;
     private double pulsePhase;
+    /** The last flash of lightning announced, so each one thunders once. */
+    private long lastFlash = -1;
     private String bannerText;
     private Color bannerColor;
     private long bannerStart;
@@ -94,6 +96,7 @@ public class BoardComponent extends JComponent {
             long now = System.currentTimeMillis();
             ripples.removeIf(r -> now - r.start() > RIPPLE_MILLIS);
             waterMoving();                                     // drops the foam and bursts that have faded
+            announceLightning(now);
             if (bannerText != null && !Animations.instant && now - bannerStart > BANNER_MILLIS) {
                 bannerText = null;
             }
@@ -222,6 +225,17 @@ public class BoardComponent extends JComponent {
      * Runs the pulse only while the board is on screen and something on it changes with time. With reduced motion
      * the legal-move glow stands still, so it needs no timer; a banner still has to be taken down.
      */
+    /** Tells the sound about a new flash; not while a card or the pause menu is over the board. */
+    private void announceLightning(long now) {
+        long flash = ambient() ? OceanWeather.flashAt(state.difficulty(), now) : -1;
+        if (flash >= 0 && flash != lastFlash) {
+            lastFlash = flash;
+            if (ModalOverlay.openCount() == 0) {
+                VisualEvents.fire(VisualEvents.Event.LIGHTNING);
+            }
+        }
+    }
+
     private void updatePulse() {
         updateRate();
         boolean changing = interactive && !Animations.reducedMotion || !ripples.isEmpty() || !foam.isEmpty()

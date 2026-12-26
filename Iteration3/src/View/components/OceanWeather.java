@@ -22,8 +22,11 @@ import Model.Difficulty;
  */
 public final class OceanWeather {
 
-    /** Time between two flashes of lightning; far slower than anything that could be called flashing. */
-    private static final int LIGHTNING_EVERY = 9000;
+    /**
+     * Time between two flashes of lightning; far slower than anything that could be called flashing, and slow
+     * enough that the thunder after each one does not become a constant noise.
+     */
+    static final int LIGHTNING_EVERY = 24_000;
     private static final int LIGHTNING_MILLIS = 600;
 
     private OceanWeather() {
@@ -102,6 +105,12 @@ public final class OceanWeather {
      *
      * @param millis any steadily growing time
      */
+    /** @return the number of the flash showing at {@code millis}, or -1 when there is none */
+    static long flashAt(Difficulty level, long millis) {
+        return level == Difficulty.HARD && millis % LIGHTNING_EVERY < LIGHTNING_MILLIS
+                ? millis / LIGHTNING_EVERY : -1;
+    }
+
     static void paintLive(Graphics2D g, Difficulty level, Shape water, double cell, long millis) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.clip(water);

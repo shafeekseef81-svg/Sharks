@@ -108,6 +108,31 @@ class ReplayScreenTest {
         Animations.instant = false;
     }
 
+    @Test
+    @DisplayName("B18: after a real Medium match the results screen names the Bug Hunter")
+    void theResultsOfARealMatchNameTheBugHunter() throws Exception {
+        playMatch(Difficulty.MEDIUM, 4, 7);
+        onEdt(() -> {
+            JLabel line = (JLabel) named(nav.frame().getContentPane(), "results.bugHunter");
+            assertTrue(line != null && line.isVisible(), "the match was not handed to the results screen");
+        });
+    }
+
+    private static java.awt.Component named(java.awt.Component root, String name) {
+        if (name.equals(root.getName())) {
+            return root;
+        }
+        if (root instanceof java.awt.Container container) {
+            for (java.awt.Component child : container.getComponents()) {
+                java.awt.Component hit = named(child, name);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ playing
 
     /** Plays a whole match the way the players do and stops on the results screen. */

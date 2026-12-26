@@ -459,6 +459,7 @@ public final class NavigationController {
     public void showResults(List<Player> ranking, Difficulty difficulty, String durationText) {
         resultsView.showResults(ranking, difficulty, durationText);
         resultsView.setReplayAvailable(game.matchRecord() != null);
+        resultsView.setMatch(game.matchRecord());                 // B18: the Bug Hunter and the topics
         quietResults = false;
         show(RESULTS);
     }

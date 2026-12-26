@@ -137,13 +137,13 @@ public class QuestionDialog extends CustomPanel {
      */
     QuestionDialog(Question question, String playerName, Judge judge, Consumer<QuestionResult> onContinue,
                    int[] order) {
-        super(new BorderLayout(0, 8), Style.CARD);
+        super(new BorderLayout(0, 6), Style.CARD);
         this.order = checkedOrder(order);
         this.question = Objects.requireNonNull(question, "question");
         this.judge = Objects.requireNonNull(judge, "judge");
         this.onContinue = Objects.requireNonNull(onContinue, "onContinue");
         Objects.requireNonNull(playerName, "playerName");
-        setPadding(16, 26, 14, 26);
+        setPadding(14, 26, 12, 26);
         setName(NAME);
 
         add(header(playerName), BorderLayout.NORTH);
@@ -199,7 +199,7 @@ public class QuestionDialog extends CustomPanel {
         JLabel text = UiKit.wrap(question.text(), CARD_WIDTH - 60, Theme.font(Font.BOLD, 16f), Theme.TEXT);
         text.setName("question.text");
         column.add(text);
-        column.add(UiKit.vgap(10));
+        column.add(UiKit.vgap(8));
 
         // Each answer is as tall as its own text: one long answer must not make all four tall (B18: the answered
         // card has to fit the smallest window).

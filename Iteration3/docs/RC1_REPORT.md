@@ -45,15 +45,28 @@ victory, reduced motion, audio scenes, mute, volumes and saved settings, and the
 Looked at off-screen at 1010x603: the three boards with Hebrew and 12-letter names, pause menu, history,
 statistics, administrator login and results. At 100% scaling nothing was cut after the fix above.
 
+### CI on the pushed branch
+
+Run 52017564992 (`workflow_dispatch`, commit `0aed4df`): Windows passed, macOS passed, **Ubuntu failed 2 of 1235**,
+both from the wider Linux fonts: the answered card of Q-038 needed 582 px (limit 576), and a name of 12 `W` needed
+156 px in the player list (had 142). Both are fixed in the next commit and pass on Windows. **Linux is not confirmed
+until CI runs on that commit.** macOS aborted 6 checks itself: 5 need a window with keyboard focus, 1 needs the
+original audio files.
+
+### Audio loops, measured from the originals (not listened to)
+
+- No dropout or gap at any music or ambience join. The ambiences stay within their normal swell there.
+- `music-question`: loudness goes from about -22 to -13 dB as the loop restarts, over its phrase. The sample jump
+  at the join (251) is below many ordinary steps in the same file (552), so a click is unlikely. Needs an ear.
+- `music-hard` is about 6 dB louder than the other music (-13 against -19 to -21 dB RMS). Rakan may want to lower it.
+
 ## 3. Remaining limitations
 
-- **Nobody has listened to it.** Audio is tested by code only. Rakan's listening list is in `B22_Audio.md`; he
-  flags the `music-question` loop join and hiss in the game ambiences.
+- **Nobody has listened to it.** Rakan's listening list is in `B22_Audio.md`, including hiss in the ambiences.
 - **The game window was not opened**, to avoid taking over the computer. No mouse or keyboard input was sent.
-- **Linux: not built or tested on this tree.** WSL has no JDK. CI has not run on this branch (not pushed).
-- **macOS:** #199's run had been cancelled and there is no run of the combined tree.
-- Display scaling: off-screen renders at 125% showed one-letter clipping that disappears at 100%. It is most
-  likely the renderer, but check history, statistics and the turn card on the real 125% screen.
+- **Linux:** see above.
+- Display scaling: faithful off-screen renders at 125% and 150% of the Hard board, pause, history, statistics and
+  login showed nothing cut. The clipping seen earlier came from the renderer. A real screen is still worth a look.
 - Shafeek's seven pictures and Premium Ocean's have the same names and different files; both are packed (about 1 MB).
 - Thunder has its own test only for flash timing, not for the board's announcement.
 - AI-drafted explanations in `CourseNotes` (B18) still need review against the course slides.
@@ -84,7 +97,8 @@ statistics, administrator login and results. At 100% scaling nothing was cut aft
 - [ ] Display scaling 100%, 125%, 150%; a second computer; a machine with no audio device
 
 **Before submitting**
-- [ ] Push and run CI on the three systems
+- [x] Branch pushed; CI green on Windows and macOS
+- [ ] CI green on Ubuntu (rerun after the fix)
 - [ ] Team reviews the integration changes in section 1
 - [ ] AI assistance and AI-generated assets declared; each member can explain their code
 

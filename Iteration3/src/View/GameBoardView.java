@@ -800,7 +800,7 @@ public class GameBoardView extends OceanBackground implements ScreenView {
         public void doLayout() {
             int room = getWidth() - getInsets().left - getInsets().right - 32 - 8;
             float size = 14f;
-            while (size > 11f && label.getFontMetrics(Theme.font(Font.BOLD, size)).stringWidth(label.getText()) > room) {
+            while (size > 10f && label.getFontMetrics(Theme.font(Font.BOLD, size)).stringWidth(label.getText()) > room) {
                 size -= 0.5f;
             }
             label.setFont(Theme.font(Font.BOLD, size));
@@ -818,7 +818,7 @@ public class GameBoardView extends OceanBackground implements ScreenView {
             this.active = active;
             this.color = p.color();
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(1, 6, 4, 6));
+            setBorder(BorderFactory.createEmptyBorder(1, 4, 4, 4));
             add(new JLabel(medallion(p.color(), 32)), BorderLayout.WEST);
             JLabel name = UiKit.label(p.name(), Theme.font(Font.BOLD, 14f), Color.WHITE);
             name.setToolTipText(p.name() + " (" + p.color().label() + ", " + Brand.sharkName(p.color())

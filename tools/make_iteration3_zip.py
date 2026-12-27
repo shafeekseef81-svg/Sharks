@@ -53,7 +53,7 @@ def check_test_run(output):
     if "successful" not in counts or "failed" not in counts:
         sys.exit("could not read the JUnit summary from test.sh")
     plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
-    expected = sum(1 for line in plain.splitlines() if "[A]" in line and EXPECTED_ABORT in line)
+    expected = sum(1 for line in plain.splitlines() if "Assumption failed" in line and EXPECTED_ABORT in line)
     if counts["failed"] or counts.get("aborted", 0) > expected:
         sys.exit(f"tests failed: {counts['failed']} failed, {counts.get('aborted', 0)} aborted,"
                  f" {expected} of them expected")

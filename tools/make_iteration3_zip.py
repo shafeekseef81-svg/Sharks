@@ -11,7 +11,9 @@ is now a fat JAR with the H2 database engine inside (T3-07):
   5. zip with forward slashes (Python zipfile, not Windows Explorer) and print file count, test count and SHA-256
 
 Usage (from the repository root, in Git Bash):
-  python tools/make_iteration3_zip.py [--ref origin/iteration-3] [--out <folder>] [--no-test]
+  python tools/make_iteration3_zip.py [--ref origin/iteration-3] [--name iteration3_Sharks] [--out <folder>]
+                                      [--no-test]
+Assignment 7: --ref <release ref> --name SQAproject_Sharks
 """
 import argparse
 import hashlib
@@ -36,8 +38,13 @@ def junit_counts(output):
     return {m.group(2): int(m.group(1)) for m in SUMMARY_LINE.finditer(output)}
 
 
+# The one check that cannot run without files kept outside Git (B22): the original WAV recordings.
+EXPECTED_ABORT = "set SHARKS_AUDIO_ORIGINALS"
+
+
 def check_test_run(output):
-    """Exits unless the JUnit summary shows at least one test that ran and none that failed or aborted.
+    """Exits unless the JUnit summary shows at least one test that ran, none that failed, and no aborted test other
+    than the one that needs the original audio files.
 
     The launcher's exit code (check=True in run) already stops the script on a failing test, but it is 0 when no
     test is found at all, and such a run must not produce a ZIP reported as tested (review of PR #81).
@@ -45,8 +52,11 @@ def check_test_run(output):
     counts = junit_counts(output)
     if "successful" not in counts or "failed" not in counts:
         sys.exit("could not read the JUnit summary from test.sh")
-    if counts["failed"] or counts.get("aborted", 0):
-        sys.exit(f"tests failed: {counts['failed']} failed, {counts.get('aborted', 0)} aborted")
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    expected = sum(1 for line in plain.splitlines() if "[A]" in line and EXPECTED_ABORT in line)
+    if counts["failed"] or counts.get("aborted", 0) > expected:
+        sys.exit(f"tests failed: {counts['failed']} failed, {counts.get('aborted', 0)} aborted,"
+                 f" {expected} of them expected")
     if counts["successful"] == 0:
         sys.exit("no tests ran")
     return counts
@@ -64,11 +74,13 @@ def main():
     ap.add_argument("--ref", default="origin/iteration-3")
     ap.add_argument("--out", default=os.path.join("..", "release_iteration3"))
     ap.add_argument("--no-test", action="store_true", help="skip test.sh (not for a release)")
+    ap.add_argument("--name", default=NAME, help="top folder and ZIP name")
     args = ap.parse_args()
+    name = args.name
 
     out = os.path.abspath(args.out)
     stage = os.path.join(out, "stage")
-    folder = os.path.join(stage, NAME)
+    folder = os.path.join(stage, name)
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(stage)
 
@@ -102,11 +114,11 @@ def main():
     tests = "tests not run (--no-test)"
     if not args.no_test:
         counts = check_test_run(run(["bash", "./test.sh"], cwd=folder))
-        tests = f"{counts['successful']}/{counts.get('found', counts['successful'])} tests passed, 0 failed"
+        tests = f"{counts['successful']}/{counts.get('found', counts['successful'])} tests passed, 0 failed, {counts.get('skipped', 0)} skipped, {counts.get('aborted', 0)} aborted"
         print(tests)
     shutil.rmtree(os.path.join(folder, "build"), ignore_errors=True)
 
-    zip_path = os.path.join(out, NAME + ".zip")
+    zip_path = os.path.join(out, name + ".zip")
     count = 0
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for root, dirs, files in os.walk(folder):
@@ -119,8 +131,8 @@ def main():
     with zipfile.ZipFile(zip_path) as z:
         names = z.namelist()
         assert all("\\" not in n for n in names), "backslash in a ZIP entry"
-        assert all(n.startswith(NAME + "/") for n in names), "entry outside the top folder"
-        assert NAME + "/EducationalLudo.jar" in names and NAME + "/run.bat" in names
+        assert all(n.startswith(name + "/") for n in names), "entry outside the top folder"
+        assert name + "/EducationalLudo.jar" in names and name + "/run.bat" in names
     sha = hashlib.sha256(open(zip_path, "rb").read()).hexdigest()
     print(f"\n{zip_path}\nref {args.ref} ({commit}), {count} files, JAR {os.path.getsize(jar)} bytes,"
           f" fat JAR with H2, Java 17 class files, Main-Class Controller.Main\n{tests}\nSHA-256 {sha}")

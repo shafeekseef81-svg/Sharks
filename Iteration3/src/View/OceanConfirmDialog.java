@@ -3,6 +3,7 @@ package View;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 
 import javax.swing.BoxLayout;
@@ -50,7 +51,9 @@ public class OceanConfirmDialog extends ConfirmDialog {
         }
         texts.add(heading);
         texts.add(UiKit.vgap(6));
-        texts.add(UiKit.wrap(message, TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED));
+        JLabel text = UiKit.wrap(message, TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED);
+        UiKit.setWrapped(text, breakLongWords(message, text.getFontMetrics(text.getFont())), TEXT_WIDTH);
+        texts.add(text);
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.CENTER);
 
@@ -82,5 +85,27 @@ public class OceanConfirmDialog extends ConfirmDialog {
     @Override
     public CustomButton cancelButton() {
         return cancel;
+    }
+
+    /**
+     * Breaks each word that is wider than a line, such as the path of an exported file: HTML breaks lines at spaces
+     * only, so the rest of the word was cut off. The break comes after the last folder separator that fits.
+     */
+    private static String breakLongWords(String message, FontMetrics metrics) {
+        StringBuilder text = new StringBuilder();
+        for (String word : message.split("(?<=\\s)")) {          // the space stays at the end of its word
+            while (metrics.stringWidth(word.stripTrailing()) > TEXT_WIDTH) {
+                int fits = 1;
+                while (metrics.stringWidth(word.substring(0, fits + 1)) <= TEXT_WIDTH) {
+                    fits++;
+                }
+                int separator = Math.max(word.lastIndexOf('\\', fits - 1), word.lastIndexOf('/', fits - 1));
+                int end = separator > 0 ? separator + 1 : fits;
+                text.append(word, 0, end).append('\n');
+                word = word.substring(end);
+            }
+            text.append(word);
+        }
+        return text.toString();
     }
 }

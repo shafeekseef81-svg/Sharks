@@ -2,6 +2,7 @@ package View;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -10,10 +11,12 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import Model.PasswordPolicy;
 import View.components.CustomButton;
 import View.components.Icons;
+import View.components.ModalOverlay;
 import View.components.StyledTextField;
 import View.components.Theme;
 import View.components.UiKit;
@@ -113,6 +116,11 @@ public class ChangePasswordDialog extends GlassPanel {
         repeat.setError(true);
         current.requestFocusInWindow();
         revalidate();
+        // The scroll pane around the card keeps that request to itself; the overlay gives the card its new height.
+        Container overlay = SwingUtilities.getAncestorOfClass(ModalOverlay.class, this);
+        if (overlay != null) {
+            overlay.revalidate();
+        }
         repaint();
     }
 

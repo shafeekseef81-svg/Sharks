@@ -14,6 +14,7 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
 import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
@@ -130,6 +131,12 @@ public class QuestionFormDialog extends GlassPanel implements Scrollable {
         text.setWrapStyleWord(true);
         text.setFont(Theme.font(Font.PLAIN, 15f));
         OceanField.setUp(text);
+        // A text area keeps Tab for itself and would type it into the question; here it goes to the next field.
+        KeyboardFocusManager keys = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+        for (int id : new int[] {KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS,
+                KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS}) {
+            text.setFocusTraversalKeys(id, keys.getDefaultFocusTraversalKeys(id));
+        }
         text.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         textBox = new RoundedArea(text);
         body.add(left(textBox));

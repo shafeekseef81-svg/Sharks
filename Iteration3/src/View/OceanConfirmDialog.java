@@ -3,7 +3,6 @@ package View;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 
 import javax.swing.BoxLayout;
@@ -52,7 +51,7 @@ public class OceanConfirmDialog extends ConfirmDialog {
         texts.add(heading);
         texts.add(UiKit.vgap(6));
         JLabel text = UiKit.wrap(message, TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED);
-        UiKit.setWrapped(text, breakLongWords(message, text.getFontMetrics(text.getFont())), TEXT_WIDTH);
+        UiKit.setWrapped(text, breakLongWords(message, text.getFont()), TEXT_WIDTH);
         texts.add(text);
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.CENTER);
@@ -89,14 +88,17 @@ public class OceanConfirmDialog extends ConfirmDialog {
 
     /**
      * Breaks each word that is wider than a line, such as the path of an exported file: HTML breaks lines at spaces
-     * only, so the rest of the word was cut off. The break comes after the last folder separator that fits.
+     * only, so the rest of the word was cut off. The break comes after the last folder separator that fits. Widths are
+     * measured as HTML, as they are drawn: on macOS that is a little wider than the font metrics say.
      */
-    private static String breakLongWords(String message, FontMetrics metrics) {
+    private static String breakLongWords(String message, Font font) {
+        JLabel ruler = new JLabel();
+        ruler.setFont(font);
         StringBuilder text = new StringBuilder();
         for (String word : message.split("(?<=\\s)")) {          // the space stays at the end of its word
-            while (metrics.stringWidth(word.stripTrailing()) > TEXT_WIDTH) {
+            while (width(ruler, word.stripTrailing()) > TEXT_WIDTH) {
                 int fits = 1;
-                while (metrics.stringWidth(word.substring(0, fits + 1)) <= TEXT_WIDTH) {
+                while (width(ruler, word.substring(0, fits + 1)) <= TEXT_WIDTH) {
                     fits++;
                 }
                 int separator = Math.max(word.lastIndexOf('\\', fits - 1), word.lastIndexOf('/', fits - 1));
@@ -107,5 +109,10 @@ public class OceanConfirmDialog extends ConfirmDialog {
             text.append(word);
         }
         return text.toString();
+    }
+
+    private static int width(JLabel ruler, String text) {
+        ruler.setText("<html>" + UiKit.escape(text) + "</html>");
+        return ruler.getPreferredSize().width;
     }
 }

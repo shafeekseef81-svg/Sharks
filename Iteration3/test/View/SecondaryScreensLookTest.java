@@ -14,6 +14,7 @@ import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.InvocationTargetException;
@@ -30,6 +31,7 @@ import javax.swing.JLayeredPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.KeyStroke;
+import javax.swing.RepaintManager;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.DisplayName;
@@ -257,6 +259,72 @@ class SecondaryScreensLookTest {
             for (JLabel label : new JLabel[] {stats, hint}) {
                 assertTrue(label.getPreferredSize().width <= label.getWidth(), label.getName() + " is cut off");
                 assertEquals(label.getSize(), label.getVisibleRect().getSize(), label.getName() + " is not in view");
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("Keyboard: Tab and Shift+Tab leave the question text instead of typing a tab into the question")
+    void tabLeavesTheQuestionText() {
+        onEdt(() -> {
+            QuestionFormDialog form = new QuestionFormDialog(null, d -> { }, () -> { });
+            Component text = find(form, "form.text");
+            assertTrue(text.getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS)
+                    .contains(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0)), "Tab goes to the next field");
+            assertTrue(text.getFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS)
+                    .contains(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK)), "Shift+Tab goes back");
+        });
+    }
+
+    @Test
+    @DisplayName("NFR-23: Change Password asks for more room when a message appears, so its buttons stay in view")
+    void theChangePasswordCardGrowsWithItsMessage() {
+        onEdt(() -> {
+            JLayeredPane window = new JLayeredPane();
+            window.setSize(SIZES[1][0], SIZES[1][1]);
+            ChangePasswordDialog card = new ChangePasswordDialog(() -> { }, () -> { });
+            ModalOverlay overlay = ModalOverlay.show(window, card);
+            RepaintManager usual = RepaintManager.currentManager(window);
+            List<Component> laidOutAgain = new ArrayList<>();
+            RepaintManager.setCurrentManager(new RepaintManager() {
+                @Override
+                public void addInvalidComponent(JComponent c) {
+                    laidOutAgain.add(c);
+                }
+            });
+            try {
+                layoutTree(window);
+                card.showProblem("The new password and its repetition are not the same.");
+                // The card is in a scroll pane, which keeps a request of the card to itself.
+                assertTrue(laidOutAgain.contains(overlay), "the overlay gives the card its new height");
+                layoutTree(window);
+                layoutTree(window);
+                for (String name : new String[] {"password.save", "password.cancel", "password.message"}) {
+                    JComponent c = (JComponent) find(card, name);
+                    assertEquals(c.getSize(), c.getVisibleRect().getSize(), name + " is not fully in view");
+                }
+            } finally {
+                RepaintManager.setCurrentManager(usual);
+                overlay.close();
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("NFR-23: a long file path in a message is broken into lines, whole and in order")
+    void aLongPathInAMessageIsNotCutOff() {
+        onEdt(() -> {
+            for (String path : new String[] {"C:\\Users\\Shafeek\\OneDrive\\Documents\\Sharks_history_27-12-2026.csv",
+                "/home/shafeek/university/software-engineering/games/Sharks_history_27-12-2026.csv", "W".repeat(90)}) {
+                String message = "1 game was saved to " + path + ". Open it with Excel.";
+                OceanConfirmDialog dialog = new OceanConfirmDialog("Export to Excel", message, "OK", null, false,
+                        Icons.Type.CHECK, () -> { }, () -> { });
+                layoutAt(dialog, dialog.getPreferredSize().width, dialog.getPreferredSize().height);
+                JLabel text = (JLabel) all(dialog).stream()
+                        .filter(c -> c instanceof JLabel l && l.getText().contains("saved")).findFirst().orElseThrow();
+                assertTrue(text.getPreferredSize().width <= text.getWidth(), path + " is cut off: needs "
+                        + text.getPreferredSize().width + ", has " + text.getWidth());
+                assertEquals(message, text.getText().replaceAll("<[^>]*>", ""), "nothing is lost or added");
             }
         });
     }

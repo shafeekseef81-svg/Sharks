@@ -66,16 +66,16 @@ that job was run again. The original audio files were checked on the development
 History: run 52017564992 on `0aed4df` failed 2 layout tests on Ubuntu (Q-038's answered card 582 px of 576; a
 12-letter name 156 px of 142). `ec33407` fixed both; no test was changed.
 
-### Audio loops, measured from the originals (not listened to)
+### Audio loops, measured from the originals
 
 - No dropout or gap at any music or ambience join. The ambiences stay within their normal swell there.
 - `music-question`: loudness goes from about -22 to -13 dB as the loop restarts, over its phrase. The sample jump
   at the join (251) is below many ordinary steps in the same file (552), so a click is unlikely. Needs an ear.
-- `music-hard` is about 6 dB louder than the other music (-13 against -19 to -21 dB RMS). Rakan may want to lower it.
+- `music-hard` is about 6 dB louder than the other music (-13 against -19 to -21 dB RMS). Rakan listened and keeps it (#200).
 
 ## 3. Remaining limitations
 
-- **Nobody has listened to it.** Rakan's listening list is in `B22_Audio.md`, including hiss in the ambiences.
+- **Audio listening:** Rakan ran RC1 and listened to the B22 sounds on 27/12 (issue #200): all fine, and the louder Hard music stays. A device and checklist were not recorded.
 - **The game window was not opened**, to avoid taking over the computer. No mouse or keyboard input was sent.
 - **Linux and macOS:** automated tests only; nobody has played the game there.
 - Display scaling: faithful off-screen renders at 125% and 150% of the Hard board, pause, history, statistics and
@@ -130,4 +130,4 @@ No bonus points are guaranteed.
 | B20 The Tide | Mohamed | Who was likely to win, move by move | Additional | `WinForecastTest` | A simulation estimate |
 | B21 secondary screens | Shafeek | One visual identity | UI quality (NFR-23, NFR-24) | `SecondaryScreensLookTest`, `docs/B21_SecondaryScreens.md` | |
 | Premium Ocean: levels, sharks, effects, reduced motion | Mohamed | The level and the moves are easy to read | Additional and UI quality | `LayoutFitTest`, `AnimationEventsTest`, renders | Effects judged by eye |
-| B22 audio | Rakan | Feedback by ear, own volume control | Additional | 67 tests, `docs/B22_Audio.md` | Not yet heard |
+| B22 audio | Rakan | Feedback by ear, own volume control | Additional | 67 tests, `docs/B22_Audio.md` | Listened to by Rakan (informal, #200) |

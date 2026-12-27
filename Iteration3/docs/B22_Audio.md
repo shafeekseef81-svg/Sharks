@@ -119,7 +119,7 @@ No screen of Mohamed's or Shafeek's (`*View.java`, `BoardComponent`, `DiceCompon
   - **Ambience hiss:** `amb-easy`, `amb-medium` and `amb-hard` keep about 30 dB SNR. Listen for hiss in quiet passages. If it is audible, store them as PCM instead (about +6 MB).
 
 ## Tests
-65 new JUnit tests:
+66 new JUnit tests:
 
 | Test | Count | What it checks |
 |---|---|---|
@@ -130,7 +130,7 @@ No screen of Mohamed's or Shafeek's (`*View.java`, `BoardComponent`, `DiceCompon
 | `AudioAssetsTest` | 7 | The 32 files against the manifest, provenance, fallbacks |
 | `AudioQualityTest` | 5 | The manifest's SHA-256 values; peaks; exact length; SNR ≥ 28 dB; decoded loop seam no worse than the original; the originals unchanged, when `SHARKS_AUDIO_ORIGINALS` is set |
 | `AudioControlsTest` | 1 | Sliders and Sound switch |
-| `AudioPlaybackTest` | 1 | The real sound device at master 0: real time (±8 %), a loop keeps playing, an effect starts and ends, no fallback. It skips itself without a device. |
+| `AudioPlaybackTest` | 2 | Decoding and mixing are at least 10 times faster than real time (no device needed). The real sound device at master 0: real time (±8 %, median of three 2-second windows, so a momentary pause of a shared CI server does not decide it), a loop keeps playing, an effect starts and ends, no fallback. The device check skips itself without a device. |
 | `VisualEventsTest` | 4 | Listeners hear each moment once and in order; a failing listener is skipped; button presses; the watcher is installed once |
 | `SfxRecordedTest` | 3 | Each B8 sound reaches the audio system once, as the recorded effect of the same name; `Sfx` has no sound line of its own; mute is shared |
 | `GameAudioTest` | 4 | The real screens: music per screen; a whole Medium game (each announced moment reaches the audio system exactly once, at most one reward per roll, B8's fanfare once); pause and Sound Settings; replay and back, silently |
@@ -143,6 +143,7 @@ No screen of Mohamed's or Shafeek's (`*View.java`, `BoardComponent`, `DiceCompon
 
 **After merging `main` (B21 #199 and #201), 27/12/2026:**
 - `./test.sh` and `test.bat`: 1190 found, 1188 successful, 1 skipped, 0 failed.
+- With the sturdier device test (27/12): 1191 found, 1190 successful, 1 skipped, 0 failed, with `SHARKS_AUDIO_ORIGINALS` set. Without it, the originals check aborts as intended (1189 successful, 1 aborted).
 - `build.sh` builds a 21.7 MB `EducationalLudo.jar` with the 59 sound files and B21's 8 pictures.
 - Rakan played the game from the branch's JAR on 26/12: every scene and sound worked and sounded right.
 

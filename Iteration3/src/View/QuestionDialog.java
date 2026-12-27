@@ -1,5 +1,8 @@
 package View;
 
+import View.ocean.GlassPanel;
+import View.ocean.OceanButton;
+import View.ocean.OceanStyle;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.Arrays;
@@ -109,8 +112,8 @@ public class QuestionDialog extends CustomPanel {
     /** Bonus B4: {@code order[p]} is the stored answer shown at position p. */
     private final int[] order;
     private final JPanel feedback = new JPanel();
-    private final CustomButton continueButton = new CustomButton("Continue", CustomButton.Variant.PRIMARY);
-    private final CustomButton noAnswerButton = new CustomButton("No Answer", CustomButton.Variant.SECONDARY);
+    private final CustomButton continueButton = new OceanButton("Continue", null, OceanButton.Kind.GOLD);
+    private final CustomButton noAnswerButton = new CustomButton("No Answer", CustomButton.Variant.ANSWER);
     private final JPanel noAnswerRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
     private QuestionResult result;
     private boolean continued;
@@ -151,10 +154,10 @@ public class QuestionDialog extends CustomPanel {
         add(footer(), BorderLayout.SOUTH);
     }
 
-    /** The crest takes the level's colour, then the verdict's. */
+    /** Ocean glass with a crest in the level's colour, then the verdict's. */
     @Override
     protected void paintComponent(java.awt.Graphics g) {
-        super.paintComponent(g);
+        GlassPanel.paintGlass(g, this, true, null, null);
         View.components.CardCrest.paint(g, getSize(), getInsets().left - 26, result == null
                 ? Theme.level(question.level()) : result.correct() ? Theme.SUCCESS : Theme.DANGER);
     }
@@ -162,13 +165,13 @@ public class QuestionDialog extends CustomPanel {
     private JPanel header(String playerName) {
         JPanel row = new JPanel(new BorderLayout(14, 0));
         row.setOpaque(false);
-        row.add(new ConfirmDialog.IconBadge(Icons.Type.QUESTION, Theme.level(question.level())),
+        row.add(new ConfirmDialog.IconBadge(Icons.Type.QUESTION, OceanStyle.level(question.level())),
                 BorderLayout.WEST);
 
         JPanel texts = new JPanel();
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
-        texts.add(UiKit.label("Question square", Theme.font(Font.BOLD, 19f), Theme.TEXT));
+        texts.add(UiKit.label("Question square", Theme.font(Font.BOLD, 19f), OceanStyle.TEXT));
         texts.add(UiKit.vgap(3));
         JPanel tags = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         tags.setOpaque(false);
@@ -177,14 +180,14 @@ public class QuestionDialog extends CustomPanel {
         level.setName("question.level");
         tags.add(level);
         JLabel steps = UiKit.label(question.steps() + (question.steps() == 1 ? " step" : " steps") + " at stake",
-                Theme.font(Font.PLAIN, 13.5f), Theme.TEXT_MUTED);
+                Theme.font(Font.PLAIN, 13.5f), OceanStyle.MUTED);
         steps.setName("question.steps");
         steps.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
         tags.add(steps);
         texts.add(tags);
         texts.add(UiKit.vgap(3));
         JLabel turn = UiKit.label(UiKit.ltr(playerName + " answers"),
-                Theme.font(Font.PLAIN, 14f), Theme.TEXT_MUTED);
+                Theme.font(Font.PLAIN, 14f), OceanStyle.MUTED);
         turn.setName("question.player");
         texts.add(turn);
         row.add(texts, BorderLayout.CENTER);
@@ -196,7 +199,7 @@ public class QuestionDialog extends CustomPanel {
         column.setOpaque(false);
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
 
-        JLabel text = UiKit.wrap(question.text(), CARD_WIDTH - 60, Theme.font(Font.BOLD, 16f), Theme.TEXT);
+        JLabel text = UiKit.wrap(question.text(), CARD_WIDTH - 60, Theme.font(Font.BOLD, 16f), OceanStyle.TEXT);
         text.setName("question.text");
         column.add(text);
         column.add(UiKit.vgap(8));
@@ -212,7 +215,7 @@ public class QuestionDialog extends CustomPanel {
             int position = positionOf(i);
             // B4: the letter belongs to the position, the name and the submitted index to the stored answer.
             CustomButton button = new CustomButton((char) ('A' + position) + ".  " + question.answer(i),
-                    CustomButton.Variant.SECONDARY);
+                    CustomButton.Variant.ANSWER);
             button.getAccessibleContext().setAccessibleName("Answer " + (char) ('A' + position) + ": "
                     + question.answer(i));
             button.setName(ANSWER_NAME + i);
@@ -246,12 +249,8 @@ public class QuestionDialog extends CustomPanel {
         // only key binding is SPACE (WHEN_FOCUSED), it is not the root pane's default button, and no Enter
         // binding is added here, because no requirement asks for one.
         //
-        // SECONDARY, not GHOST. GHOST is for dark backgrounds: it paints no fill, white text
-        // (Theme.TEXT_ON_DARK), a white border and a white focus ring, so on this white card
-        // (Theme.SURFACE) the whole button was invisible - present, focusable and working, but unpaintable
-        // to the eye. SECONDARY paints a white fill with a Theme.BORDER outline, Theme.TEXT label and a
-        // Theme.ACCENT focus ring, all of which contrast against the card. CustomButton itself is unchanged,
-        // so the dark-background GHOST button in MainMenuView keeps its styling.
+        // ANSWER, not GHOST: an opaque fill, a light outline and the common focus ring, so the button is visible
+        // on the card. GHOST was once invisible here (see NoAnswerVisibilityTest).
         noAnswerButton.setName(NO_ANSWER_NAME);
         noAnswerButton.setToolTipText("Answer nothing. This counts as a wrong answer.");
         noAnswerButton.getAccessibleContext().setAccessibleDescription(
@@ -323,7 +322,7 @@ public class QuestionDialog extends CustomPanel {
 
     private void showFeedback(int chosenIndex, QuestionResult judged) {
         View.components.Sfx.play(judged.correct() ? View.components.Sfx.Sound.CORRECT : View.components.Sfx.Sound.WRONG);
-        Color accent = judged.correct() ? Theme.SUCCESS_STRONG : Theme.DANGER_STRONG;
+        Color accent = judged.correct() ? OceanStyle.OK : OceanStyle.PROBLEM;
         if (chosenIndex >= 0 && chosenIndex < answers.size()) {
             mark(chosenIndex, judged.correct(), judged.correct() ? "your answer, correct" : "your answer, not correct");
         }
@@ -348,20 +347,20 @@ public class QuestionDialog extends CustomPanel {
 
         feedback.add(UiKit.vgap(5));
         JLabel correct = UiKit.wrap("The correct answer is: " + judged.correctAnswer(),
-                CARD_WIDTH - 60, Theme.font(Font.PLAIN, 14f), Theme.TEXT);
+                CARD_WIDTH - 60, Theme.font(Font.PLAIN, 14f), OceanStyle.TEXT);
         correct.setName("question.correctAnswer");
         feedback.add(correct);
 
         feedback.add(UiKit.vgap(4));
         int steps = judged.steps();
         JLabel movement = UiKit.wrap(movementText(steps), CARD_WIDTH - 60,
-                Theme.font(Font.PLAIN, 14f), Theme.TEXT_MUTED);
+                Theme.font(Font.PLAIN, 14f), OceanStyle.MUTED);
         movement.setName("question.movement");
         feedback.add(movement);
         CourseNotes.of(question).ifPresent(note -> {               // B18: why the right answer is right
             feedback.add(UiKit.vgap(8));
             JLabel why = UiKit.wrap("Why: " + note.why(), CARD_WIDTH - 60, Theme.font(Font.PLAIN, 13.5f),
-                    Theme.TEXT);
+                    OceanStyle.TEXT);
             why.setName("question.why");
             feedback.add(why);
         });

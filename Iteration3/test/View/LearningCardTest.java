@@ -41,6 +41,8 @@ class LearningCardTest {
     private static final Color RIGHT = new Color(0x0F7A41);
     private static final Color WRONG = new Color(0xC42B34);
     private static final Color INK = new Color(0x1B2240);
+    /** A disabled answer on the ocean card that was neither chosen nor right. */
+    private static final Color UNMARKED = new Color(0x0D2142);
 
     private static final Question QUESTION =
             new Question("T-1", Difficulty.MEDIUM, "Which one?", 2, "first", "second", "third", "fourth");
@@ -97,7 +99,7 @@ class LearningCardTest {
         assertFalse(card.answerButton(0).isEnabled());
         assertEquals(WRONG, fill(card.answerButton(0)), "the chosen wrong answer");
         assertEquals(RIGHT, fill(card.answerButton(2)), "the correct answer");
-        assertEquals(new Color(0xE9ECF3), fill(card.answerButton(1)), "an answer nobody chose stays grey");
+        assertEquals(UNMARKED, fill(card.answerButton(1)), "an answer nobody chose stays neutral");
     }
 
     @Test
@@ -126,7 +128,7 @@ class LearningCardTest {
         submit(none, QuestionResult.NO_ANSWER);
         assertEquals(RIGHT, fill(none.answerButton(2)));
         for (int i : new int[] {0, 1, 3}) {
-            assertEquals(new Color(0xE9ECF3), fill(none.answerButton(i)), "answer " + i);
+            assertEquals(UNMARKED, fill(none.answerButton(i)), "answer " + i);
         }
     }
 

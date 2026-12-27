@@ -1,5 +1,6 @@
 package Controller;
 
+import View.OceanConfirmDialog;
 import java.awt.BasicStroke;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -518,7 +519,7 @@ public final class NavigationController {
     public void confirm(String title, String message, String confirmText, String cancelText, boolean danger,
                         Icons.Type icon, Runnable onConfirm) {
         ModalOverlay[] holder = new ModalOverlay[1];
-        ConfirmDialog dialog = new ConfirmDialog(title, message, confirmText, cancelText, danger, icon, () -> {
+        ConfirmDialog dialog = new OceanConfirmDialog(title, message, confirmText, cancelText, danger, icon, () -> {
             holder[0].close();
             onConfirm.run();
         }, () -> holder[0].close());
@@ -528,7 +529,7 @@ public final class NavigationController {
 
     public void info(String title, String message, Icons.Type icon) {
         ModalOverlay[] holder = new ModalOverlay[1];
-        ConfirmDialog dialog = new ConfirmDialog(title, message, "OK", null, false, icon, () -> holder[0].close(),
+        ConfirmDialog dialog = new OceanConfirmDialog(title, message, "OK", null, false, icon, () -> holder[0].close(),
                 () -> holder[0].close());
         holder[0] = overlay(dialog);
         holder[0].setOnEscape(() -> holder[0].close());

@@ -1,5 +1,8 @@
 package View.audio;
 
+import View.ocean.OceanSliderUI;
+import View.ocean.OceanButton;
+import View.ocean.OceanStyle;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -55,11 +58,12 @@ public class AudioSettingsPanel extends JPanel {
         c.anchor = GridBagConstraints.WEST;
         int row = 0;
         for (AudioSettings.Volume volume : AudioSettings.Volume.values()) {
-            JLabel name = UiKit.label(LABELS.get(volume), Theme.font(Font.BOLD, 14f), Theme.TEXT_ON_DARK);
+            JLabel name = UiKit.label(LABELS.get(volume), Theme.font(Font.BOLD, 14f), OceanStyle.TEXT);
             JSlider slider = new JSlider(0, 100, settings.get(volume));
             JLabel value = UiKit.label(Integer.toString(settings.get(volume)), Theme.font(Font.PLAIN, 14f),
-                    Theme.TEXT_ON_DARK_MUTED);
+                    OceanStyle.MUTED);
             value.setPreferredSize(new Dimension(34, value.getPreferredSize().height));
+            slider.setUI(new OceanSliderUI(slider));
             slider.setName("audio." + volume.key());
             slider.setOpaque(false);
             slider.setFocusable(true);
@@ -90,6 +94,7 @@ public class AudioSettingsPanel extends JPanel {
             c.fill = GridBagConstraints.NONE;
             add(value, c);
         }
+        sound.setSelectedColor(OceanStyle.GOLD);
         sound.setName("audio.sound");
         sound.setSelected(!settings.muted());
         sound.setToolTipText("All sound on or off (M during a game)");
@@ -129,10 +134,9 @@ public class AudioSettingsPanel extends JPanel {
     public static JComponent card(AudioDirector director, Runnable onBack) {
         CustomPanel card = new CustomPanel(new BorderLayout(0, 14), CustomPanel.Style.SOLID);
         card.setName("audio.card");
-        card.setFill(Theme.BG_TOP);
+        card.setFill(OceanStyle.NAVY);
         card.setPadding(18, 22, 20, 22);
-        CustomButton back = new CustomButton("Back", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-                CustomButton.Variant.LIGHT);
+        CustomButton back = new OceanButton("Back", Icons.Type.BACK, OceanButton.Kind.GLASS);
         back.setName("audio.back");
         back.addActionListener(e -> onBack.run());
         card.add(UiKit.header(back, "Sound Settings", "Music, ocean ambience and effects", null), BorderLayout.NORTH);

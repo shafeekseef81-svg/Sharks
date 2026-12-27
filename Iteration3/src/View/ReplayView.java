@@ -1,5 +1,6 @@
 package View;
 
+import View.ocean.OceanBackdrop;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -58,7 +59,6 @@ import View.components.BoardComponent;
 import View.components.CustomButton;
 import View.components.CustomPanel;
 import View.components.DiceComponent;
-import View.components.GradientBackground;
 import View.components.SlimScrollBarUI;
 import View.components.Theme;
 import View.components.ToggleChip;
@@ -151,7 +151,7 @@ public class ReplayView extends JPanel implements ScreenView {
 
     public ReplayView() {
         setLayout(new BorderLayout());
-        GradientBackground content = new GradientBackground(new BorderLayout(14, 8));
+        OceanBackdrop content = new OceanBackdrop(new BorderLayout(14, 8), OceanBackdrop.Scene.DEEP);
         content.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
         add(content);
 
@@ -164,6 +164,21 @@ public class ReplayView extends JPanel implements ScreenView {
         content.add(stagePanel, BorderLayout.CENTER);
         content.add(sidePanel(), BorderLayout.EAST);
         installKeys();
+        for (ToggleChip chip : new ToggleChip[] {speeds[0], speeds[1], speeds[2], wrongOnly, highlights, fullMatch}) {
+            chip.setSelectedColor(View.ocean.OceanStyle.GOLD);
+        }
+        goldPrimaries(this);
+    }
+
+    /** The primary buttons of this screen take the gold of the ocean screens. */
+    private static void goldPrimaries(java.awt.Container parent) {
+        for (java.awt.Component child : parent.getComponents()) {
+            if (child instanceof CustomButton button && button.variant() == CustomButton.Variant.PRIMARY) {
+                button.setAccent(View.ocean.OceanStyle.GOLD);
+            } else if (child instanceof java.awt.Container inner) {
+                goldPrimaries(inner);
+            }
+        }
     }
 
     /** Back, title and speed; the two modes and the filter. */
@@ -245,8 +260,10 @@ public class ReplayView extends JPanel implements ScreenView {
         momentList.setName("replay.moments");
         momentList.getAccessibleContext().setAccessibleName("Key moments");
         momentList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        momentList.setBackground(Color.WHITE);
-        momentList.setForeground(Theme.TEXT);
+        momentList.setBackground(View.ocean.OceanStyle.NAVY);
+        momentList.setForeground(View.ocean.OceanStyle.TEXT);
+        momentList.setSelectionBackground(new Color(0x1D4E7A));
+        momentList.setSelectionForeground(Color.WHITE);
         momentList.setFixedCellHeight(24);
         momentList.setCellRenderer(new DefaultListCellRenderer() {
             @Override

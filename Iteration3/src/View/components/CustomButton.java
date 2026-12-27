@@ -46,7 +46,9 @@ public class CustomButton extends JButton {
         /** Premium Ocean: a slanted outline beside the main action. */
         OUTLINE,
         /** Premium Ocean: a row of the main menu, icon and text from the left with a line under it. */
-        MENU
+        MENU,
+        /** An opaque dark button for the ocean cards: an answer of a question. */
+        ANSWER
     }
 
     private final Variant variant;
@@ -105,6 +107,10 @@ public class CustomButton extends JButton {
     }
 
     /** Uses a custom colour for a PRIMARY button (e.g. the active player's colour). */
+    public Variant variant() {
+        return variant;
+    }
+
     public void setAccent(Color accent) {
         this.accent = accent;
         repaint();
@@ -208,6 +214,7 @@ public class CustomButton extends JButton {
             case HERO -> Theme.SHARK_YELLOW;
             case OUTLINE -> Theme.alpha(Theme.NAVY, 170);
             case MENU -> new Color(255, 255, 255, 0);
+            case ANSWER -> new Color(0x12305A);
         };
     }
 
@@ -300,6 +307,7 @@ public class CustomButton extends JButton {
             fill = switch (variant) {
                 case PRIMARY, DANGER -> new Color(0x8E97B3);
                 case SECONDARY -> new Color(0xE9ECF3);
+                case ANSWER -> new Color(0x0D2142);
                 default -> new Color(255, 255, 255, 12);
             };
         }
@@ -333,6 +341,10 @@ public class CustomButton extends JButton {
 
         if (variant == Variant.SECONDARY && verdict == null) {
             g2.setColor(Theme.BORDER);
+            g2.setStroke(new BasicStroke(1.2f));
+            g2.draw(shape);
+        } else if (variant == Variant.ANSWER && verdict == null) {
+            g2.setColor(new Color(150, 200, 240, 90 + (int) (100 * hover)));
             g2.setStroke(new BasicStroke(1.2f));
             g2.draw(shape);
         } else if (variant == Variant.LIGHT || variant == Variant.GHOST) {

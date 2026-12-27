@@ -174,6 +174,7 @@ public class SurpriseDialog extends CustomPanel {
         turn.setName("surprise.activePlayer");
         tags.add(turn);
         texts.add(tags);
+        alignLeft(texts);
         row.add(texts, BorderLayout.CENTER);
         return row;
     }

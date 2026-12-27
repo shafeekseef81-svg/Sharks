@@ -14,6 +14,8 @@ import java.util.Optional;
  *
  * <p>Drafted with AI assistance (Claude): Q-001..Q-039 for bonus B3, Q-040..Q-045 for B18. <b>Pending Mohamed
  * Zereny's review</b> against the course material.
+ * An AI-assisted check against the slides (27/12/2026) found 27 notes supported, 11 partly and 7 (standard
+ * knowledge, for example the Scrum Guide) not in them; that check does not replace the review.
  */
 public final class CourseNotes {
 
@@ -75,8 +77,8 @@ public final class CourseNotes {
                 "Quality Assurance is the planned set of activities, such as standards, reviews and testing, that "
                         + "gives confidence the product meets its requirements.");
         note("Q-009", Topic.TESTING,
-                "A defect, usually called a bug, is a flaw in the code or the design that can make the software "
-                        + "fail. A patch is the fix, not the defect.");
+                "A defect (a software fault), usually called a bug, is a flaw in the code or the design, caused by "
+                        + "a human error, that may make the software fail. A patch is the fix, not the defect.");
         note("Q-010", Topic.REQUIREMENTS,
                 "A requirements document describes what the system should do and its constraints, not how the "
                         + "code is written.");
@@ -110,8 +112,8 @@ public final class CourseNotes {
                 "The Daily Scrum is a 15-minute event where the Developers inspect progress toward the Sprint "
                         + "Goal and adapt the Sprint Backlog, adjusting the upcoming planned work.");
         note("Q-021", Topic.REQUIREMENTS,
-                "IEEE 830 lists the qualities of a good requirement, among them unambiguous, complete, consistent "
-                        + "and verifiable. Verifiable means a test or an inspection can check that the system meets it.");
+                "IEEE 830, now replaced by ISO/IEC/IEEE 29148, names the qualities of a good requirement, among them "
+                        + "unambiguous, complete, consistent and verifiable: a test or an inspection can check it is met.");
         note("Q-022", Topic.TESTING,
                 "Code coverage is the percentage of the code, statements or branches, that the tests execute. "
                         + "Cyclomatic complexity counts independent paths; velocity measures the work a team completes.");
@@ -128,9 +130,8 @@ public final class CourseNotes {
                 "Strategy puts each algorithm in its own class behind one interface, so the client can switch "
                         + "algorithms at runtime. Template Method fixes the steps in a superclass instead.");
         note("Q-027", Topic.TESTING,
-                "For code with binary decisions, cyclomatic complexity is the number of decisions plus one. A "
-                        + "single if-else is one decision, so there are 2 independent paths: the true branch and the false "
-                        + "branch.");
+                "Cyclomatic complexity is edges minus nodes plus 2, which for binary decisions is the number of "
+                        + "decisions plus one. A single if-else is one decision, so there are 2 independent paths.");
         note("Q-028", Topic.ARCHITECTURE,
                 "The Single Responsibility Principle, the S of SOLID: a class should have one job, so only one "
                         + "kind of change in the requirements should make it change.");

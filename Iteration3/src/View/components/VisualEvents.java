@@ -35,6 +35,11 @@ import javax.swing.SwingUtilities;
  * that wants to follow them through {@link #observe}. The audio system does not listen to them, because most
  * of them are already heard through {@link Sfx}. Owner of this part: Mohamed.
  *
+ * <p>Both lists have {@code DICE_LANDED} and {@code SIX_ROLLED}: {@code fire(Event.SIX_ROLLED)} is heard,
+ * {@code fire(Type.SIX_ROLLED)} only tells the observers and plays nothing. With reduced motion no lightning is
+ * drawn or announced, and the Hard game keeps its rare thunder as ambience: that setting is about movement, and
+ * sound has its own mute and volume.
+ *
  * <p>Listeners run on the thread that fires, which is the Swing event thread. A failing listener is skipped
  * and never stops the game or the other listeners. Owner: Rakan Ziyan.
  */

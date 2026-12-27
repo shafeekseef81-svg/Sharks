@@ -159,6 +159,21 @@ public class BoardComponent extends JComponent {
         this.listener = listener;
     }
 
+    /**
+     * Chooses a highlighted piece from the keyboard, exactly as a click on it does.
+     *
+     * @param number the piece's number, 1 to 4, shown beside every highlighted piece
+     */
+    public void chooseTarget(int number) {
+        if (!interactive || listener == null) {
+            return;
+        }
+        Piece match = targets.keySet().stream().filter(p -> p.index() == number - 1).findFirst().orElse(null);
+        if (match != null) {
+            listener.pieceClicked(match);
+        }
+    }
+
     /** Highlights legal pieces with their destination progress (FR-24). */
     public void setTargets(Map<Piece, Integer> targets) {
         this.targets = new HashMap<>(targets);
@@ -221,10 +236,6 @@ public class BoardComponent extends JComponent {
         }
     }
 
-    /**
-     * Runs the pulse only while the board is on screen and something on it changes with time. With reduced motion
-     * the legal-move glow stands still, so it needs no timer; a banner still has to be taken down.
-     */
     /** Tells the sound about a new flash; not while a card or the pause menu is over the board. */
     private void announceLightning(long now) {
         long flash = ambient() ? OceanWeather.flashAt(state.difficulty(), now) : -1;
@@ -236,6 +247,10 @@ public class BoardComponent extends JComponent {
         }
     }
 
+    /**
+     * Runs the pulse only while the board is on screen and something on it changes with time. With reduced motion
+     * the legal-move glow stands still, so it needs no timer; a banner still has to be taken down.
+     */
     private void updatePulse() {
         updateRate();
         boolean changing = interactive && !Animations.reducedMotion || !ripples.isEmpty() || !foam.isEmpty()
@@ -984,7 +999,22 @@ public class BoardComponent extends JComponent {
                 g.draw(new Ellipse2D.Double(x - gr, y - gr - r * 0.12, gr * 2, gr * 2));
             }
             paintPiece(g, x, y, r, piece, 0);
+            if (legal && interactive) {
+                paintNumber(g, x + r * 0.8, y + r * 0.55, piece);
+            }
         }
+    }
+
+    /** The key that chooses a movable piece, on a small white disc at its lower right. */
+    private void paintNumber(Graphics2D g, double x, double y, Piece piece) {
+        double r = Math.max(6, cell * 0.19);
+        Ellipse2D disc = new Ellipse2D.Double(x - r, y - r, r * 2, r * 2);
+        g.setColor(Color.WHITE);
+        g.fill(disc);
+        g.setColor(Theme.playerDark(piece.color()));
+        g.setStroke(new BasicStroke((float) Math.max(1, r * 0.18)));
+        g.draw(disc);
+        g.fill(Icons.glyph(String.valueOf(piece.index() + 1), Theme.font(Font.BOLD, 30f), x, y, r * 1.2));
     }
 
     // ------------------------------------------------------------------ water effects (decoration only)

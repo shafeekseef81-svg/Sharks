@@ -232,6 +232,22 @@ class SurpriseDialogTest {
     }
 
     @Test
+    @DisplayName("RC2: on the push card no line of text is cut on the right")
+    void theTextOfThePushCardIsNotCut() throws Exception {
+        Piece mine = onTrack(red, 0, 4);
+        onTrack(green, 0, 12);
+        SurpriseFactory factory = new SurpriseFactory(board, players, fixed(3));
+        SurpriseDialog dialog = build(factory.promptFor(SurpriseOutcome.OPPONENT_BACK, mine), names(),
+                factory::resolve, new ArrayList<>());
+        for (String name : new String[] {"surprise.description", "surprise.roll", "surprise.pickLabel"}) {
+            Component label = find(dialog, name);
+            int right = SwingUtilities.convertPoint(label, label.getPreferredSize().width, 0, dialog).x;
+            assertTrue(right <= dialog.getWidth() - dialog.getInsets().right, name + " ends at " + right
+                    + " px of a card " + dialog.getWidth() + " px wide");
+        }
+    }
+
+    @Test
     @DisplayName("FR-40: nothing can be confirmed before a piece has been chosen")
     void nothingIsConfirmedWithoutAChoice() throws Exception {
         Piece mine = onTrack(red, 0, 4);

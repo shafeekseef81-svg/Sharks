@@ -318,6 +318,9 @@ public class QuestionDialog extends CustomPanel {
         revalidate();
         repaint();
         ModalOverlay.fit(this);
+        // The button that was pressed is disabled (and No Answer is hidden), so say where the focus goes; left to
+        // Swing it can land behind the card, and then Space and Enter do nothing.
+        continueButton.requestFocusInWindow();
     }
 
     private void showFeedback(int chosenIndex, QuestionResult judged) {

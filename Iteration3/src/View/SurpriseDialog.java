@@ -208,7 +208,20 @@ public class SurpriseDialog extends CustomPanel {
         error.setVisible(false);
         column.add(UiKit.vgap(8));
         column.add(error);
+        alignLeft(column);
         return column;
+    }
+
+    /**
+     * Every row of a column is left-aligned: in a BoxLayout, a centred row next to a left-aligned one shifts the
+     * text right and cuts its lines off (the card has a fixed width).
+     */
+    private static void alignLeft(JPanel column) {
+        for (java.awt.Component row : column.getComponents()) {
+            if (row instanceof javax.swing.JComponent component) {
+                component.setAlignmentX(LEFT_ALIGNMENT);
+            }
+        }
     }
 
     /** The Regular die, the distance, and the pieces to choose from (FR-40). */
@@ -230,6 +243,7 @@ public class SurpriseDialog extends CustomPanel {
                     Theme.font(Font.PLAIN, 14f), OceanStyle.MUTED);
             none.setName("surprise.noTargets");
             section.add(none);
+            alignLeft(section);
             return section;
         }
 
@@ -254,6 +268,7 @@ public class SurpriseDialog extends CustomPanel {
             grid.add(chip);
         }
         section.add(grid);
+        alignLeft(section);
         return section;
     }
 

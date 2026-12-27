@@ -147,6 +147,21 @@ public class GameBoardView extends OceanBackground implements ScreenView {
                 }
             }
         });
+        // The keys 1-4 choose the movable piece with that number, as a click on it does (the piece shows it).
+        for (int number = 1; number <= 4; number++) {
+            final int chosen = number;
+            String name = "piece." + number;
+            getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_0 + number, 0), name);
+            getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0 + number, 0), name);
+            getActionMap().put(name, new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (View.components.ModalOverlay.openCount() == 0) {
+                        board.chooseTarget(chosen);
+                    }
+                }
+            });
+        }
         getActionMap().put("roll", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -335,8 +350,8 @@ public class GameBoardView extends OceanBackground implements ScreenView {
         chatCard.add(chatBar, BorderLayout.SOUTH);                      // B11: the players' own messages
         // B11 (R8): with the chat row the card is 42 px taller. At the smallest window the piece chat may shrink
         // below its own 90 px minimum, so the column always fits and the row is never cut off: about 70 px with a
-        // short status, 35 px while a status needs three lines.
-        chat.setMinimumSize(new Dimension(120, 30));
+        // short status, 35 px while a status needs three lines, 20 px for four (a very wide name).
+        chat.setMinimumSize(new Dimension(120, 20));
         col.add(chatCard);
 
         for (Component c : col.getComponents()) {

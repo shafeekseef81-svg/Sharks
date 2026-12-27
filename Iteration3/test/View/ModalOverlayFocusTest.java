@@ -107,6 +107,28 @@ class ModalOverlayFocusTest {
         assertEquals(1, ModalOverlay.openCount());
     }
 
+    @Test
+    @DisplayName("RC2: after No Answer the keyboard focus is on Continue, not lost with the hidden button")
+    void noAnswerLeavesTheFocusOnContinue() throws Exception {
+        AtomicReference<QuestionDialog> card = new AtomicReference<>();
+        onEdt(() -> {
+            Model.Question question = new Model.Question("Q-T", Model.Difficulty.EASY, "Which one?", 0,
+                    "a", "b", "c", "d");
+            card.set(new QuestionDialog(question, "Ann",
+                    index -> new Model.QuestionResult(question, index, false, -1), result -> { }));
+            ModalOverlay.closeAll();                        // as in the game: the card lies over the board
+            frame.getContentPane().add(new JButton("behind"));
+            frame.validate();
+            ModalOverlay.show(frame.getLayeredPane(), card.get());
+        });
+        onEdt(() -> { });                                   // the card takes its default focus first
+        Thread.sleep(300);
+        onEdt(() -> card.get().noAnswerButton().requestFocusInWindow());
+        assertTrue(focusReaches(card.get().noAnswerButton()));
+        onEdt(() -> card.get().noAnswerButton().doClick());
+        assertTrue(focusReaches(card.get().continueButton()), "focus is on " + owner());
+    }
+
     private static Component owner() {
         return KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
     }

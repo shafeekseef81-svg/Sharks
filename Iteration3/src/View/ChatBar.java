@@ -275,11 +275,15 @@ public class ChatBar extends JPanel {
                     repaint();
                 }
             });
-            // R4: the board screen binds Space (roll) and M (sound) for the whole window. A press handled here
+            // R4: the board screen binds Space (roll), M (sound) and 1-4 (piece) for the whole window. A press handled here
             // is consumed, so it never reaches them; the typed character is a separate event and is still typed.
             InputMap keys = getInputMap(JComponent.WHEN_FOCUSED);
             keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "chat.type");
             keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "chat.type");
+            for (int digit = 1; digit <= 4; digit++) {        // 1-4 choose a piece outside the field
+                keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_0 + digit, 0), "chat.type");
+                keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0 + digit, 0), "chat.type");
+            }
             keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "chat.leave");
             getActionMap().put("chat.type", new AbstractAction() {
                 @Override

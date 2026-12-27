@@ -32,6 +32,8 @@ import Model.GameClock;
 import Model.GameEvent;
 import Model.GameRecord;
 import Model.GameModel;
+import Model.DiceRoll;
+import Model.DieType;
 import Model.Difficulty;
 import Model.GameSettings;
 import Model.HistoryStore;
@@ -116,6 +118,20 @@ class GameControllerTest {
 
     private GameModel model() {
         return nav.game().model();
+    }
+
+    @Test
+    @DisplayName("FR-21, Q27: the status says a 6 was rolled only when this roll was a 6")
+    void noMoveStatusNamesTheRealReasonForTheExtraRoll() {
+        DiceRoll six = new DiceRoll(6, DieType.NONE, 0, 6, false, false);
+        DiceRoll surprise = new DiceRoll(3, DieType.NONE, 0, 3, true, false);
+        DiceRoll surpriseSix = new DiceRoll(6, DieType.NONE, 0, 6, true, false);
+        assertEquals("Rakan: no piece can move, but you rolled a 6. Roll again!",
+                GameController.noMoveStatus("Rakan", six));
+        for (DiceRoll roll : List.of(surprise, surpriseSix)) {
+            assertEquals("Rakan: no piece can move, but you have another roll. Roll again!",
+                    GameController.noMoveStatus("Rakan", roll));
+        }
     }
 
     // ------------------------------------------------------------------ start of a game

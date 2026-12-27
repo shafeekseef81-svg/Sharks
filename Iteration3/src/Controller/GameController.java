@@ -319,8 +319,7 @@ public final class GameController {
             // A 6 without a legal move still gives another roll (FR-21).
             busy = false;
             view.setControls(true, true);
-            view.setStatus(roller.name() + ": no piece can move, but you rolled a 6. Roll again!",
-                    StatusKind.WARNING);
+            view.setStatus(noMoveStatus(roller.name(), roll), StatusKind.WARNING);
             idle();
             return;
         }
@@ -336,6 +335,15 @@ public final class GameController {
                 ? ": you rolled a 6. Click a glowing piece: bring one out, or move one on the board."
                 : ": click a glowing piece to move it."), StatusKind.INFO);
         idle();
+    }
+
+    /**
+     * The status when nothing can move and the player rolls again: after a 6 (FR-21), or because an extra roll is
+     * still due (Q27). A surprise roll does not count for the rule of 6, so it is never called a 6.
+     */
+    static String noMoveStatus(String player, DiceRoll roll) {
+        boolean six = roll.regular() == 6 && !roll.surpriseRoll();
+        return player + ": no piece can move, but you " + (six ? "rolled a 6" : "have another roll") + ". Roll again!";
     }
 
     // ------------------------------------------------------------------ move (FR-20, FR-24, FR-26, FR-31)

@@ -34,6 +34,7 @@ import Model.Board;
 import Model.Cell;
 import Model.Direction;
 import Model.GameModel;
+import Model.MoveResult;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
@@ -386,9 +387,41 @@ public class BoardComponent extends JComponent {
         return (int) Math.max(600, Math.min(1300, 480 + dist * 52));
     }
 
+    /**
+     * The longest a movement and the captures that follow it may take together (ms). The swim home of a captured
+     * shark gets what the movement left of it, so the whole turn stays inside the 2 seconds of NFR-04 and inside
+     * the time the replay gives such a step.
+     */
+    public static final int MAX_TURN_MILLIS = 1750;
+
+    /** @return how long the movement of {@code r} takes, without its captures (ms) */
+    public int movementMillis(MoveResult r) {
+        return switch (r.kind()) {
+            case STEPS -> r.cells().size() < 2 ? 0 : moveMillis(r.cells().size() - 1);
+            case EXIT_CASTLE -> jumpMillis(castleSpot(r.piece()).distance(cellCenter(r.cells().get(0))));
+            case TO_CASTLE -> jumpMillis(cellCenter(r.fromCell()).distance(castleSpot(r.piece())));
+            case TO_FINISH -> jumpMillis(cellCenter(r.fromCell()).distance(finishSpot(r.piece())));
+            case NONE -> 0;
+        };
+    }
+
+    /** @return how long the shark captured by {@code r} swims home (ms): faster after a long movement */
+    public int captureMillis(MoveResult r, MoveResult.Capture c) {
+        return Math.min(jumpMillis(cellCenter(c.from()).distance(castleSpot(c.piece()))),
+                MAX_TURN_MILLIS - movementMillis(r));
+    }
+
+    /** {@code piece}, captured by {@code r} as {@code c}, swims back to its castle. */
+    public void animateCapture(MoveResult r, MoveResult.Capture c, Piece piece, Runnable done) {
+        swimAcross(piece, cellCenter(c.from()), castleSpot(piece), captureMillis(r, c), done);
+    }
+
     /** The shark swims straight across the water in a slight curve, e.g. out of the castle or back to it. */
     public void animateJump(Piece piece, Point2D.Double from, Point2D.Double to, Runnable done) {
-        double dist = from.distance(to);
+        swimAcross(piece, from, to, jumpMillis(from.distance(to)), done);
+    }
+
+    private void swimAcross(Piece piece, Point2D.Double from, Point2D.Double to, int millis, Runnable done) {
         // The Model has already moved the piece: one sent home from the track was captured (FR-29).
         boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
         boolean launched = !knockedHome && from.equals(castleSpot(piece));
@@ -404,7 +437,7 @@ public class BoardComponent extends JComponent {
         ripple(from, 0.7, dust);
         Point2D.Double bend = new Point2D.Double((from.x + to.x) / 2 - (to.y - from.y) * 0.12,
                 (from.y + to.y) / 2 + (to.x - from.x) * 0.12);
-        Swim swim = new Swim(piece, paced(jumpMillis(dist)));
+        Swim swim = new Swim(piece, paced(millis));
         track(Animations.animate(swim.millis, t -> {
             double u = glide(t);
             swim.frame(t, curve(from, bend, to, u), curveCourse(from, bend, to, u));

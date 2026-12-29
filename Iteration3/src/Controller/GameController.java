@@ -392,7 +392,7 @@ public final class GameController {
         BoardComponent board = view.board();
         int[] left = {r.captures().size()};
         for (MoveResult.Capture c : r.captures()) {
-            board.animateJump(c.piece(), board.cellCenter(c.from()), board.castleSpot(c.piece()), () -> {
+            board.animateCapture(r, c, c.piece(), () -> {
                 if (--left[0] == 0) {
                     done.run();
                 }

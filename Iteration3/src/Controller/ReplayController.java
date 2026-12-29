@@ -14,6 +14,7 @@ import Model.MatchReplayer.KeyMoment;
 import Model.Player;
 import Model.QuestionResult;
 import View.ReplayView;
+import View.components.Animations;
 
 /**
  * Bonus B17: plays a recorded match on the {@link ReplayView}. It uses only the {@link MatchReplayer}, never the
@@ -241,6 +242,12 @@ final class ReplayController implements ReplayView.Actions {
 
     /** The playback timer: the next step, or the next part of a highlight. */
     void tick() {
+        if (view.animating()) {
+            // A slow computer or a change of speed: the sharks reach their squares before the next step.
+            timer.setInitialDelay(Animations.FRAME_MILLIS);
+            timer.restart();
+            return;
+        }
         if (highlights) {
             tickHighlights();
         } else {

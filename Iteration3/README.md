@@ -1,11 +1,12 @@
-# Educational Ludo – Iteration 3 (Team Sharks)
+# Educational Ludo (Team Sharks): final version
 
-Iteration 3 of the Educational Ludo Game, for Assignment 6 of *Software Engineering and Software Quality
-Assurance* at the University of Haifa (due 20/12/2026). This iteration adds the persistent parts: a
-question database (H2, embedded), administrator login and question management, the game history file
-`data/Game.csv` with its Game History screen, and a question bank of at least 40 original course
-questions. It continues the final Iteration 2 code (complete gameplay on Easy, Medium and Hard), which stays
-frozen as submitted.
+The Educational Ludo Game of *Software Engineering and Software Quality Assurance* at the University of Haifa,
+as submitted for Assignment 7. It is the Iteration 3 code of Assignment 6 (question database, administrator
+login and question management, game history, 45 course questions) with the bonus features B12 to B22 and the
+Premium Ocean design. The folder and some documents keep the name *Iteration 3*, because they were written then.
+
+What changed last: [`docs/RC4_NOTES.md`](docs/RC4_NOTES.md). The bonus features, with where to see each one, are in
+the separate document `Sharks_bonus.pdf`.
 
 Tasks, owners and deadlines: [`docs/ITERATION3_PLAN.md`](docs/ITERATION3_PLAN.md) and the `iteration-3`
 issues on GitHub.
@@ -124,7 +125,12 @@ package their files are in:
   `View/ChatBar`, `EmojiPicker`, `components/EmojiIcons`, `components/ReactionLayer`;
   `Controller/ChatController`.
 
-A bonus is in this tree only once its pull request is merged into `iteration-3`.
+Added for Assignment 7:
+- **Mohamed:** match replay (B17), answer card with explanations and Bug Hunter (B18), Sharks Lab (B19), The Tide
+  (B20), the Premium Ocean design.
+- **Rakan:** How to Play (B12), pause menu (B13), statistics (B14), Excel export (B15), mutation testing and
+  coverage (B16), music and sound (B22).
+- **Shafeek:** the secondary screens (B21) and the swimming movement of the sharks (#205).
 
 The encrypted database and `Game.csv` are kept in a `data/` folder next to `EducationalLudo.jar`, created
 when the program first needs it.

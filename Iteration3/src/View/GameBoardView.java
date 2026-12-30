@@ -625,12 +625,22 @@ public class GameBoardView extends OceanBackground implements ScreenView {
     /**
      * Enables the roll button and Main Menu (disabled only while dice or pieces move).
      *
+     * <p>Swing gives the focus of a button that is disabled to the next control, here "Writing as" in the chat row,
+     * which would then take the next Space (RC4). So the focus waits on the board, where Space, M and 1-4 work,
+     * and returns to Roll Dice for the next roll. A player who is writing in the chat keeps it.
+     *
      * @param rollEnabled whether the Roll button is enabled
      * @param backEnabled whether the Main Menu button is enabled
      */
     public void setControls(boolean rollEnabled, boolean backEnabled) {
+        boolean rollLosesFocus = !rollEnabled && roll.isFocusOwner();
         roll.setEnabled(rollEnabled);
         back.setEnabled(backEnabled);
+        if (rollLosesFocus) {
+            board.requestFocusInWindow();
+        } else if (rollEnabled && board.isFocusOwner()) {
+            roll.requestFocusInWindow();
+        }
     }
 
     public BoardComponent board() {

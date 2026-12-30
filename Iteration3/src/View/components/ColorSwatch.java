@@ -31,6 +31,13 @@ public class ColorSwatch extends JToggleButton {
         setMinimumSize(new Dimension(38, 38));
     }
 
+    /** Premium Ocean: draws the colour as a shark fin instead of a dot; the behaviour is the same. */
+    public void useFinStyle() {
+        fin = true;
+    }
+
+    private boolean fin;
+
     public PlayerColor playerColor() {
         return color;
     }
@@ -39,6 +46,11 @@ public class ColorSwatch extends JToggleButton {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         Theme.antialias(g2);
+        if (fin) {
+            paintFin(g2);
+            g2.dispose();
+            return;
+        }
         double s = Math.min(getWidth(), getHeight());
         double d = s - 10;
         double x = (getWidth() - d) / 2.0;
@@ -80,6 +92,51 @@ public class ColorSwatch extends JToggleButton {
             Theme.paintFocusRing(g2, focusRing(getWidth(), getHeight()));
         }
         g2.dispose();
+    }
+
+    /**
+     * A tile with a fin in the colour and the colour's shape (B9) under it. Chosen: a gold frame and a check.
+     * Taken by another player: the fin fades into the water and is crossed out.
+     */
+    private void paintFin(Graphics2D g2) {
+        double w = getWidth();
+        double h = getHeight();
+        java.awt.geom.RoundRectangle2D tile = new java.awt.geom.RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, 9, 9);
+        g2.setColor(isSelected() ? Theme.alpha(Theme.player(color), 80) : new Color(255, 255, 255, 14));
+        g2.fill(tile);
+        g2.setColor(isSelected() ? Theme.SHARK_YELLOW : new Color(255, 255, 255, 55));
+        g2.setStroke(new BasicStroke(isSelected() ? 2f : 1f));
+        g2.draw(tile);
+        java.awt.geom.Path2D.Double shape = new java.awt.geom.Path2D.Double();
+        shape.moveTo(w * 0.14, h * 0.66);
+        shape.curveTo(w * 0.40, h * 0.54, w * 0.52, h * 0.22, w * 0.82, h * 0.12);
+        shape.curveTo(w * 0.70, h * 0.32, w * 0.70, h * 0.50, w * 0.78, h * 0.66);
+        shape.closePath();
+        Color main = Theme.player(color);
+        if (!isEnabled()) {
+            main = Theme.mix(main, Theme.NAVY, 0.68);
+        }
+        g2.setPaint(new java.awt.GradientPaint(0, (float) (h * 0.12), Theme.mix(main, Color.WHITE, 0.3), 0,
+                (float) (h * 0.66), main));
+        g2.fill(shape);
+        if (isEnabled()) {
+            Theme.paintMark(g2, color, w * 0.5, h * 0.81, Math.min(w, h) * 0.22);
+            if (isSelected()) {
+                g2.setColor(Theme.SHARK_YELLOW);
+                g2.fill(new Ellipse2D.Double(w - 12, 0, 12, 12));
+                g2.setColor(Theme.NAVY);
+                g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.draw(new Line2D.Double(w - 9, 6, w - 6.8, 8.3));
+                g2.draw(new Line2D.Double(w - 6.8, 8.3, w - 3, 3.8));
+            }
+        } else {
+            g2.setColor(new Color(255, 255, 255, 120));
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.draw(new Line2D.Double(w * 0.3, h * 0.72, w * 0.7, h * 0.9));
+        }
+        if (isFocusOwner()) {
+            Theme.paintFocusRing(g2, new java.awt.geom.RoundRectangle2D.Double(3.5, 3.5, w - 7, h - 7, 8, 8));
+        }
     }
 
     /** The focus ring of a swatch of this size. */

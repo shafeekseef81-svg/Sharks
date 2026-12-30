@@ -26,6 +26,7 @@ import Model.Cell;
 import Model.Difficulty;
 import Model.GameModel;
 import Model.GameSettings;
+import Model.MoveResult;
 import Model.Piece;
 import Model.PlayerColor;
 import View.components.Animations;
@@ -181,5 +182,43 @@ class TimingTest {
                 component.animateJump(piece, component.cellCenter(start), component.finishSpot(piece), done));
         assertTrue(toCastle < LIMIT_MILLIS, "NFR-04: the jump to the castle took " + toCastle + "ms");
         assertTrue(toFinish < LIMIT_MILLIS, "NFR-04: the jump to the finish took " + toFinish + "ms");
+    }
+
+    /** A 30-square Hard move of Red that captures a Green piece on its last square. */
+    private static MoveResult longestCapture(GameModel game) {
+        List<Cell> route = new ArrayList<>(game.board().path(PlayerColor.RED).subList(0, 31));
+        Piece taken = game.playerOf(PlayerColor.GREEN).pieces().get(0);
+        return new MoveResult(game.playerOf(PlayerColor.RED).pieces().get(0), MoveResult.Kind.STEPS, 0, 30, route, null,
+                List.of(new MoveResult.Capture(taken, route.get(30))), null, false, false, false);
+    }
+
+    private static void play(BoardComponent component, MoveResult move, Runnable done) {
+        MoveResult.Capture c = move.captures().get(0);
+        component.animateAlong(move.piece(), move.cells(),
+                () -> component.animateCapture(move, c, c.piece(), done));
+    }
+
+    @Test
+    @DisplayName("NFR-04: the longest Hard move and the capture that follows it animate within 2 s together")
+    void longestMoveWithACaptureInTime() throws Exception {
+        GameModel game = new GameModel(fourPlayers(Difficulty.HARD), new Random(5));
+        MoveResult move = longestCapture(game);
+        long took = animate(game, (component, done) -> play(component, move, done));
+        assertTrue(took < LIMIT_MILLIS, "NFR-04: the move and its capture took " + took + "ms");
+    }
+
+    @Test
+    @DisplayName("B9: with reduced motion the longest move with a capture does not travel and ends after two short pauses")
+    void reducedMotionDoesNotSwim() throws Exception {
+        GameModel game = new GameModel(fourPlayers(Difficulty.HARD), new Random(5));
+        MoveResult move = longestCapture(game);
+        Animations.reducedMotion = true;
+        try {
+            long took = animate(game, (component, done) -> play(component, move, done));
+            assertTrue(took >= Animations.REDUCED_MILLIS && took < BoardComponent.moveMillis(30),
+                    "two pauses of " + Animations.REDUCED_MILLIS + "ms, no swim: " + took + "ms");
+        } finally {
+            Animations.reducedMotion = false;
+        }
     }
 }

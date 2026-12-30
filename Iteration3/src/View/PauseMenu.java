@@ -1,5 +1,7 @@
 package View;
 
+import View.ocean.OceanButton;
+import View.ocean.OceanStyle;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -35,18 +37,22 @@ import View.components.UiKit;
  * saves nothing, like the Main Menu button of the board (FR-03). Resume is the first button and Enter presses
  * it.
  *
+ * <p>Bonus B22 adds Sound Settings under How to Play, when the controller gives it an action: the volumes of
+ * the music, the ambience and the effects.
+ *
  * <p>Owner: Rakan Ziyan (Assignment 7 bonus B13).
  */
 public class PauseMenu extends CustomPanel {
 
-    private final CustomButton resume = new CustomButton("Resume", Icons.get(Icons.Type.PLAY, 18, Color.WHITE),
-            CustomButton.Variant.PRIMARY);
-    private final CustomButton rules = new CustomButton("How to Play", Icons.get(Icons.Type.INFO, 18, Theme.TEXT),
-            CustomButton.Variant.SECONDARY);
-    private final CustomButton leave = new CustomButton("Main Menu", Icons.get(Icons.Type.BACK, 18, Theme.TEXT),
-            CustomButton.Variant.SECONDARY);
-    private final ToggleChip sound = new ToggleChip("Sound", false);
-    private final JLabel time = UiKit.label(" ", Theme.font(Font.PLAIN, 14.5f), Theme.TEXT_MUTED);
+    private final CustomButton resume = new OceanButton("Resume", Icons.Type.PLAY, OceanButton.Kind.GOLD);
+    private final CustomButton rules = new OceanButton("How to Play", Icons.Type.INFO, OceanButton.Kind.GLASS);
+    private final CustomButton leave = new OceanButton("Main Menu", Icons.Type.BACK, OceanButton.Kind.GLASS);
+    private final CustomButton soundSettings = new OceanButton("Sound Settings", Icons.Type.LIST,
+            OceanButton.Kind.GLASS);
+    private Runnable onSoundSettings;
+    private final JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 10));
+    private final ToggleChip sound = new ToggleChip("Sound", true);
+    private final JLabel time = UiKit.label(" ", Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED);
 
     /**
      * @param elapsed the game time when the game was paused, as HH:MM:SS
@@ -64,11 +70,11 @@ public class PauseMenu extends CustomPanel {
 
         JPanel top = new JPanel(new BorderLayout(16, 0));
         top.setOpaque(false);
-        top.add(new ConfirmDialog.IconBadge(Icons.Type.CLOCK, Theme.ACCENT), BorderLayout.WEST);
+        top.add(new ConfirmDialog.IconBadge(Icons.Type.CLOCK, OceanStyle.GOLD), BorderLayout.WEST);
         JPanel texts = new JPanel();
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
-        JLabel title = UiKit.label("Game paused", Theme.font(Font.BOLD, 20f), Theme.TEXT);
+        JLabel title = UiKit.label("Game paused", OceanStyle.title(22f), OceanStyle.TEXT);
         title.setName("pause.title");
         texts.add(title);
         texts.add(UiKit.vgap(6));
@@ -78,7 +84,6 @@ public class PauseMenu extends CustomPanel {
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.NORTH);
 
-        JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 10));
         buttons.setOpaque(false);
         resume.setName("pause.resume");
         rules.setName("pause.rules");
@@ -86,6 +91,12 @@ public class PauseMenu extends CustomPanel {
         resume.addActionListener(e -> onResume.run());
         rules.addActionListener(e -> onRules.run());
         leave.addActionListener(e -> onLeave.run());
+        soundSettings.setName("pause.soundSettings");
+        soundSettings.addActionListener(e -> {
+            if (onSoundSettings != null) {
+                onSoundSettings.run();
+            }
+        });
         buttons.add(resume);
         buttons.add(rules);
         buttons.add(leave);
@@ -93,9 +104,10 @@ public class PauseMenu extends CustomPanel {
 
         JPanel bottom = new JPanel(new BorderLayout(10, 0));
         bottom.setOpaque(false);
-        bottom.add(UiKit.label("Esc also resumes the game.", Theme.font(Font.PLAIN, 13f), Theme.TEXT_MUTED),
+        bottom.add(UiKit.label("Esc also resumes the game.", Theme.font(Font.PLAIN, 13f), OceanStyle.MUTED),
                 BorderLayout.CENTER);
         // The same switch as the one on the board (B8): it only changes whether the game makes sounds.
+        sound.setSelectedColor(OceanStyle.GOLD);
         sound.setName("pause.sound");
         sound.setSelected(!Sfx.isMuted());
         sound.setToolTipText("Game sounds on or off");
@@ -109,7 +121,28 @@ public class PauseMenu extends CustomPanel {
         pressOnEnter(resume);
         pressOnEnter(rules);
         pressOnEnter(leave);
+        pressOnEnter(soundSettings);
         pressOnEnter(sound);
+    }
+
+    /** The ocean glass of the other screens, in place of the old white card. */
+    @Override
+    protected void paintComponent(java.awt.Graphics g) {
+        View.ocean.GlassPanel.paintGlass(g, this, true, null, null);
+    }
+
+    /** B22: shows Sound Settings under How to Play, which runs {@code action} (null removes it again). */
+    public void setSoundSettingsAction(Runnable action) {
+        onSoundSettings = action;
+        buttons.remove(soundSettings);                      // a grid keeps a row even for a hidden button
+        if (action != null) {
+            buttons.add(soundSettings, 2);
+        }
+        buttons.revalidate();
+    }
+
+    public CustomButton soundSettingsButton() {
+        return soundSettings;
     }
 
     /** @param elapsed the game time when the game was paused, as HH:MM:SS */
@@ -150,10 +183,9 @@ public class PauseMenu extends CustomPanel {
     public static JComponent rulesCard(Runnable onBack) {
         CustomPanel card = new CustomPanel(new BorderLayout(0, 14), Style.SOLID);
         card.setName("pause.rulesCard");
-        card.setFill(Theme.BG_TOP);
+        card.setFill(OceanStyle.NAVY);
         card.setPadding(18, 20, 18, 20);
-        CustomButton back = new CustomButton("Back", Icons.get(Icons.Type.BACK, 18, Color.WHITE),
-                CustomButton.Variant.LIGHT);
+        CustomButton back = new OceanButton("Back", Icons.Type.BACK, OceanButton.Kind.GLASS);
         back.setName("pause.rulesBack");
         back.addActionListener(e -> onBack.run());
         pressOnEnter(back);

@@ -122,7 +122,7 @@ class NoAnswerVisibilityTest {
                     Math.max(1, card.getHeight()), BufferedImage.TYPE_INT_RGB);
             Graphics2D g = image.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(Theme.SURFACE);
+            g.setColor(View.ocean.OceanStyle.NAVY);
             g.fillRect(0, 0, image.getWidth(), image.getHeight());
             card.paint(g);
             g.dispose();
@@ -194,12 +194,14 @@ class NoAnswerVisibilityTest {
                 () -> assertTrue(area.x >= 0 && area.y >= 0,
                         "the button must sit inside the card, but its bounds are " + area));
 
-        double peak = peakContrast(image, area, Theme.SURFACE);
+        // The card's own colour, read just left of the button: the button must stand out from what is around it.
+        Color cardColour = new Color(image.getRGB(area.x - 8, area.y + area.height / 2));
+        double peak = peakContrast(image, area, cardColour);
         assertTrue(peak >= MIN_LABEL_CONTRAST,
-                "D3: the No Answer button must be visible on the white question card, but the strongest"
+                "D3: the No Answer button must be visible on the question card, but the strongest"
                         + " pixel inside its bounds " + area + " reaches a contrast ratio of only "
-                        + String.format("%.2f", peak) + " against Theme.SURFACE (1.00 means nothing was"
-                        + " painted at all). GHOST paints a white label and a white border on a white card.");
+                        + String.format("%.2f", peak) + " against the card (1.00 means nothing was"
+                        + " painted at all).");
     }
 
     /**

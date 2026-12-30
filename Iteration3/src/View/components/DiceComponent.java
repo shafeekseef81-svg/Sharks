@@ -120,11 +120,20 @@ public class DiceComponent extends JComponent {
         repaint();
     }
 
+    /** Follows the progress of each roll, 0 to 1, so the screen can draw around the die. */
+    public void setRollListener(java.util.function.DoubleConsumer listener) {
+        rollListener = listener;
+    }
+
+    private java.util.function.DoubleConsumer rollListener = t -> {
+    };
+
     /** Tumbles the cube and lands on {@code finalValue} (NFR-03: under one second). */
     public void roll(int finalValue, Runnable onDone) {
         dimmed = false;
         if (type == DieType.REGULAR) {
             Sfx.play(Sfx.Sound.ROLL);   // once per roll: the special die rolls together with this one
+            VisualEvents.fire(VisualEvents.Type.DICE_ROLL_STARTED);
         }
         Quat end = restingFor(faceShowing(finalValue));
         double[] axis = tumbleAxis(faceShowing(finalValue), random);
@@ -134,11 +143,15 @@ public class DiceComponent extends JComponent {
                 orientation = end;
                 value = finalValue;
                 lift = 0;
+                if (type == DieType.REGULAR) {
+                    VisualEvents.fire(VisualEvents.Type.DICE_LANDED);
+                }
             } else {
                 orientation = tumble(end, axis, turns, t);
                 value = labelOf(frontFace(orientation));
                 lift = hop(t);
             }
+            rollListener.accept(t);
             repaint();
         }, onDone);
     }

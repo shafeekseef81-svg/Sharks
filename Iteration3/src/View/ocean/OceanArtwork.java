@@ -2,8 +2,6 @@ package View.ocean;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,14 +12,13 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 
 import Model.DataFolder;
+import View.components.Assets;
 
 /**
- * TEMPORARY ADAPTER: finds the pictures of the secondary screens until the shared asset loader is in main.
- * To integrate, replace the body of {@link #get(Art)} with a call to the shared loader; nothing else changes.
- *
- * <p>A picture is looked for in the JAR ({@code /assets/images/}), then in {@code assets/images/} next to the
- * program, then in the source tree. The names are those of the team's asset manifest. A picture that is missing
- * or damaged gives null, and the screens then draw their own background: artwork never stops the game (NFR-11).
+ * The pictures of the secondary screens. Packed pictures are decoded by {@link Assets}, the loader of every
+ * screen; when the program runs without them they are looked for in {@code assets/images/} next to it, then in
+ * the source tree. The names are those of the team's asset manifest. A picture that is missing or damaged gives
+ * null, and the screens then draw their own background: artwork never stops the game (NFR-11).
  */
 public final class OceanArtwork {
 
@@ -54,16 +51,9 @@ public final class OceanArtwork {
     private static BufferedImage load(String name) {
         for (String ending : new String[] {".jpg", ".png"}) {
             String path = FOLDER + name + ending;
-            URL packed = OceanArtwork.class.getResource("/" + path);
+            BufferedImage packed = Assets.packed("/" + path);   // the loader of every screen
             if (packed != null) {
-                try (InputStream in = packed.openStream()) {
-                    BufferedImage image = ImageIO.read(in);
-                    if (image != null) {
-                        return image;
-                    }
-                } catch (IOException e) {
-                    // try the next place
-                }
+                return packed;
             }
             for (Path folder : folders()) {
                 Path file = folder.resolve(path);

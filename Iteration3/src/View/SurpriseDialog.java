@@ -1,5 +1,9 @@
 package View;
 
+import java.awt.Color;
+import View.ocean.GlassPanel;
+import View.ocean.OceanButton;
+import View.ocean.OceanStyle;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -104,7 +108,9 @@ public class SurpriseDialog extends CustomPanel {
      */
     private final ButtonGroup targetGroup = new ButtonGroup();
     private final CustomButton confirmButton;
-    private final JLabel error = UiKit.wrap(" ", CARD_WIDTH - 60, Theme.font(Font.PLAIN, 13.5f), Theme.DANGER);
+    /** The surprise purple, light enough to read on the dark card. */
+    private static final Color VIOLET = new Color(0xC9A8FF);
+    private final JLabel error = UiKit.wrap(" ", CARD_WIDTH - 60, Theme.font(Font.PLAIN, 13.5f), OceanStyle.PROBLEM);
     private Piece picked;
     private SurpriseResult result;
 
@@ -126,41 +132,49 @@ public class SurpriseDialog extends CustomPanel {
         setPadding(22, 26, 20, 26);
         setName(NAME);
 
-        this.confirmButton = new CustomButton(prompt.needsChoice() ? "Push it back" : "Continue",
-                CustomButton.Variant.PRIMARY);
+        this.confirmButton = new OceanButton(prompt.needsChoice() ? "Push it back" : "Continue", null,
+                OceanButton.Kind.GOLD);
         add(header(), BorderLayout.NORTH);
         add(body(), BorderLayout.CENTER);
         add(footer(), BorderLayout.SOUTH);
+        View.components.VisualEvents.fire(View.components.VisualEvents.Type.SURPRISE_OPENED);
+    }
+
+    @Override
+    protected void paintComponent(java.awt.Graphics g) {
+        GlassPanel.paintGlass(g, this, true, null, null);
+        View.components.CardCrest.paint(g, getSize(), getInsets().left - 26, Theme.SURPRISE);
     }
 
     private JPanel header() {
         SurpriseOutcome outcome = prompt.outcome();
         JPanel row = new JPanel(new BorderLayout(14, 0));
         row.setOpaque(false);
-        row.add(new ConfirmDialog.IconBadge(icon(outcome), Theme.SURPRISE), BorderLayout.WEST);
+        row.add(new ConfirmDialog.IconBadge(icon(outcome), VIOLET), BorderLayout.WEST);
 
         JPanel texts = new JPanel();
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
-        JLabel head = UiKit.label("Surprise square", Theme.font(Font.BOLD, 14f), Theme.SURPRISE);
+        JLabel head = UiKit.label("Surprise square", Theme.font(Font.BOLD, 14f), VIOLET);
         texts.add(head);
         texts.add(UiKit.vgap(3));
         JLabel title = UiKit.wrap(outcome.title(),
-                CARD_WIDTH - 130, Theme.font(Font.BOLD, 19f), Theme.TEXT);
+                CARD_WIDTH - 130, Theme.font(Font.BOLD, 19f), OceanStyle.TEXT);
         title.setName("surprise.title");
         texts.add(title);
         texts.add(UiKit.vgap(6));
         JPanel tags = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
         tags.setOpaque(false);
         JLabel chance = UiKit.pill(outcome.percent() + "% chance",
-                Theme.alpha(Theme.SURPRISE, 32), Theme.SURPRISE);
+                Theme.alpha(VIOLET, 40), VIOLET);
         chance.setName("surprise.chance");
         tags.add(chance);
         JLabel turn = UiKit.pill(UiKit.ltr(playerName.apply(prompt.active()) + "'s turn"),
-                Theme.SURFACE_ALT, Theme.TEXT_MUTED);
+                new Color(255, 255, 255, 28), OceanStyle.MUTED);
         turn.setName("surprise.activePlayer");
         tags.add(turn);
         texts.add(tags);
+        alignLeft(texts);
         row.add(texts, BorderLayout.CENTER);
         return row;
     }
@@ -172,7 +186,7 @@ public class SurpriseDialog extends CustomPanel {
 
         JLabel description = UiKit.wrap(
                 prompt.outcome().description(),
-                CARD_WIDTH - 60, Theme.font(Font.PLAIN, 14.5f), Theme.TEXT_MUTED);
+                CARD_WIDTH - 60, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED);
         description.setName("surprise.description");
         column.add(description);
 
@@ -181,7 +195,7 @@ public class SurpriseDialog extends CustomPanel {
             JLabel chain = UiKit.wrap("This square was reached by "
                             + playerName.apply(prompt.subjectOwner()) + "'s piece during "
                             + playerName.apply(prompt.active()) + "'s turn.",
-                    CARD_WIDTH - 60, Theme.font(Font.ITALIC, 13.5f), Theme.TEXT_MUTED);
+                    CARD_WIDTH - 60, Theme.font(Font.ITALIC, 13.5f), OceanStyle.MUTED);
             chain.setName("surprise.chainNote");
             column.add(chain);
         }
@@ -195,7 +209,20 @@ public class SurpriseDialog extends CustomPanel {
         error.setVisible(false);
         column.add(UiKit.vgap(8));
         column.add(error);
+        alignLeft(column);
         return column;
+    }
+
+    /**
+     * Every row of a column is left-aligned: in a BoxLayout, a centred row next to a left-aligned one shifts the
+     * text right and cuts its lines off (the card has a fixed width).
+     */
+    private static void alignLeft(JPanel column) {
+        for (java.awt.Component row : column.getComponents()) {
+            if (row instanceof javax.swing.JComponent component) {
+                component.setAlignmentX(LEFT_ALIGNMENT);
+            }
+        }
     }
 
     /** The Regular die, the distance, and the pieces to choose from (FR-40). */
@@ -207,21 +234,22 @@ public class SurpriseDialog extends CustomPanel {
         int steps = prompt.backwardSteps();
         JLabel roll = UiKit.wrap("Regular die: " + prompt.regularRoll() + ". The piece you choose moves back "
                         + steps + (steps == 1 ? " square." : " squares."),
-                CARD_WIDTH - 60, Theme.font(Font.BOLD, 14f), Theme.TEXT);
+                CARD_WIDTH - 60, Theme.font(Font.BOLD, 14f), OceanStyle.TEXT);
         roll.setName("surprise.roll");
         section.add(roll);
         section.add(UiKit.vgap(10));
 
         if (!prompt.needsChoice()) {
             JLabel none = UiKit.wrap(SurprisePrompt.NO_TARGET_NOTE, CARD_WIDTH - 60,
-                    Theme.font(Font.PLAIN, 14f), Theme.TEXT_MUTED);
+                    Theme.font(Font.PLAIN, 14f), OceanStyle.MUTED);
             none.setName("surprise.noTargets");
             section.add(none);
+            alignLeft(section);
             return section;
         }
 
         JLabel pick = UiKit.label("Choose the piece to push back:", Theme.font(Font.PLAIN, 13.5f),
-                Theme.TEXT_MUTED);
+                OceanStyle.MUTED);
         pick.setName("surprise.pickLabel");
         section.add(pick);
         section.add(UiKit.vgap(8));
@@ -232,7 +260,7 @@ public class SurpriseDialog extends CustomPanel {
         for (int i = 0; i < targets.size(); i++) {
             Piece target = targets.get(i);
             ToggleChip chip = new ToggleChip(UiKit.ltr(playerName.apply(target.color())
-                    + " - piece " + (target.index() + 1)), false);
+                    + " - piece " + (target.index() + 1)), true);
             chip.setName(TARGET_NAME + i);
             chip.setSelectedColor(Theme.player(target.color()));
             chip.addActionListener(e -> select(target));
@@ -241,6 +269,7 @@ public class SurpriseDialog extends CustomPanel {
             grid.add(chip);
         }
         section.add(grid);
+        alignLeft(section);
         return section;
     }
 
@@ -263,6 +292,7 @@ public class SurpriseDialog extends CustomPanel {
         confirmButton.setEnabled(true);
         error.setVisible(false);
         revalidate();
+        View.components.ModalOverlay.fit(this);
         repaint();
     }
 
@@ -312,6 +342,7 @@ public class SurpriseDialog extends CustomPanel {
                 CARD_WIDTH - 60);
         error.setVisible(true);
         revalidate();
+        View.components.ModalOverlay.fit(this);
         repaint();
     }
 

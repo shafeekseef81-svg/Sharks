@@ -210,6 +210,7 @@ public class HowToPlayView extends OceanBackdrop implements ScreenView {
     static List<String> keyLines() {
         return List.of(
                 "Space: roll the dice.",
+                "1, 2, 3, 4: move the highlighted piece with that number.",
                 "M: sound on or off.",
                 "Esc: pause the game (the game clock stops), and Esc again to go on.",
                 "A, B, C, D or 1, 2, 3, 4: choose an answer on a question card.",

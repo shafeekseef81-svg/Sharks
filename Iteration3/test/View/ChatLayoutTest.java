@@ -111,6 +111,32 @@ class ChatLayoutTest {
     }
 
     @Test
+    @DisplayName("RC2: a very wide 12-letter name and the longest status still leave the chat row whole")
+    void theRowStaysWholeWithAWideName() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: the HTML status grows only in a window");
+        SwingUtilities.invokeAndWait(() -> {
+            for (Difficulty level : new Difficulty[] {Difficulty.EASY, Difficulty.HARD}) {
+                GameBoardView view = screen(level);
+                JFrame frame = new JFrame();
+                frame.setUndecorated(true);
+                frame.setContentPane(view);
+                frame.setSize(MIN_W, MIN_H);
+                frame.setVisible(true);
+                try {
+                    view.setStatus("WWWWWWWWWWWW: you rolled a 6. Click a glowing piece: bring one out, or move one "
+                            + "on the board.", GameBoardView.StatusKind.INFO);
+                    frame.validate();
+                    JComponent bar = (JComponent) find(view, "chat.bar");
+                    assertEquals(bar.getHeight(), bar.getVisibleRect().height, level + ": only "
+                            + bar.getVisibleRect().height + " of the row's " + bar.getHeight() + " px show");
+                } finally {
+                    frame.dispose();
+                }
+            }
+        });
+    }
+
+    @Test
     @DisplayName("B11: the reaction layer lies exactly over the board")
     void theLayerCoversTheBoard() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

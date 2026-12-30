@@ -108,7 +108,7 @@ class ChatBarTest {
     }
 
     @Test
-    @DisplayName("B11 R4: Space and M typed in the field never reach the window's roll and sound shortcuts")
+    @DisplayName("B11 R4: Space, M and digits typed in the field never reach the window shortcuts")
     void spaceAndMTypedInTheFieldDoNotReachWindowShortcuts() throws Exception {
         int[] fired = new int[1];
         SwingUtilities.invokeAndWait(() -> {
@@ -116,7 +116,7 @@ class ChatBarTest {
             JTextField other = new JTextField();
             root.add(bar);
             root.add(other);
-            for (int key : new int[] {KeyEvent.VK_SPACE, KeyEvent.VK_M}) {
+            for (int key : new int[] {KeyEvent.VK_SPACE, KeyEvent.VK_M, KeyEvent.VK_1}) {
                 root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key, 0), "shortcut" + key);
                 root.getActionMap().put("shortcut" + key, new AbstractAction() {
                     @Override
@@ -136,6 +136,7 @@ class ChatBarTest {
                 fired[0] = 0;
                 press(bar.field(), KeyEvent.VK_SPACE, ' ');
                 press(bar.field(), KeyEvent.VK_M, 'm');
+                press(bar.field(), KeyEvent.VK_1, '1');
                 assertEquals(0, fired[0], "typing in the chat must not roll or switch the sound");
             } finally {
                 frame.dispose();

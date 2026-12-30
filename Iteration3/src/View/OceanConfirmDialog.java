@@ -50,7 +50,9 @@ public class OceanConfirmDialog extends ConfirmDialog {
         }
         texts.add(heading);
         texts.add(UiKit.vgap(6));
-        texts.add(UiKit.wrap(message, TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED));
+        JLabel text = UiKit.wrap(message, TEXT_WIDTH, Theme.font(Font.PLAIN, 14.5f), OceanStyle.MUTED);
+        UiKit.setWrapped(text, breakLongWords(message, text.getFont()), TEXT_WIDTH);
+        texts.add(text);
         top.add(texts, BorderLayout.CENTER);
         add(top, BorderLayout.CENTER);
 
@@ -82,5 +84,35 @@ public class OceanConfirmDialog extends ConfirmDialog {
     @Override
     public CustomButton cancelButton() {
         return cancel;
+    }
+
+    /**
+     * Breaks each word that is wider than a line, such as the path of an exported file: HTML breaks lines at spaces
+     * only, so the rest of the word was cut off. The break comes after the last folder separator that fits. Widths are
+     * measured as HTML, as they are drawn: on macOS that is a little wider than the font metrics say.
+     */
+    private static String breakLongWords(String message, Font font) {
+        JLabel ruler = new JLabel();
+        ruler.setFont(font);
+        StringBuilder text = new StringBuilder();
+        for (String word : message.split("(?<=\\s)")) {          // the space stays at the end of its word
+            while (width(ruler, word.stripTrailing()) > TEXT_WIDTH) {
+                int fits = 1;
+                while (width(ruler, word.substring(0, fits + 1)) <= TEXT_WIDTH) {
+                    fits++;
+                }
+                int separator = Math.max(word.lastIndexOf('\\', fits - 1), word.lastIndexOf('/', fits - 1));
+                int end = separator > 0 ? separator + 1 : fits;
+                text.append(word, 0, end).append('\n');
+                word = word.substring(end);
+            }
+            text.append(word);
+        }
+        return text.toString();
+    }
+
+    private static int width(JLabel ruler, String text) {
+        ruler.setText("<html>" + UiKit.escape(text) + "</html>");
+        return ruler.getPreferredSize().width;
     }
 }

@@ -1,5 +1,6 @@
 package View.components;
 
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -13,6 +14,7 @@ import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,11 +40,21 @@ public class CustomButton extends JButton {
         /** Destructive action. */
         DANGER,
         /** Small dashed button (unused since the prototype demo panel was removed; T01 may delete it). */
-        DEMO
+        DEMO,
+        /** Premium Ocean: the slanted yellow main action. */
+        HERO,
+        /** Premium Ocean: a slanted outline beside the main action. */
+        OUTLINE,
+        /** Premium Ocean: a row of the main menu, icon and text from the left with a line under it. */
+        MENU,
+        /** An opaque dark button for the ocean cards: an answer of a question. */
+        ANSWER
     }
 
     private final Variant variant;
     private Color accent;
+    /** B18: how this answer turned out; null while the button is an ordinary button. */
+    private Boolean verdict;
     private float hover;
     private float hoverTarget;
     private final Timer hoverTimer;
@@ -95,9 +107,29 @@ public class CustomButton extends JButton {
     }
 
     /** Uses a custom colour for a PRIMARY button (e.g. the active player's colour). */
+    public Variant variant() {
+        return variant;
+    }
+
     public void setAccent(Color accent) {
         this.accent = accent;
         repaint();
+    }
+
+    /**
+     * B18: shows this button as a right or wrong answer: a green or red fill with white text and a check or
+     * cross, also while the button is disabled.
+     *
+     * @param right true for a right answer, false for a wrong one
+     */
+    public void setVerdict(boolean right) {
+        this.verdict = right;
+        repaint();
+    }
+
+    /** B18: true for the orange button in its own colour, whose label is dark ink so that it can be read. */
+    private boolean inkOnOrange() {
+        return variant == Variant.PRIMARY && accent == null && verdict == null && isEnabled();
     }
 
     public void setRadius(int radius) {
@@ -179,12 +211,16 @@ public class CustomButton extends JButton {
             case GHOST -> new Color(255, 255, 255, 0);
             case DANGER -> Theme.DANGER;
             case DEMO -> new Color(255, 255, 255, 14);
+            case HERO -> Theme.SHARK_YELLOW;
+            case OUTLINE -> Theme.alpha(Theme.NAVY, 170);
+            case MENU -> new Color(255, 255, 255, 0);
+            case ANSWER -> new Color(0x12305A);
         };
     }
 
     private Color textColor() {
         return switch (variant) {
-            case PRIMARY -> accent != null && isLight(accent) ? Theme.TEXT : Color.WHITE;
+            case PRIMARY -> accent == null || isLight(accent) ? Theme.TEXT : Color.WHITE;
             case SECONDARY -> Theme.TEXT;
             case GHOST -> getForeground() != null && !(getForeground() instanceof javax.swing.plaf.UIResource)
                     ? getForeground() : Theme.TEXT_ON_DARK;
@@ -197,10 +233,65 @@ public class CustomButton extends JButton {
         return (c.getRed() * 299 + c.getGreen() * 587 + c.getBlue() * 114) / 1000 > 170;
     }
 
+    /** The three Premium Ocean styles; one line of text each. */
+    private void paintOcean(Graphics2D g2) {
+        int w = getWidth();
+        int h = getHeight();
+        boolean pressed = getModel().isArmed() && getModel().isPressed();
+        double slant = h * 0.24;
+        java.awt.geom.Path2D.Double shape = new java.awt.geom.Path2D.Double();
+        if (variant == Variant.MENU) {
+            shape.append(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 4, 8, 8), false);
+        } else {
+            shape.moveTo(slant + 1.5, 1.5);
+            shape.lineTo(w - 1.5, 1.5);
+            shape.lineTo(w - 1.5 - slant, h - 2.5);
+            shape.lineTo(1.5, h - 2.5);
+            shape.closePath();
+        }
+        Color fill = fillColor();
+        if (variant == Variant.MENU) {
+            fill = Theme.alpha(Color.WHITE, (int) (34 * hover) + (pressed ? 30 : 0));
+        } else if (!isEnabled()) {
+            fill = new Color(0x8E97B3);
+        } else {
+            fill = Theme.mix(fill, pressed ? Color.BLACK : Color.WHITE, pressed ? 0.12 : 0.28 * hover);
+        }
+        g2.setColor(fill);
+        g2.fill(shape);
+        if (variant == Variant.OUTLINE) {
+            g2.setColor(Theme.SHARK_YELLOW);
+            g2.setStroke(new BasicStroke(1.8f));
+            g2.draw(shape);
+        } else if (variant == Variant.MENU) {
+            g2.setColor(new Color(255, 255, 255, 80));
+            g2.fillRect(10, h - 1, w - 20, 1);
+        }
+        if (isFocusOwner() && isEnabled()) {
+            Theme.paintFocusRing(g2, new RoundRectangle2D.Double(slant / 2 + 4, 4.5, w - slant - 8, h - 10, 8, 8));
+        }
+        g2.setFont(getFont());
+        FontMetrics fm = g2.getFontMetrics();
+        Icon icon = getIcon();
+        int iconW = icon == null ? 0 : icon.getIconWidth() + getIconTextGap();
+        int x = getHorizontalAlignment() == SwingConstants.LEFT ? getInsets().left
+                : (w - iconW - fm.stringWidth(getText())) / 2;
+        if (icon != null) {
+            icon.paintIcon(this, g2, x, (h - icon.getIconHeight()) / 2);
+        }
+        g2.setColor(variant == Variant.HERO ? Theme.NAVY : Color.WHITE);
+        g2.drawString(getText(), x + iconW, (h + fm.getAscent() - fm.getDescent()) / 2f);
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         Theme.antialias(g2);
+        if (variant == Variant.HERO || variant == Variant.OUTLINE || variant == Variant.MENU) {
+            paintOcean(g2);
+            g2.dispose();
+            return;
+        }
         int w = getWidth();
         int h = getHeight();
         boolean enabled = isEnabled();
@@ -216,8 +307,14 @@ public class CustomButton extends JButton {
             fill = switch (variant) {
                 case PRIMARY, DANGER -> new Color(0x8E97B3);
                 case SECONDARY -> new Color(0xE9ECF3);
+                case ANSWER -> new Color(0x0D2142);
                 default -> new Color(255, 255, 255, 12);
             };
+        }
+        if (verdict != null) {
+            fill = verdict ? Theme.SUCCESS_STRONG : Theme.DANGER_STRONG;
+            shadow = 0;
+            shape = new RoundRectangle2D.Double(inset, inset, w - inset * 2, h - inset * 2, radius, radius);
         }
         if (shadow > 0) {
             g2.setColor(new Color(0, 0, 0, 45));
@@ -242,8 +339,12 @@ public class CustomButton extends JButton {
         }
         g2.fill(shape);
 
-        if (variant == Variant.SECONDARY) {
+        if (variant == Variant.SECONDARY && verdict == null) {
             g2.setColor(Theme.BORDER);
+            g2.setStroke(new BasicStroke(1.2f));
+            g2.draw(shape);
+        } else if (variant == Variant.ANSWER && verdict == null) {
+            g2.setColor(new Color(150, 200, 240, 90 + (int) (100 * hover)));
             g2.setStroke(new BasicStroke(1.2f));
             g2.draw(shape);
         } else if (variant == Variant.LIGHT || variant == Variant.GHOST) {
@@ -265,6 +366,9 @@ public class CustomButton extends JButton {
         if (!enabled) {
             text = variant == Variant.SECONDARY ? new Color(0x9AA3BC) : new Color(255, 255, 255, 150);
         }
+        if (verdict != null) {
+            text = Color.WHITE;
+        }
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
         Icon icon = getIcon();
@@ -280,7 +384,16 @@ public class CustomButton extends JButton {
         int x = getHorizontalAlignment() == SwingConstants.LEFT ? in.left : (w - total) / 2;
         double centerY = (h - shadow) / 2.0 + (pressed ? 1 : 0);
         if (icon != null) {
-            icon.paintIcon(this, g2, x, (int) Math.round(centerY - icon.getIconHeight() / 2.0));
+            int y = (int) Math.round(centerY - icon.getIconHeight() / 2.0);
+            if (inkOnOrange()) {
+                paintTinted(g2, icon, x, y, Theme.TEXT);
+            } else {
+                icon.paintIcon(this, g2, x, y);
+            }
+        }
+        if (verdict != null) {
+            // In the right-hand padding, so a long wrapped answer never runs under the mark.
+            Icons.paint(g2, verdict ? Icons.Type.CHECK : Icons.Type.CROSS, w - 18, centerY - 7, 14, Color.WHITE);
         }
         g2.setColor(text);
         // One line: the baseline centres the text as before. More lines: the block of lines is centred.
@@ -291,5 +404,20 @@ public class CustomButton extends JButton {
             baseline += fm.getHeight();
         }
         g2.dispose();
+    }
+
+    /** Paints a one-colour icon in another colour, keeping its shape. */
+    private void paintTinted(Graphics2D g2, Icon icon, int x, int y, Color colour) {
+        double scale = Math.max(1, g2.getTransform().getScaleX());   // stays sharp on a scaled display
+        BufferedImage image = new BufferedImage((int) Math.ceil(icon.getIconWidth() * scale),
+                (int) Math.ceil(icon.getIconHeight() * scale), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.scale(scale, scale);
+        icon.paintIcon(this, g, 0, 0);
+        g.setComposite(AlphaComposite.SrcIn);
+        g.setColor(colour);
+        g.fillRect(0, 0, icon.getIconWidth(), icon.getIconHeight());
+        g.dispose();
+        g2.drawImage(image, x, y, icon.getIconWidth(), icon.getIconHeight(), null);
     }
 }

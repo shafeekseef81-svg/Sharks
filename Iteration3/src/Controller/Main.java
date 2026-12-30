@@ -42,6 +42,8 @@ public final class Main {
     }
 
     private static void launch() {
+        // B22: the opening music starts with the program; the menu music asked for by the first screen follows it.
+        View.audio.AudioDirector.shared().opening();
         NavigationController nav = createApp();
         JFrame frame = nav.frame();
         Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();

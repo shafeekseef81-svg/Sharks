@@ -24,7 +24,7 @@ import Model.GameSettings;
 import Model.Piece;
 import Model.PlayerColor;
 
-/** Bonus B6 (Tabletop Reef): squash and stretch, and dust rings where pieces touch down. */
+/** Bonus B6 (Tabletop Reef): swimming sharks, and rings where they come to rest. */
 class BoardMotionTest {
 
     @AfterEach
@@ -33,12 +33,24 @@ class BoardMotionTest {
     }
 
     @Test
-    @DisplayName("B6: a piece is flattened when it touches the board and a little longer at the top of a hop")
-    void squashAndStretchOverAHop() {
-        assertTrue(BoardComponent.deform(0) > 0.1, "flattened at take-off");
-        assertTrue(BoardComponent.deform(1) > 0.1, "flattened at touch-down");
-        assertTrue(BoardComponent.deform(0.5) < 0, "stretched in the air");
-        assertTrue(Math.abs(BoardComponent.deform(0.5)) < 0.1, "the stretch stays subtle");
+    @DisplayName("A shark swims without stopping on the squares it passes, and rounds the corners")
+    void sharksSwimWithoutStopping() {
+        List<java.awt.geom.Point2D.Double> route = List.of(new java.awt.geom.Point2D.Double(0, 0),
+                new java.awt.geom.Point2D.Double(1, 0), new java.awt.geom.Point2D.Double(2, 0),
+                new java.awt.geom.Point2D.Double(2, 1), new java.awt.geom.Point2D.Double(2, 2));
+        assertEquals(route.get(0), BoardComponent.along(route, 0));
+        assertEquals(route.get(4), BoardComponent.along(route, 4));
+        for (int i = 1; i <= 400; i++) {
+            double step = BoardComponent.along(route, i / 100.0).distance(BoardComponent.along(route, (i - 1) / 100.0));
+            assertTrue(step > 0.006 && step < 0.0101, "steady speed at " + i + ": " + step);
+        }
+        for (int i = 0; i < route.size(); i++) {
+            assertTrue(BoardComponent.along(route, i).distance(route.get(i)) < 0.2, "it passes over square " + i);
+        }
+        for (int i = 1; i <= 100; i++) {
+            assertTrue(BoardComponent.glide(i / 100.0) > BoardComponent.glide((i - 1) / 100.0), "never back or still");
+        }
+        assertEquals(1.0, BoardComponent.glide(1), 1e-9);
     }
 
     @Test

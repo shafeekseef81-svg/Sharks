@@ -117,13 +117,13 @@ class MovementAnimationTest {
     @DisplayName("NFR-04: the longest movement of a Regular die is promised well inside two seconds")
     void theLongestMoveStaysInsideTheLimit() {
         // The Regular die of Easy moves at most 6 squares, so the longest Easy movement is
-        // 6 * 100 = 600ms (720ms before the Iteration 3 speed-up), well inside the 2 seconds of NFR-04.
+        // 6 * 175 = 1050ms (the sharks swim), well inside the 2 seconds of NFR-04.
         for (int steps = 1; steps <= 6; steps++) {
             int promised = BoardComponent.moveMillis(steps);
             assertTrue(promised < LIMIT_MILLIS,
                     "a move of " + steps + " squares would take " + promised + "ms");
         }
-        assertEquals(600, BoardComponent.moveMillis(6), "a full 6 takes 600ms");
+        assertEquals(1050, BoardComponent.moveMillis(6), "a full 6 takes 1050ms");
     }
 
     @Test

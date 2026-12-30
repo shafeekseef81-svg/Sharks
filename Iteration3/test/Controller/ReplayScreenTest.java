@@ -108,6 +108,31 @@ class ReplayScreenTest {
         Animations.instant = false;
     }
 
+    @Test
+    @DisplayName("B18: after a real Medium match the results screen names the Bug Hunter")
+    void theResultsOfARealMatchNameTheBugHunter() throws Exception {
+        playMatch(Difficulty.MEDIUM, 4, 7);
+        onEdt(() -> {
+            JLabel line = (JLabel) named(nav.frame().getContentPane(), "results.bugHunter");
+            assertTrue(line != null && line.isVisible(), "the match was not handed to the results screen");
+        });
+    }
+
+    private static java.awt.Component named(java.awt.Component root, String name) {
+        if (name.equals(root.getName())) {
+            return root;
+        }
+        if (root instanceof java.awt.Container container) {
+            for (java.awt.Component child : container.getComponents()) {
+                java.awt.Component hit = named(child, name);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ playing
 
     /** Plays a whole match the way the players do and stops on the results screen. */
@@ -557,6 +582,69 @@ class ReplayScreenTest {
         board.paint(g);
         g.dispose();
         return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+    }
+
+    @Test
+    @DisplayName("B17: at 1x, 2x and 4x the longest Hard move and the longest move with a capture play to their end")
+    void playbackNeverCutsAMovement() throws Exception {
+        playMatch(Difficulty.HARD, 4, 5);
+        openReplay();
+        int capture = longestStep(true);
+        int plain = longestStep(false);
+        assertTrue(replay().step(plain).move().cells().size() > 12, "the match has a long Hard move");
+        Animations.instant = false;
+        for (int speed : new int[] {1, 2, 4}) {
+            for (int step : new int[] {capture, plain}) {
+                onEdt(() -> {
+                    click("replay.speed" + speed);
+                    slider().setValue(step - 1);
+                    Sfx.takeRequested();
+                    click("replay.play");
+                });
+                boolean[] passed = {false};
+                long deadline = System.currentTimeMillis() + 15_000;
+                while (!passed[0]) {
+                    assertTrue(System.currentTimeMillis() < deadline, "the playback goes on after step " + step);
+                    Thread.sleep(5);
+                    onEdt(() -> {
+                        if (replay().position() > step) {
+                            passed[0] = true;
+                            nav.replayController().hidden();     // before the next step makes a sound
+                        }
+                    });
+                }
+                long arrived = Sfx.takeRequested().stream()
+                        .filter(s -> s == Sfx.Sound.LAND || s == Sfx.Sound.FINISH).count();
+                MoveResult move = replay().step(step).move();
+                assertEquals(1 + move.captures().size(), arrived, speed + "x: every shark of step " + step
+                        + " (" + move.kind() + ", " + move.captures().size() + " captured) reaches its place");
+            }
+        }
+    }
+
+    /** The step without a question whose movement, with or without a capture, takes longest on the board. */
+    private int longestStep(boolean withCapture) {
+        BoardComponent board = new BoardComponent();
+        board.setGame(replay().model());
+        int best = 0;
+        double longest = -1;
+        for (int n = 1; n < replay().stepCount(); n++) {
+            MoveResult move = replay().step(n).move();
+            if (move == null || move.kind() != MoveResult.Kind.STEPS || replay().step(n).answer() != null
+                    || move.captures().isEmpty() == withCapture) {
+                continue;
+            }
+            double length = BoardComponent.moveMillis(move.cells().size() - 1) + move.cells().size();
+            for (MoveResult.Capture c : move.captures()) {
+                length += 52 * board.cellCenter(c.from()).distance(board.castleSpot(c.piece()));
+            }
+            if (length > longest) {
+                longest = length;
+                best = n;
+            }
+        }
+        assertTrue(best > 0, "the match has such a step");
+        return best;
     }
 
     @Test

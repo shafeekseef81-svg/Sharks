@@ -58,6 +58,11 @@ the program, then in the project folder (for a start from an IDE). A new picture
 Only the fields scroll; the title, the levels, *Cancel* and *Save* stay in view. After a refused save the first message
 is scrolled into view, and Tab brings each field into view.
 
+## Fixes after the RC2 check (27/12)
+- Question form: Tab and Shift+Tab leave the question text. Before, Tab typed a tab into the question.
+- Change Password: the card grows when a message appears, so *Cancel* and *Save Password* stay whole.
+- `OceanConfirmDialog`: a word wider than the card, such as a file path, is broken after a folder separator.
+
 ## Fonts of other systems
 The Linux fonts are wider than Segoe UI. `OceanTable.keepWhole` keeps IDs, dates, times and levels whole and lets the
 names and questions share the rest; a long title in `OceanConfirmDialog` continues on a second line.

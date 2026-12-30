@@ -244,14 +244,17 @@ public class PieceChatPanel extends JComponent {
         }
     }
 
+    /** About how long a shark swims out of its castle, back to it or to the finish (ms). */
+    private static final int SWIM_MILLIS = 800;
+
     /** Runs {@code line} when the board has finished animating {@code m} (at once if there is none). */
     private void afterAnimation(MoveResult m, Runnable line) {
         int game = generation;
         int delay = 0;
         if (m != null) {
-            delay = m.kind() == MoveResult.Kind.STEPS ? BoardComponent.moveMillis(m.cells().size() - 1) : 500;
+            delay = m.kind() == MoveResult.Kind.STEPS ? BoardComponent.moveMillis(m.cells().size() - 1) : SWIM_MILLIS;
             if (!m.captures().isEmpty()) {
-                delay += 500;
+                delay += Math.min(SWIM_MILLIS, BoardComponent.MAX_TURN_MILLIS - delay);
             }
         }
         Animations.later(delay, () -> {

@@ -3,6 +3,7 @@ package View.components;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.LinearGradientPaint;
@@ -237,9 +238,10 @@ final class OceanBoard {
      *
      * @param heading where the shark looks, in radians: 0 is right, a quarter turn further is down
      * @param swim    the phase of the tail beat while the shark swims, or {@code NaN} when it rests
+     * @param free    how far it has left its ring to swim: 0 the whole ring, 1 none of it
      */
     static void paintPiece(Graphics2D g, double cx, double cy, double r, PlayerColor color, double lift,
-                           double heading, double swim) {
+                           double heading, double swim, double free) {
         Graphics2D g2 = (Graphics2D) g.create();
         Theme.antialias(g2);
         double away = Math.min(1.0, lift / (r * 3));
@@ -249,6 +251,8 @@ final class OceanBoard {
         double y = cy - lift - r * 0.08;
         double d = r * 1.08;
         Ellipse2D disc = new Ellipse2D.Double(cx - d, y - d, 2 * d, 2 * d);
+        Composite opaque = g2.getComposite();
+        g2.setComposite(AlphaComposite.SrcOver.derive((float) (1 - free)));
         // A ring of the player's colour on the water, open enough for the shark to be the piece.
         g2.setPaint(new GradientPaint((float) (cx - r), (float) (y - r), new Color(236, 250, 255, 215),
                 (float) (cx + r), (float) (y + r), Theme.alpha(Theme.mix(Theme.player(color), Color.WHITE, 0.45), 205)));
@@ -259,6 +263,7 @@ final class OceanBoard {
         g2.setColor(new Color(255, 255, 255, 235));
         g2.setStroke(new BasicStroke((float) Math.max(0.8, r * 0.06)));
         g2.draw(new Ellipse2D.Double(cx - d * 1.1, y - d * 1.1, 2.2 * d, 2.2 * d));
+        g2.setComposite(opaque);
         BufferedImage shark = shark(color, (int) Math.round(r * 3.3));
         if (shark != null) {
             AffineTransform at = AffineTransform.getTranslateInstance(cx, y);
@@ -270,7 +275,7 @@ final class OceanBoard {
             } else {
                 AffineTransform before = g2.getTransform();
                 g2.transform(at);
-                drawSwimming(g2, shark, swim);
+                drawSwimming(g2, shark, swim, free);
                 g2.setTransform(before);
             }
         }
@@ -386,17 +391,33 @@ final class OceanBoard {
      * The shark (head to the right) in thin slices, each pushed sideways by a wave that grows towards the tail:
      * the body bends as it swims while the head stays almost still.
      */
-    private static void drawSwimming(Graphics2D g, BufferedImage shark, double phase) {
-        int slices = 14;
+    private static void drawSwimming(Graphics2D g, BufferedImage shark, double phase, double strength) {
+        int slices = 20;
         int w = shark.getWidth();
         int h = shark.getHeight();
+        AffineTransform straight = g.getTransform();
         for (int i = 0; i < slices; i++) {
             int x0 = w * i / slices;
             int x1 = w * (i + 1) / slices;
-            double tail = 1 - (i + 0.5) / slices;
-            int off = (int) Math.round(Math.sin(phase + tail * 3.2) * tail * tail * h * 0.2);
-            g.drawImage(shark, x0, off, x1, h + off, x0, 0, x1, h, null);
+            if (x1 == x0) {
+                continue;
+            }
+            // Each slice is slanted to meet the next one, so the outline bends without steps.
+            double off = bend(phase, 1 - x0 / (double) w) * h * strength;
+            double slope = (bend(phase, 1 - x1 / (double) w) * h * strength - off) / (x1 - x0);
+            g.transform(new AffineTransform(1, slope, 0, 1, 0, off - slope * x0));
+            int end = Math.min(w, x1 + 1);              // a pixel of overlap hides the seam
+            g.drawImage(shark, x0, 0, end, h, x0, 0, end, h, null);
+            g.setTransform(straight);
         }
+    }
+
+    /**
+     * How far the body is pushed sideways at {@code tail} (0 the head, 1 the tail), as a share of its width.
+     * The wave runs from the head to the tail, which is what pushes a fish forward.
+     */
+    private static double bend(double phase, double tail) {
+        return Math.sin(phase - tail * 3.2) * tail * (0.25 + 0.75 * tail) * 0.5;
     }
 
     /** The gold frame around the finishing area in the middle of the board. */

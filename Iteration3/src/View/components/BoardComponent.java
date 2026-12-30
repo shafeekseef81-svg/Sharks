@@ -34,6 +34,7 @@ import Model.Board;
 import Model.Cell;
 import Model.Direction;
 import Model.GameModel;
+import Model.MoveResult;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
@@ -63,10 +64,10 @@ public class BoardComponent extends JComponent {
     private Map<Piece, Integer> targets = Map.of();
     private Piece hovered;
     private final Map<Piece, Point2D.Double> overrides = new HashMap<>();
-    /** Height (in cells) a moving piece is lifted above its ground position, for the soft 3D hop. */
-    private final Map<Piece, Double> lifts = new HashMap<>();
-    /** Squash (+) or stretch (-) of a moving piece: flattened when it touches down, longer in the air (B6). */
-    private final Map<Piece, Double> squash = new HashMap<>();
+    /** How far a moving shark has left its ring: 0 at rest on it, 1 swimming free. */
+    private final Map<Piece, Double> free = new HashMap<>();
+    /** Where each shark looked when it was last drawn, so a movement starts by turning from there. */
+    private final Map<Piece, Double> looks = new HashMap<>();
     /** Dust rings where pieces touch down (B6); decoration only, they never delay the game. */
     private final java.util.List<Ripple> ripples = new java.util.ArrayList<>();
     private BufferedImage cache;
@@ -144,7 +145,8 @@ public class BoardComponent extends JComponent {
         this.targets = Map.of();
         this.hovered = null;
         this.overrides.clear();
-        this.lifts.clear();
+        this.free.clear();
+        this.looks.clear();
         refreshStatic();
     }
 
@@ -320,7 +322,7 @@ public class BoardComponent extends JComponent {
     }
 
     /** Shortest movement animation, so a single square is still visible (ms). */
-    public static final int MIN_MOVE_MILLIS = 220;
+    public static final int MIN_MOVE_MILLIS = 440;
 
     /**
      * Longest movement animation (ms). NFR-04 gives every movement two seconds, and the measured time
@@ -332,13 +334,10 @@ public class BoardComponent extends JComponent {
      * 1000 ms still gives 33 ms (two frames) per square at 30 squares, so the movement stays square by
      * square, and leaves 1000 ms of the two seconds for timer latency.
      */
-    public static final int MAX_MOVE_MILLIS = 1000;
+    public static final int MAX_MOVE_MILLIS = 1200;
 
     /** Milliseconds spent on one square before the budget caps the whole movement. */
-    public static final int MILLIS_PER_SQUARE = 100;
-
-    /** Highest hop of a piece between two squares, in cells (soft 3D lift). */
-    private static final double STEP_HOP = 0.34;
+    public static final int MILLIS_PER_SQUARE = 175;
 
     /**
      * The animation budget of a movement of {@code steps} squares (NFR-04). Public so the timing tests of
@@ -348,56 +347,33 @@ public class BoardComponent extends JComponent {
         return Math.max(MIN_MOVE_MILLIS, Math.min(MAX_MOVE_MILLIS, steps * MILLIS_PER_SQUARE));
     }
 
-    /** Moves a piece square by square with a small hop (NFR-04: at most {@value #MAX_MOVE_MILLIS} ms). */
+    /**
+     * The shark swims over every square of the route without stopping on the way, and rounds the corners
+     * (NFR-04: at most {@value #MAX_MOVE_MILLIS} ms).
+     */
     public void animateAlong(Piece piece, List<Cell> cells, Runnable done) {
         if (cells.size() < 2) {
             done.run();
             return;
         }
         int steps = cells.size() - 1;
-        int duration = paced(moveMillis(steps));
-        int[] landed = {0};
-        Color dust = Theme.player(piece.color());
-        track(Animations.animate(duration, t -> {
-            double pos = t * steps;
+        List<Point2D.Double> route = cells.stream().map(this::cellCenter).toList();
+        int[] passed = {0};
+        Swim swim = new Swim(piece, paced(moveMillis(steps)));
+        track(Animations.animate(swim.millis, t -> {
+            double pos = glide(t) * steps;
             int i = Math.min((int) pos, steps - 1);
-            double f = pos - i;
-            if (i > landed[0]) {
-                landed[0] = i;
-                ripple(cellCenter(cells.get(i)), 0.45, dust);   // a light touch on every square passed
+            if (i > passed[0]) {
+                passed[0] = i;
                 VisualEvents.fire(VisualEvents.Type.SHARK_STEP);
                 if (pace <= 1) {
                     Sfx.play(Sfx.Sound.STEP);   // B17: faster than the game, the step sounds would pile up
                 }
             }
-            // Smoothstep inside each square: the piece lifts off, glides and settles on every square.
-            double e = f * f * (3 - 2 * f);
-            Point2D.Double a = cellCenter(cells.get(i));
-            Point2D.Double b = cellCenter(cells.get(i + 1));
-            overrides.put(piece, new Point2D.Double(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e));
-            lifts.put(piece, Math.sin(f * Math.PI) * STEP_HOP);
-            squash.put(piece, deform(f));
-            if (effects()) {
-                double heading = direction(a, b);
-                if (i + 1 < steps && f > 0.6) {
-                    double next = direction(b, cellCenter(cells.get(i + 2)));
-                    heading += Math.IEEEremainder(next - heading, Math.PI * 2) * (f - 0.6) / 0.8;
-                } else if (i > 0 && f < 0.4) {
-                    double last = direction(cellCenter(cells.get(i - 1)), a);
-                    heading += Math.IEEEremainder(last - heading, Math.PI * 2) * (0.4 - f) / 0.8;
-                }
-                headings.put(piece, heading);
-                swimming.put(piece, pos * Math.PI * 1.4);
-                wake(overrides.get(piece), heading);
-            }
-            repaint();
+            swim.frame(t, along(route, pos), courseAlong(route, pos));
         }, () -> {
-            overrides.remove(piece);
-            lifts.remove(piece);
-            squash.remove(piece);
-            headings.remove(piece);
-            swimming.remove(piece);
-            ripple(cellCenter(cells.get(steps)), 1.0, dust);     // the final landing
+            swim.end();
+            ripple(route.get(steps), 1.0, Theme.player(piece.color()));
             VisualEvents.fire(VisualEvents.Type.SHARK_LANDED);
             landedOn(piece, cells.get(steps));
             Sfx.play(Sfx.Sound.LAND);
@@ -406,16 +382,46 @@ public class BoardComponent extends JComponent {
         }));
     }
 
-    /** Duration of a jump of {@code dist} cells: out of or back to the castle, or to the finish (ms). */
+    /** Duration of a swim of {@code dist} cells: out of or back to the castle, or to the finish (ms). */
     static int jumpMillis(double dist) {
-        return (int) Math.max(320, Math.min(750, 260 + dist * 34));
+        return (int) Math.max(600, Math.min(1300, 480 + dist * 52));
     }
 
-    /** Moves a piece in one arc, e.g. out of the castle or back to it. */
+    /**
+     * The longest a movement and the captures that follow it may take together (ms). The swim home of a captured
+     * shark gets what the movement left of it, so the whole turn stays inside the 2 seconds of NFR-04 and inside
+     * the time the replay gives such a step.
+     */
+    public static final int MAX_TURN_MILLIS = 1750;
+
+    /** @return how long the movement of {@code r} takes, without its captures (ms) */
+    public int movementMillis(MoveResult r) {
+        return switch (r.kind()) {
+            case STEPS -> r.cells().size() < 2 ? 0 : moveMillis(r.cells().size() - 1);
+            case EXIT_CASTLE -> jumpMillis(castleSpot(r.piece()).distance(cellCenter(r.cells().get(0))));
+            case TO_CASTLE -> jumpMillis(cellCenter(r.fromCell()).distance(castleSpot(r.piece())));
+            case TO_FINISH -> jumpMillis(cellCenter(r.fromCell()).distance(finishSpot(r.piece())));
+            case NONE -> 0;
+        };
+    }
+
+    /** @return how long the shark captured by {@code r} swims home (ms): faster after a long movement */
+    public int captureMillis(MoveResult r, MoveResult.Capture c) {
+        return Math.min(jumpMillis(cellCenter(c.from()).distance(castleSpot(c.piece()))),
+                MAX_TURN_MILLIS - movementMillis(r));
+    }
+
+    /** {@code piece}, captured by {@code r} as {@code c}, swims back to its castle. */
+    public void animateCapture(MoveResult r, MoveResult.Capture c, Piece piece, Runnable done) {
+        swimAcross(piece, cellCenter(c.from()), castleSpot(piece), captureMillis(r, c), done);
+    }
+
+    /** The shark swims straight across the water in a slight curve, e.g. out of the castle or back to it. */
     public void animateJump(Piece piece, Point2D.Double from, Point2D.Double to, Runnable done) {
-        double dist = from.distance(to);
-        int duration = paced(jumpMillis(dist));
-        double height = Math.min(2.2, 0.6 + dist * 0.12);
+        swimAcross(piece, from, to, jumpMillis(from.distance(to)), done);
+    }
+
+    private void swimAcross(Piece piece, Point2D.Double from, Point2D.Double to, int millis, Runnable done) {
         // The Model has already moved the piece: one sent home from the track was captured (FR-29).
         boolean knockedHome = piece.inCastle() && !from.equals(castleSpot(piece));
         boolean launched = !knockedHome && from.equals(castleSpot(piece));
@@ -428,24 +434,15 @@ public class BoardComponent extends JComponent {
             VisualEvents.fire(VisualEvents.Type.SHARK_LAUNCHED);
         }
         Color dust = Theme.player(piece.color());
-        ripple(from, 0.7, dust);                                  // take-off, e.g. a captured piece knocked away
-        track(Animations.animate(duration, t -> {
-            double e = Animations.easeInOut(t);
-            overrides.put(piece, new Point2D.Double(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e));
-            lifts.put(piece, Math.sin(t * Math.PI) * height);
-            squash.put(piece, deform(t));
-            if (effects() && dist > 0) {
-                headings.put(piece, direction(from, to));
-                swimming.put(piece, t * Math.PI * 8);
-                wake(overrides.get(piece), direction(from, to));
-            }
-            repaint();
+        ripple(from, 0.7, dust);
+        Point2D.Double bend = new Point2D.Double((from.x + to.x) / 2 - (to.y - from.y) * 0.12,
+                (from.y + to.y) / 2 + (to.x - from.x) * 0.12);
+        Swim swim = new Swim(piece, paced(millis));
+        track(Animations.animate(swim.millis, t -> {
+            double u = glide(t);
+            swim.frame(t, curve(from, bend, to, u), curveCourse(from, bend, to, u));
         }, () -> {
-            overrides.remove(piece);
-            lifts.remove(piece);
-            squash.remove(piece);
-            headings.remove(piece);
-            swimming.remove(piece);
+            swim.end();
             ripple(to, 1.0, dust);
             if (knockedHome) {
                 rock(piece.color());
@@ -458,6 +455,107 @@ public class BoardComponent extends JComponent {
             repaint();
             done.run();
         }));
+    }
+
+    /** One tail beat of a swimming shark (ms). */
+    private static final double BEAT_MILLIS = 360;
+    /** The parts of a movement in which the shark turns onto its course, and to its resting direction (ms). */
+    private static final double TURN_MILLIS = 170;
+
+    /** One swimming shark: where it is, where it looks and how its tail beats, frame by frame. */
+    private final class Swim {
+        private final Piece piece;
+        private final int millis;
+        private final double startLook;
+
+        Swim(Piece piece, int millis) {
+            this.piece = piece;
+            this.millis = millis;
+            this.startLook = looks.getOrDefault(piece, heading(piece));
+        }
+
+        void frame(double t, Point2D.Double at, double course) {
+            overrides.put(piece, at);
+            if (effects()) {
+                double turn = Math.min(0.35, TURN_MILLIS / pace / Math.max(1, millis));
+                double leaving = Math.min(1, t / turn);
+                double arriving = Math.min(1, (1 - t) / turn);
+                double look = towards(startLook, course, smooth(leaving));
+                look = towards(heading(piece), look, smooth(arriving));
+                double out = smooth(Math.min(leaving, arriving));
+                double phase = t * millis * pace / BEAT_MILLIS * Math.PI * 2;
+                free.put(piece, out);
+                headings.put(piece, look + Math.sin(phase) * 0.12 * out);   // the head swings a little too
+                swimming.put(piece, phase);
+                wake(at, look);
+            }
+            repaint();
+        }
+
+        void end() {
+            overrides.remove(piece);
+            free.remove(piece);
+            headings.remove(piece);
+            swimming.remove(piece);
+        }
+    }
+
+    /** Progress of a swim at time {@code t} (0-1): it gathers speed, keeps it, and slows down at the end. */
+    static double glide(double t) {
+        double a = 0.22;
+        double v = 1 / (1 - a);
+        if (t < a) {
+            return v * t * t / (2 * a);
+        }
+        return t > 1 - a ? 1 - v * (1 - t) * (1 - t) / (2 * a) : v * (t - a / 2);
+    }
+
+    private static double smooth(double f) {
+        return f * f * (3 - 2 * f);
+    }
+
+    /** The angle {@code f} of the way from {@code a} to {@code b}, turning the short way round. */
+    private static double towards(double a, double b, double f) {
+        return a + Math.IEEEremainder(b - a, Math.PI * 2) * f;
+    }
+
+    private static Point2D.Double curve(Point2D.Double a, Point2D.Double c, Point2D.Double b, double u) {
+        double v = 1 - u;
+        return new Point2D.Double(v * v * a.x + 2 * v * u * c.x + u * u * b.x,
+                v * v * a.y + 2 * v * u * c.y + u * u * b.y);
+    }
+
+    private static double curveCourse(Point2D.Double a, Point2D.Double c, Point2D.Double b, double u) {
+        return Math.atan2((1 - u) * (c.y - a.y) + u * (b.y - c.y), (1 - u) * (c.x - a.x) + u * (b.x - c.x));
+    }
+
+    private static Point2D.Double middle(Point2D.Double a, Point2D.Double b) {
+        return new Point2D.Double((a.x + b.x) / 2, (a.y + b.y) / 2);
+    }
+
+    /** The point {@code pos} squares along the route: straight ahead, and a rounded turn on a corner square. */
+    static Point2D.Double along(List<Point2D.Double> route, double pos) {
+        int last = route.size() - 1;
+        int k = (int) Math.round(pos);
+        if (k <= 0 || k >= last) {
+            int i = k <= 0 ? 0 : last - 1;
+            Point2D.Double a = route.get(i);
+            Point2D.Double b = route.get(i + 1);
+            return new Point2D.Double(a.x + (b.x - a.x) * (pos - i), a.y + (b.y - a.y) * (pos - i));
+        }
+        Point2D.Double c = route.get(k);
+        return curve(middle(route.get(k - 1), c), c, middle(c, route.get(k + 1)), pos - k + 0.5);
+    }
+
+    private static double courseAlong(List<Point2D.Double> route, double pos) {
+        int last = route.size() - 1;
+        int k = (int) Math.round(pos);
+        if (k <= 0 || k >= last) {
+            int i = k <= 0 ? 0 : last - 1;
+            return direction(route.get(i), route.get(i + 1));
+        }
+        Point2D.Double c = route.get(k);
+        return curveCourse(middle(route.get(k - 1), c), c, middle(c, route.get(k + 1)), pos - k + 0.5);
     }
 
     // B17: the replay plays faster than the game, and can stop a movement half way.
@@ -492,8 +590,7 @@ public class BoardComponent extends JComponent {
         moving.forEach(Timer::stop);
         moving.clear();
         overrides.clear();
-        lifts.clear();
-        squash.clear();
+        free.clear();
         ripples.clear();
         foam.clear();
         rocking.clear();
@@ -524,15 +621,6 @@ public class BoardComponent extends JComponent {
         long now = System.currentTimeMillis();
         ripples.removeIf(r -> now - r.start() > RIPPLE_MILLIS);
         return ripples.size();
-    }
-
-    /**
-     * Squash and stretch over one hop ({@code f} from take-off 0 to touch-down 1): flattened while it touches
-     * the board, a little longer at the top of the hop. Positive values flatten the piece.
-     */
-    static double deform(double f) {
-        double air = Math.sin(Math.max(0, Math.min(1, f)) * Math.PI);
-        return 0.16 * Math.pow(1 - air, 3) - 0.07 * air;
     }
 
     // ------------------------------------------------------------------ painting
@@ -975,18 +1063,9 @@ public class BoardComponent extends JComponent {
             double bob = legal ? Math.sin(pulsePhase * 1.3) * 0.05 : 0;
             double x = px(pos.x);
             double y = py(pos.y - bob);
-            double lift = lifts.getOrDefault(piece, 0.0);
-            double r = cell * 0.4 * scale * (piece == hovered ? 1.12 : 1.0) * (1 + lift * 0.16);
-            if (lift > 0 || squash.containsKey(piece)) {
-                double d = squash.getOrDefault(piece, 0.0);
-                Graphics2D moving = (Graphics2D) g.create();
-                // Squash and stretch about the point where the piece meets the board.
-                double ground = y + r * 0.12;
-                moving.translate(x, ground);
-                moving.scale(1 + d, 1 - d);
-                moving.translate(-x, -ground);
-                paintPiece(moving, x, y, r, piece, lift * cell);
-                moving.dispose();
+            double r = cell * 0.4 * scale * (piece == hovered ? 1.12 : 1.0);
+            if (free.containsKey(piece)) {
+                paintPiece(g, x, y, r, piece, 0);
                 continue;
             }
             if (legal) {
@@ -1249,12 +1328,14 @@ public class BoardComponent extends JComponent {
             Double turned = headings.get(piece);
             Double swim = swimming.get(piece);
             double look = turned != null ? turned : heading(piece);
+            looks.put(piece, look);
             if (lift == 0 && swim == null && turned == null) {
                 OceanBoard.stamp(g, "piece " + piece.color() + " " + r + " " + look,
                         new Rectangle2D.Double(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6),
-                        into -> OceanBoard.paintPiece(into, x, y, r, piece.color(), 0, look, Double.NaN));
+                        into -> OceanBoard.paintPiece(into, x, y, r, piece.color(), 0, look, Double.NaN, 0));
             } else {
-                OceanBoard.paintPiece(g, x, y, r, piece.color(), lift, look, swim != null ? swim : Double.NaN);
+                OceanBoard.paintPiece(g, x, y, r, piece.color(), lift, look, swim != null ? swim : Double.NaN,
+                        free.getOrDefault(piece, 0.0));
             }
         } else {
             paintPawn(g, x, y, r, piece.color(), lift);

@@ -532,7 +532,7 @@ public class ReplayView extends JPanel implements ScreenView {
         Runnable captures = () -> {
             for (MoveResult.Capture c : r.captures()) {
                 Piece taken = same(game, c.piece());
-                board.animateJump(taken, board.cellCenter(c.from()), board.castleSpot(taken), () -> { });
+                board.animateCapture(r, c, taken, () -> { });
             }
         };
         switch (r.kind()) {

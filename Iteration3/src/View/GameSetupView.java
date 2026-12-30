@@ -134,7 +134,7 @@ public class GameSetupView extends OceanBackground implements ScreenView {
         reduced.setSelectedColor(MOTION_SELECTED);
         full.setSelectedBorder(Theme.GOLD);
         reduced.setSelectedBorder(Theme.GOLD);
-        full.setToolTipText("Dice tumble and pieces hop");
+        full.setToolTipText("Dice tumble and sharks swim");
         reduced.setToolTipText("Reduced motion: no bouncing, spinning or confetti; every result still shows");
         full.getAccessibleContext().setAccessibleName("Full motion");
         reduced.getAccessibleContext().setAccessibleName("Reduced motion");

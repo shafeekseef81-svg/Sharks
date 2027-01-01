@@ -7,6 +7,9 @@ question database (H2, embedded), administrator login and question management, t
 questions. It continues the final Iteration 2 code (complete gameplay on Easy, Medium and Hard), which stays
 frozen as submitted.
 
+**New to the code? Read [`docs/HANDOVER.md`](docs/HANDOVER.md) first.** Since Assignment 6 the game has
+bonus features (How to Play, pause, statistics, Excel export, match replay, the secondary-screen redesign).
+
 Tasks, owners and deadlines: [`docs/ITERATION3_PLAN.md`](docs/ITERATION3_PLAN.md) and the `iteration-3`
 issues on GitHub.
 
